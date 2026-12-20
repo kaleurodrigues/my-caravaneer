@@ -1,16 +1,20 @@
 import Phaser from 'phaser';
 import { gameEvents } from '../events';
-import { drawDunes, drawPackAnimal, drawWalker } from './drawing';
+import { drawDunes } from './drawing';
 
-const SILHOUETTE = 0x2a1a14;
+/** Velocidade da caravana em pixels do sprite por segundo (combina com o passo da animação). */
+const CARAVAN_SPEED = 18;
+/** Distância entre os camelos, em pixels do sprite. */
+const CAMEL_SPACING = 104;
 
 /**
  * Fundo animado do menu inicial: céu de fim de tarde, dunas e uma caravana
- * atravessando o horizonte. Os botões ficam no React, por cima do canvas.
+ * atravessando as dunas. Os botões ficam no React, por cima do canvas.
  */
 export class MainMenuScene extends Phaser.Scene {
   private sky!: Phaser.GameObjects.Graphics;
   private farDunes!: Phaser.GameObjects.Graphics;
+  private midDunes!: Phaser.GameObjects.Graphics;
   private nearDunes!: Phaser.GameObjects.Graphics;
   private sun!: Phaser.GameObjects.Arc;
   private caravan!: Phaser.GameObjects.Container;
@@ -24,6 +28,8 @@ export class MainMenuScene extends Phaser.Scene {
     this.sky = this.add.graphics();
     this.sun = this.add.circle(0, 0, 60, 0xffd27a, 0.95);
     this.farDunes = this.add.graphics();
+    this.midDunes = this.add.graphics();
+    // A caravana passa entre as dunas do meio e as da frente, abaixo dos botões.
     this.caravan = this.buildCaravan();
     this.nearDunes = this.add.graphics();
 
@@ -45,8 +51,12 @@ export class MainMenuScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const dt = delta / 1000;
 
-    this.caravan.x += 22 * dt;
-    if (this.caravan.x > width + 200) this.caravan.x = -260;
+    const scale = this.caravan.scaleX;
+    this.caravan.x += CARAVAN_SPEED * scale * dt;
+    // Recomeça pela esquerda quando o último camelo sai da tela.
+    if (this.caravan.x - 3 * CAMEL_SPACING * scale > width) {
+      this.caravan.x = -80 * scale;
+    }
 
     for (const p of this.dust) {
       p.x += 30 * dt;
@@ -60,20 +70,22 @@ export class MainMenuScene extends Phaser.Scene {
 
   private buildCaravan(): Phaser.GameObjects.Container {
     const container = this.add.container(0, 0);
-    const walker = this.add.graphics();
-    drawWalker(walker, SILHOUETTE);
-    walker.x = 120;
-    container.add(walker);
+    // Sombra no chão, deslocada para a direita (luz vindo de cima à esquerda).
+    const shadow = (x: number, w: number) => this.add.ellipse(x + 4, 0, w, 6, 0x2a1a14, 0.35);
+
+    // Âncoras no ponto em que os pés tocam o chão em cada quadro.
+    const walker = this.add.sprite(60, 0, 'caravaneiro-andando-leste-0').setOrigin(0.5, 73 / 88);
+    walker.play('caravaneiro-andando-leste');
+    container.add([shadow(60, 30), walker]);
 
     for (let i = 0; i < 3; i++) {
-      const animal = this.add.graphics();
-      drawPackAnimal(animal, SILHOUETTE);
-      animal.x = 70 - i * 55;
-      container.add(animal);
-      // Leve balanço do passo.
+      const x = -18 - i * CAMEL_SPACING;
+      const camel = this.add.image(x, 0, 'camelo-leste').setOrigin(0.5, 90 / 96);
+      container.add([shadow(x, 72), camel]);
+      // Leve balanço do passo, enquanto o camelo ainda não tem animação de caminhada.
       this.tweens.add({
-        targets: animal,
-        y: -2,
+        targets: camel,
+        y: -1,
         duration: 450,
         yoyo: true,
         repeat: -1,
@@ -100,13 +112,15 @@ export class MainMenuScene extends Phaser.Scene {
     this.farDunes.clear();
     drawDunes(this.farDunes, width, height, horizon, height * 0.03, 0xb8643a, 1.7);
 
-    this.caravan.y = horizon + 4;
-    if (this.caravan.x === 0) this.caravan.x = width * 0.15;
-    const scale = Phaser.Math.Clamp(height / 720, 0.6, 1.6);
+    // Pixel art só em escala inteira (1x, 2x ou 3x), para não deformar os pixels.
+    const scale = Phaser.Math.Clamp(Math.floor(height / 360), 1, 3);
     this.caravan.setScale(scale);
+    this.caravan.y = Math.round(height * 0.85);
+    if (this.caravan.x === 0) this.caravan.x = width * 0.35;
 
+    this.midDunes.clear();
+    drawDunes(this.midDunes, width, height, height * 0.78, height * 0.04, 0x8a4128, 0.4);
     this.nearDunes.clear();
-    drawDunes(this.nearDunes, width, height, height * 0.78, height * 0.04, 0x8a4128, 0.4);
     drawDunes(this.nearDunes, width, height, height * 0.9, height * 0.03, 0x5e2a1c, 2.9);
 
     for (const p of this.dust) {

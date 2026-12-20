@@ -48,4 +48,6 @@ src/
   save/              saves e configurações no localStorage
   ui/                componentes React (menu, opções, créditos, HUD)
 tests/               testes do Vitest
+public/sprites/       sprites usados pelo jogo (servidos na raiz do site)
+assets/style-test/    testes de estilo do PixelLab (originais, sem edição)
 ```

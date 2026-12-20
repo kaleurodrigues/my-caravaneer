@@ -9,6 +9,9 @@ export function createGame(parent: HTMLElement): Phaser.Game {
     type: Phaser.AUTO,
     parent,
     backgroundColor: '#1a0f0a',
+    // Pixel art: escala sem borrar.
+    pixelArt: true,
+    roundPixels: true,
     scale: {
       mode: Phaser.Scale.RESIZE,
       width: parent.clientWidth || 1280,

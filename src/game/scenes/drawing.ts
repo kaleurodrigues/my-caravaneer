@@ -25,25 +25,3 @@ export function drawDunes(
   g.closePath();
   g.fillPath();
 }
-
-/** Silhueta genérica de um animal de carga com fardos. Placeholder até termos sprites. */
-export function drawPackAnimal(g: Phaser.GameObjects.Graphics, color: number): void {
-  g.fillStyle(color, 1);
-  g.fillEllipse(0, -22, 36, 16); // corpo
-  g.fillRect(-14, -18, 4, 18); // pernas
-  g.fillRect(-6, -18, 4, 18);
-  g.fillRect(6, -18, 4, 18);
-  g.fillRect(12, -18, 4, 18);
-  g.fillRect(16, -38, 5, 18); // pescoço
-  g.fillEllipse(22, -38, 12, 7); // cabeça
-  g.fillRect(-12, -36, 20, 8); // fardos
-  g.fillRect(-8, -42, 12, 6);
-}
-
-/** Silhueta de uma pessoa a pé, guiando a caravana. */
-export function drawWalker(g: Phaser.GameObjects.Graphics, color: number): void {
-  g.fillStyle(color, 1);
-  g.fillCircle(0, -30, 4);
-  g.fillTriangle(-6, -2, 6, -2, 0, -26); // manto
-  g.fillRect(4, -30, 2, 30); // cajado
-}
