@@ -1,0 +1,24 @@
+services:
+  # Desenvolvimento: http://localhost:5173 (recarrega ao salvar os arquivos)
+  dev:
+    build:
+      context: .
+      target: dev
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./:/app
+      - /app/node_modules
+    environment:
+      # Necessário para a recarga automática funcionar com pastas do Windows.
+      - CHOKIDAR_USEPOLLING=true
+    profiles: ["dev"]
+
+  # Versão final, como será publicada: http://localhost:8080
+  prod:
+    build:
+      context: .
+      target: prod
+    ports:
+      - "8080:80"
+    profiles: ["prod"]

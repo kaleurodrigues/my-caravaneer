@@ -1,0 +1,29 @@
+import Phaser from 'phaser';
+import { gameEvents } from './events';
+import { BootScene } from './scenes/BootScene';
+import { MainMenuScene } from './scenes/MainMenuScene';
+import { WorldScene } from './scenes/WorldScene';
+
+export function createGame(parent: HTMLElement): Phaser.Game {
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent,
+    backgroundColor: '#1a0f0a',
+    scale: {
+      mode: Phaser.Scale.RESIZE,
+      width: parent.clientWidth || 1280,
+      height: parent.clientHeight || 720,
+    },
+    scene: [BootScene, MainMenuScene, WorldScene],
+  });
+
+  const off = gameEvents.on('change-scene', (key) => {
+    for (const scene of game.scene.getScenes(true)) {
+      if (scene.scene.key !== key) scene.scene.stop();
+    }
+    game.scene.start(key);
+  });
+  game.events.once(Phaser.Core.Events.DESTROY, off);
+
+  return game;
+}
