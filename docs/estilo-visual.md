@@ -88,12 +88,15 @@ Arquivos em `assets/style-test/`, com prévias em `assets/style-test/previews/`.
 - **Armadura em camada**: gerada como "estado" do personagem e recortada pela diferença com o corpo base. Nas 8 direções paradas, encaixa bem (só sobram alguns pixels soltos para limpar).
 - **Armadura na animação**: uma camada parada **não** acompanha a caminhada (o corpo se mexe e a armadura fica parada). Para que o equipamento apareça em todos os quadros, cada item precisa ser desenhado sobre cada quadro da animação.
 
-### Como fazer o equipamento visível
+### Equipamento visível: decisão
 
-O PixelLab tem um sistema próprio para isso (equipamento por slots: cabeça, tronco, pernas, mãos, costas, etc.). Ele desenha cada item como camada separada em todas as direções **e em todos os quadros das animações**, alinhado pixel a pixel, e exporta tudo em ZIP com a ordem das camadas. Isso resolve exatamente a regra do jogo. Limites:
+Usamos o sistema de equipamento do PixelLab (plano Tier 1). O personagem é criado como base "paperdoll" (careca, de roupa de baixo, descalço) e cada item é gerado num slot (cabeça, tronco, pernas, mãos, costas, etc.). O PixelLab desenha o item como camada separada em todas as direções e em todos os quadros das animações, alinhado pixel a pixel com o corpo.
 
-- Exige plano pago (nível 1 ou superior); no teste gratuito a API recusa.
-- Custa cerca de 6 gerações por item, mais o custo de aplicar o item em cada animação.
-- Não há slot de arma; uma arma na mão teria que ir no slot "hands" ou ser uma camada nossa, desenhada por animação.
+Teste feito (em `assets/style-test/equipamento/`, prévias `equip_*`): armadura de sucata (slot `top`) e rifle de sucata com luvas (slot `hands`), aplicados na caminhada sul e leste. Empilhando `bare` + itens na ordem de `outfit.json`, as camadas acompanham o movimento em todos os quadros.
 
-Alternativa sem o plano pago: limitar a variação visual (por exemplo, 3 ou 4 visuais de armadura por personagem, gerados como estados completos e animados um por um), em vez de combinar cada peça livremente.
+Custos observados: 6 gerações por item (todas as direções paradas) e 18 gerações para aplicar 2 itens em 2 direções de uma animação de 8 quadros. O plano Tier 1 dá 2000 gerações por mês.
+
+Cuidados:
+- Não existe slot de arma; a arma vai em `hands` junto com as luvas. Para trocar arma e luva separadamente, gerar a luva em `arms` ou `hands` e a arma como item próprio de `hands`, ou testar outra divisão.
+- Alguns pixels soltos nas camadas precisam de limpeza.
+- No jogo, cada camada é um sprite do Phaser na mesma posição, desenhado na ordem de `draw_order`.
