@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
 
-/** Quadros da caminhada do caravaneiro, vista de lado (leste). */
-export const CARAVANEER_WALK_FRAMES = 8;
+/** Caminhadas para leste: chave da animação e pasta dos quadros em public/sprites. */
+const WALKS = [
+  { key: 'caravaneiro-andando-leste', dir: 'sprites/caravaneiro/andando-leste', frames: 8 },
+  { key: 'camelo-andando-leste', dir: 'sprites/camelo/andando-leste', frames: 8 },
+];
 
 /** Primeira cena: carrega os sprites e cria as animações antes do menu. */
 export class BootScene extends Phaser.Scene {
@@ -11,20 +14,23 @@ export class BootScene extends Phaser.Scene {
 
   preload(): void {
     // Os arquivos ficam em public/sprites e são servidos na raiz do site.
-    this.load.image('camelo-leste', 'sprites/camelo/leste.png');
-    for (let i = 0; i < CARAVANEER_WALK_FRAMES; i++) {
-      const n = String(i).padStart(3, '0');
-      this.load.image(`caravaneiro-andando-leste-${i}`, `sprites/caravaneiro/andando-leste/frame_${n}.png`);
+    for (const walk of WALKS) {
+      for (let i = 0; i < walk.frames; i++) {
+        const n = String(i).padStart(3, '0');
+        this.load.image(`${walk.key}-${i}`, `${walk.dir}/frame_${n}.png`);
+      }
     }
   }
 
   create(): void {
-    this.anims.create({
-      key: 'caravaneiro-andando-leste',
-      frames: Array.from({ length: CARAVANEER_WALK_FRAMES }, (_, i) => ({ key: `caravaneiro-andando-leste-${i}` })),
-      frameRate: 8,
-      repeat: -1,
-    });
+    for (const walk of WALKS) {
+      this.anims.create({
+        key: walk.key,
+        frames: Array.from({ length: walk.frames }, (_, i) => ({ key: `${walk.key}-${i}` })),
+        frameRate: 8,
+        repeat: -1,
+      });
+    }
     this.scene.start('MainMenu');
   }
 }

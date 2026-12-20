@@ -80,18 +80,10 @@ export class MainMenuScene extends Phaser.Scene {
 
     for (let i = 0; i < 3; i++) {
       const x = -18 - i * CAMEL_SPACING;
-      const camel = this.add.image(x, 0, 'camelo-leste').setOrigin(0.5, 90 / 96);
+      const camel = this.add.sprite(x, 0, 'camelo-andando-leste-0').setOrigin(0.5, 110 / 136);
+      // Cada camelo começa num quadro diferente, para não andarem em sincronia.
+      camel.play({ key: 'camelo-andando-leste', startFrame: (i * 3) % 8 });
       container.add([shadow(x, 72), camel]);
-      // Leve balanço do passo, enquanto o camelo ainda não tem animação de caminhada.
-      this.tweens.add({
-        targets: camel,
-        y: -1,
-        duration: 450,
-        yoyo: true,
-        repeat: -1,
-        delay: i * 150,
-        ease: 'Sine.easeInOut',
-      });
     }
     return container;
   }

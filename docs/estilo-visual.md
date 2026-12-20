@@ -100,3 +100,7 @@ Cuidados:
 - Não existe slot de arma; a arma vai em `hands` junto com as luvas. Para trocar arma e luva separadamente, gerar a luva em `arms` ou `hands` e a arma como item próprio de `hands`, ou testar outra divisão.
 - Alguns pixels soltos nas camadas precisam de limpeza.
 - No jogo, cada camada é um sprite do Phaser na mesma posição, desenhado na ordem de `draw_order`.
+
+### Caminhada do camelo (dezembro de 2026)
+
+Gerada com a ação pronta `walking` do PixelLab (modo v3), só para leste: 8 quadros de 136 x 136, 3 gerações. Os originais estão em `assets/style-test/camelo-andando-leste/` (prévia `previews/camelo-andando-leste.gif`). As manchas azul e roxa continuam vindo do personagem base e foram apagadas por script nos quadros usados pelo jogo (`public/sprites/camelo/andando-leste/`). Vale regenerar o camelo base sem manchas antes de fazer as outras direções.
