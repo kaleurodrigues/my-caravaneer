@@ -1,0 +1,102 @@
+{
+  "character": "post-apocalyptic desert caravan trader, lean adult man, sun-weathered skin, plain underwear, barefoot",
+  "canvas": {
+    "width": 64,
+    "height": 64
+  },
+  "directions": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+  ],
+  "draw_order": [
+    "top",
+    "hands"
+  ],
+  "slot_order_reference": [
+    "bottoms",
+    "shoes",
+    "knees",
+    "top",
+    "dress",
+    "waist",
+    "back",
+    "hands",
+    "arms",
+    "shoulders",
+    "hair",
+    "head",
+    "held",
+    "legwear",
+    "barding",
+    "saddle",
+    "tack"
+  ],
+  "files": {
+    "dressed": "dressed/rotations/<direction>.png and dressed/animations/<animation>/<direction>/frame_NNN.png: the character wearing the worn items",
+    "bare": "bare/...: the same without any item",
+    "items": "items/<slot>-<name>-<id>/rotations/<direction>.png and .../animations/<animation>/<direction>/frame_NNN.png: one item alone, aligned with the bare pictures; stack them bottom to top in draw_order"
+  },
+  "items": [
+    {
+      "item_id": "f6dd9c1e-d471-493c-9c6c-212771a0f0ef",
+      "slot": "top",
+      "name": "Armadura de sucata",
+      "description": "post-apocalyptic chest armor: patched brown leather vest with rusty scrap-metal plates riveted on, faded canvas sleeves",
+      "worn": true,
+      "folder": "items/top-armadura-de-sucata-860a433a",
+      "covers_hair": false
+    },
+    {
+      "item_id": "92851505-2c93-405b-a8e6-c4e37fbaa53a",
+      "slot": "hands",
+      "name": "Rifle de sucata",
+      "description": "a short rusty improvised rifle made of scrap pipe and wood, held in the right hand, plus worn leather gloves",
+      "worn": true,
+      "folder": "items/hands-rifle-de-sucata-8744509d",
+      "covers_hair": false
+    }
+  ],
+  "animations": [
+    {
+      "animation_group_id": "fd8724b4-7313-4153-a9a3-b127d6451a2e",
+      "name": "Andando",
+      "folder": "andando-fd8724b4",
+      "framing": {
+        "east": {
+          "dx": 12,
+          "dy": 12,
+          "width": 88,
+          "height": 88
+        },
+        "south": {
+          "dx": 12,
+          "dy": 12,
+          "width": 88,
+          "height": 88
+        }
+      },
+      "directions": {
+        "south": {
+          "frames": 8,
+          "items_on": [
+            "92851505-2c93-405b-a8e6-c4e37fbaa53a",
+            "f6dd9c1e-d471-493c-9c6c-212771a0f0ef"
+          ]
+        },
+        "east": {
+          "frames": 8,
+          "items_on": [
+            "92851505-2c93-405b-a8e6-c4e37fbaa53a",
+            "f6dd9c1e-d471-493c-9c6c-212771a0f0ef"
+          ]
+        }
+      }
+    }
+  ]
+}
