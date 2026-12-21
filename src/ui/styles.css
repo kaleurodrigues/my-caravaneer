@@ -741,10 +741,11 @@ body,
   color: #f2d29b;
 }
 
+/* Avisos: abaixo da faixa de informações do topo, nunca por cima dela. */
 .hud > .world-toasts {
   position: absolute;
   left: 50%;
-  top: 0.8rem;
+  top: 5.6rem;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;

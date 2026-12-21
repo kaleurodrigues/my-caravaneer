@@ -205,8 +205,9 @@ export function WorldHud({ session, onExit }: Props) {
   useEffect(
     () =>
       session.onMessage((text) => {
+        // Um aviso igual que ainda está na tela não se repete: só ganha mais tempo.
         const id = Date.now() + Math.random();
-        setToasts((t) => [...t.slice(-2), { id, text }]);
+        setToasts((t) => [...t.filter((x) => x.text !== text).slice(-2), { id, text }]);
         setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), TOAST_MS);
       }),
     [session],
