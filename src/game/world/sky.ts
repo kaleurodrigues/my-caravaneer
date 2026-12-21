@@ -12,13 +12,12 @@ export const MOON_CYCLE = 29.53;
 import { TILE_KM } from './terrain';
 
 /**
- * Alcance da visão, em km, sem ajuda de itens. Valores reais para um deserto plano:
- * de dia, o horizonte de quem está sobre um camelo; à noite sem lua, o chão a poucas
- * dezenas de metros; sob a lua cheia, dunas e construções a um ou dois km.
+ * Alcance da visão, em km, sem ajuda de itens (ajustado por kaleu para ser jogável):
+ * de dia, silhuetas e construções até 15 km; à noite, de 1 km sem lua a 5 km sob a lua cheia.
  */
-export const DAY_VISION_KM = 6;
-export const DARK_VISION_KM = 0.05;
-export const FULL_MOON_VISION_KM = 1.5;
+export const DAY_VISION_KM = 15;
+export const DARK_VISION_KM = 1;
+export const FULL_MOON_VISION_KM = 5;
 /** Escuridão máxima da noite sobre o mapa, sem lua. */
 const NIGHT_DARKNESS = 0.6;
 
