@@ -159,13 +159,17 @@ export class MainMenuScene extends Phaser.Scene {
   private buildCaravan(): Phaser.GameObjects.Container {
     const container = this.add.container(0, 0);
     // O sol está à direita, perto do horizonte: a sombra cai para a esquerda, comprida e achatada.
-    const cast = (owner: Phaser.GameObjects.Sprite) => {
+    // flat: quanto a silhueta é achatada. lean: quanto ela tomba para a esquerda, em graus.
+    // Uma pessoa é fina: em pé, achatada como o camelo, a sombra dela virava um borrão
+    // ou um risco reto para baixo; por isso a dela tomba e fica deitada na areia.
+    const cast = (owner: Phaser.GameObjects.Sprite, flat = 0.28, lean = 0, wide = 1) => {
       const c = this.add
         .sprite(owner.x, CAST_Y, owner.texture.key)
         .setOrigin(owner.originX, owner.originY)
         // Espelhada para baixo e achatada: a silhueta deitada no chão. Sem esticar nem deslocar
         // na horizontal, para cada pata da sombra nascer embaixo da pata de verdade.
-        .setScale(1, -0.28)
+        .setScale(wide, -flat)
+        .setAngle(lean)
         .setTint(0x2a1a14)
         .setAlpha(0.8);
       // Bordas esfumaçadas: desfoque leve, só na sombra (o sprite continua nítido).
@@ -180,7 +184,8 @@ export class MainMenuScene extends Phaser.Scene {
     walker.play('caravaneiro-andando-leste');
     walker.anims.timeScale = CARAVAN_SPEED / STRIDE['caravaneiro-andando-leste'] / ANIM_FPS;
     this.leaveTracks(walker, 'caravaneiro-andando-leste');
-    this.shadows.add(cast(walker));
+    // Sol baixo à direita: a sombra do caravaneiro sai dos pés e se deita comprida para a esquerda.
+    this.shadows.add(cast(walker, 0.75, 55, 1.3));
     container.add(walker);
 
     for (let i = 0; i < 3; i++) {
