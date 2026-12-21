@@ -23,6 +23,10 @@ const ANIMS = [
   { id: 'andando', label: 'Andando' },
 ];
 const FPS = 8;
+const PREVIEW_W = 320;
+const PREVIEW_H = 380;
+/** Pixels de tela (CSS) por pixel da arte na pré-visualização. */
+const PREVIEW_SCALE = 4;
 const EMPTY: BodyCatalog = { hair: [], beard: [] };
 
 interface Props {
@@ -137,13 +141,25 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
   const dir: Direction8 = DIRECTIONS8[dirIndex];
 
   const preview = useAnimatedCanvas((ctx, frame) => {
-    const { width, height } = ctx.canvas;
-    ctx.clearRect(0, 0, width, height);
+    // O canvas usa os pixels reais da tela (devicePixelRatio) e o sprite é ampliado por um
+    // número inteiro de pixels reais. Assim cada pixel da arte vira um quadrado do mesmo tamanho,
+    // sem o navegador esticar a imagem (o que deixava pixels de larguras diferentes).
+    const dpr = window.devicePixelRatio || 1;
+    const canvas = ctx.canvas;
+    const w = Math.round(PREVIEW_W * dpr);
+    const h = Math.round(PREVIEW_H * dpr);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    const scale = Math.max(1, Math.round(PREVIEW_SCALE * dpr));
+    const footY = h - Math.round(34 * dpr);
+    ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = 'rgba(42, 26, 20, 0.35)';
     ctx.beginPath();
-    ctx.ellipse(width / 2 + 6, height - 34, 48, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(w / 2 + 2 * scale, footY, 12 * scale, 3 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
-    sprites?.draw(ctx, appearance, anim, dir, frame, width / 2, height - 34, 4);
+    sprites?.draw(ctx, appearance, anim, dir, frame, Math.round(w / 2), footY, scale);
   });
 
   return (
@@ -151,7 +167,7 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
       <h2>Criar personagem</h2>
       <div className="creator-body">
         <div className="creator-preview">
-          <canvas ref={preview} width={320} height={380} className="preview-canvas" />
+          <canvas ref={preview} className="preview-canvas" style={{ width: PREVIEW_W, height: PREVIEW_H }} />
           {!sprites && <p className="muted">{error ? 'Não foi possível carregar os sprites.' : 'Carregando…'}</p>}
           <div className="preview-controls">
             <button className="menu-button small" aria-label="Girar para a esquerda" onClick={() => setDirIndex((i) => (i + 7) % 8)}>

@@ -189,6 +189,8 @@ body,
   gap: 0.5rem;
 }
 .preview-canvas {
+  /* A borda fica por fora, para o canvas não ser encolhido alguns pixels (borrava a arte). */
+  box-sizing: content-box;
   image-rendering: pixelated;
   background: radial-gradient(ellipse at 50% 85%, #e2bd84 0%, #c9a26b 55%, #a8784a 100%);
   border: 2px solid var(--ink);
