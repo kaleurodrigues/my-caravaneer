@@ -4,3 +4,5 @@ dist
 .DS_Store
 .env
 .env.*
+assets/personagens/*/equipamento/extraido/
+tools/__pycache__/

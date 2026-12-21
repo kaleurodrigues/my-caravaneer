@@ -1,0 +1,86 @@
+{
+ "masculino": {
+  "character_id": "81666b21-106f-422b-b1eb-60ec8e4d0014",
+  "job": "c6d7fe4f-940d-406f-8693-61f2676feaab",
+  "animations": {
+   "andando": "a9893c95-dac7-494e-9eb5-8a9ece1a6c24",
+   "parado": "1de3a642-e0b6-4b03-9932-44c94a4aafa3"
+  },
+  "anim_dirs": {
+   "andando": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north"
+   ],
+   "parado": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north"
+   ]
+  },
+  "items": {
+   "calca-inicial": {
+    "item_id": "c41d08d1-90cb-4fc5-a30a-f8161976be40",
+    "slot": "bottoms"
+   },
+   "camisa-inicial": {
+    "item_id": "b963ce16-1881-47d8-b28d-2194d6594286",
+    "slot": "top"
+   },
+   "cabelo-curto": {
+    "item_id": "c4643732-e9a1-4bb4-bfbe-0095a6baec83",
+    "slot": "hair"
+   }
+  },
+  "dressed": {
+   "andando": true,
+   "parado": true
+  }
+ },
+ "feminino": {
+  "character_id": "4b0e0da0-92e0-419d-ada3-9880e6bbb194",
+  "job": "68102173-9efa-4618-91c0-7f2a66bb72c0",
+  "animations": {
+   "andando": "8aa6acb4-6e0d-45f8-9ee7-6756ba3a4ae1",
+   "parado": "6c496d94-352e-4c3e-9603-9f28b2b0dda1"
+  },
+  "anim_dirs": {
+   "andando": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north"
+   ],
+   "parado": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north"
+   ]
+  },
+  "items": {
+   "calca-inicial": {
+    "item_id": "1584b936-3009-4d05-85e8-a2216125aa99",
+    "slot": "bottoms"
+   },
+   "camisa-inicial": {
+    "item_id": "d110f89f-fb1d-4117-88a7-f76b256e9ff3",
+    "slot": "top"
+   },
+   "cabelo-rabo": {
+    "item_id": "c881fce8-466b-4f98-85f4-3aa649b6a665",
+    "slot": "hair"
+   }
+  },
+  "dressed": {
+   "andando": true,
+   "parado": true
+  }
+ }
+}

@@ -1,3 +1,4 @@
+import type { Appearance } from '../game/characters/appearance';
 import newGameData from '../data/newGame.json';
 import { readJson, type KeyValueStorage } from './storage';
 
@@ -8,6 +9,8 @@ export interface GameState {
   money: number;
   day: number;
   location: string;
+  /** Aparência do personagem do jogador (saves antigos não têm). */
+  appearance?: Appearance;
 }
 
 export interface SaveFile {
@@ -16,8 +19,8 @@ export interface SaveFile {
   state: GameState;
 }
 
-export function createNewGameState(): GameState {
-  return { ...newGameData };
+export function createNewGameState(appearance?: Appearance): GameState {
+  return appearance ? { ...newGameData, appearance } : { ...newGameData };
 }
 
 export class SaveManager {

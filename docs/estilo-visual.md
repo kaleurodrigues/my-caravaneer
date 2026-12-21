@@ -104,3 +104,16 @@ Cuidados:
 ### Caminhada do camelo (dezembro de 2026)
 
 Gerada com a ação pronta `walking` do PixelLab (modo v3), só para leste: 8 quadros de 136 x 136, 3 gerações. Os originais estão em `assets/style-test/camelo-andando-leste/` (prévia `previews/camelo-andando-leste.gif`). As manchas azul e roxa continuam vindo do personagem base e foram apagadas por script nos quadros usados pelo jogo (`public/sprites/camelo/andando-leste/`). Vale regenerar o camelo base sem manchas antes de fazer as outras direções.
+
+## Personagens modulares (dezembro de 2026)
+
+Protótipo da criação de personagem e dos NPCs variados. Decisões: um corpo padrão forte, masculino e feminino; camisa, calça, calçado e chapéu com um só modelo (o conjunto inicial); a variação vem de cabelo, barba e cores.
+
+- Corpos paperdoll de 64 x 64 (as animações saem em 84 x 84), gerados com `tools/01_corpos.py`.
+- Animações `parado` e `andando` de 8 quadros, só em 5 direções (S, SE, L, NE, N). O jogo espelha SE, L e NE para SO, O e NO. Modo `pixminimax` do PixelLab: 1 geração por direção. Na caminhada para o sul as pernas quase não se mexem.
+- Peças geradas como equipamento em cada corpo (`tools/03_itens.py`): 6 gerações por peça e cerca de 19 a 22 gerações para vestir uma animação de 5 direções com 3 peças.
+- `tools/04_spritesheets.py` exporta tudo para `public/sprites/personagens/` (uma folha por camada e animação, linhas = direções) com um `manifest.json`.
+- As cores de pele, cabelo e roupa são trocadas por código (`src/game/characters/recolor.ts`), sem gerar arte nova. A mesma função serve para sortear NPCs (`randomAppearance`).
+- O cabelo "curto" masculino veio com barba por fazer. Para a barba ser uma escolha separada, o cabelo deve ser pedido "sem barba" e a barba gerada como item `hair` só com a barba.
+
+Custo do protótipo: 220 gerações.

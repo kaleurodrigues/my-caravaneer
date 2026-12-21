@@ -1,0 +1,48 @@
+import { cycleOption, randomAppearance } from '../src/game/characters/appearance';
+import { hexToRgb, hslToRgb, isSkin, mapLightness, recolor, rgbToHsl } from '../src/game/characters/recolor';
+
+describe('recolor', () => {
+  it('converte RGB e HSL ida e volta', () => {
+    for (const hex of ['#f1c9a5', '#3b2619', '#55687a', '#808080']) {
+      const rgb = hexToRgb(hex);
+      const back = hslToRgb(rgbToHsl(...rgb));
+      back.forEach((v, i) => expect(Math.abs(v - rgb[i])).toBeLessThanOrEqual(1));
+    }
+  });
+
+  it('mantém preto e branco e leva o tom médio ao tom escolhido', () => {
+    expect(mapLightness(0, 0.4, 0.7)).toBe(0);
+    expect(mapLightness(1, 0.4, 0.7)).toBe(1);
+    expect(mapLightness(0.4, 0.4, 0.7)).toBeCloseTo(0.7);
+  });
+
+  it('pinta só os pixels filtrados e preserva a ordem de claro e escuro', () => {
+    // pele escura, pele clara, roupa de baixo branca, pixel transparente
+    const data = new Uint8ClampedArray([120, 70, 40, 255, 200, 140, 100, 255, 240, 240, 240, 255, 0, 0, 0, 0]);
+    recolor(data, '#55687a', isSkin);
+    const hsl = (i: number) => rgbToHsl(data[i], data[i + 1], data[i + 2]);
+    expect(hsl(0).h).toBeGreaterThan(180);
+    expect(hsl(0).l).toBeLessThan(hsl(4).l);
+    expect([...data.slice(8, 12)]).toEqual([240, 240, 240, 255]);
+    expect([...data.slice(12)]).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe('aparência', () => {
+  it('percorre as opções incluindo "nenhuma"', () => {
+    expect(cycleOption(['a', 'b'], null, 1)).toBe('a');
+    expect(cycleOption(['a', 'b'], 'b', 1)).toBe(null);
+    expect(cycleOption(['a', 'b'], null, -1)).toBe('b');
+  });
+
+  it('sorteia só peças do corpo sorteado e sem barba no corpo feminino', () => {
+    const catalogs = { masculino: { hair: ['curto'], beard: ['cheia'] }, feminino: { hair: ['rabo'], beard: [] } };
+    let seed = 1;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    for (let i = 0; i < 50; i++) {
+      const a = randomAppearance(catalogs, rng);
+      expect(a.hair === null || catalogs[a.body].hair.includes(a.hair)).toBe(true);
+      if (a.body === 'feminino') expect(a.beard).toBeNull();
+    }
+  });
+});

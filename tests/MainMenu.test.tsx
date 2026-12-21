@@ -11,12 +11,15 @@ describe('MainMenu', () => {
     expect(screen.getByRole('button', { name: 'Continuar' })).toHaveProperty('disabled', true);
   });
 
-  it('Novo jogo cria um save e inicia', () => {
+  it('Novo jogo abre a criação de personagem e salva a aparência', () => {
     const saves = new SaveManager(memoryStorage());
     const onStart = vi.fn();
     render(<MainMenu saves={saves} onStart={onStart} />);
     fireEvent.click(screen.getByRole('button', { name: 'Novo jogo' }));
-    expect(saves.hasSave()).toBe(true);
+    expect(saves.hasSave()).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Feminino' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Começar jornada' }));
+    expect(saves.load()?.state.appearance?.body).toBe('feminino');
     expect(onStart).toHaveBeenCalledOnce();
   });
 
@@ -33,6 +36,8 @@ describe('MainMenu', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Novo jogo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Começar novo jogo' }));
+    expect(saves.load()?.state.day).toBe(42);
+    fireEvent.click(screen.getByRole('button', { name: 'Começar jornada' }));
     expect(saves.load()?.state.day).toBe(1);
     expect(onStart).toHaveBeenCalledOnce();
   });

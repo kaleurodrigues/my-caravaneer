@@ -1,0 +1,100 @@
+{
+ "directions": [
+  "south",
+  "south-east",
+  "east",
+  "north-east",
+  "north"
+ ],
+ "mirrored": {
+  "west": "east",
+  "south-west": "south-east",
+  "north-west": "north-east"
+ },
+ "bodies": {
+  "masculino": {
+   "animations": {
+    "andando": {
+     "frameWidth": 84,
+     "frameHeight": 84,
+     "frames": 8,
+     "footY": 73
+    },
+    "parado": {
+     "frameWidth": 84,
+     "frameHeight": 84,
+     "frames": 8,
+     "footY": 72
+    }
+   },
+   "layers": {
+    "corpo": {
+     "base": {
+      "andando": "masculino/corpo-base-andando.png",
+      "parado": "masculino/corpo-base-parado.png"
+     }
+    },
+    "calca": {
+     "inicial": {
+      "andando": "masculino/calca-inicial-andando.png",
+      "parado": "masculino/calca-inicial-parado.png"
+     }
+    },
+    "cabelo": {
+     "curto": {
+      "andando": "masculino/cabelo-curto-andando.png",
+      "parado": "masculino/cabelo-curto-parado.png"
+     }
+    },
+    "camisa": {
+     "inicial": {
+      "andando": "masculino/camisa-inicial-andando.png",
+      "parado": "masculino/camisa-inicial-parado.png"
+     }
+    }
+   }
+  },
+  "feminino": {
+   "animations": {
+    "andando": {
+     "frameWidth": 84,
+     "frameHeight": 84,
+     "frames": 8,
+     "footY": 75
+    },
+    "parado": {
+     "frameWidth": 84,
+     "frameHeight": 84,
+     "frames": 8,
+     "footY": 72
+    }
+   },
+   "layers": {
+    "corpo": {
+     "base": {
+      "andando": "feminino/corpo-base-andando.png",
+      "parado": "feminino/corpo-base-parado.png"
+     }
+    },
+    "calca": {
+     "inicial": {
+      "andando": "feminino/calca-inicial-andando.png",
+      "parado": "feminino/calca-inicial-parado.png"
+     }
+    },
+    "cabelo": {
+     "rabo": {
+      "andando": "feminino/cabelo-rabo-andando.png",
+      "parado": "feminino/cabelo-rabo-parado.png"
+     }
+    },
+    "camisa": {
+     "inicial": {
+      "andando": "feminino/camisa-inicial-andando.png",
+      "parado": "feminino/camisa-inicial-parado.png"
+     }
+    }
+   }
+  }
+ }
+}
