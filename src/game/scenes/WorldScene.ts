@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { pixelShadowTexture } from './drawing';
 import { gameEvents } from '../events';
 import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
+import { smoothPoints, smoothPosition, type Path } from '../world/pathfinding';
 import { VISION_RADIUS, cityAt, getActiveSession, type WorldSession } from '../world/session';
 import { bearing, compassPoint } from '../world/bearing';
 import { ICON_MIN_ZOOM, ICON_SIZE, ICON_TIER_SIZE, ensureSettlementIcons, iconKey, iconVariant } from '../world/settlementIcons';
@@ -207,7 +208,8 @@ export class WorldScene extends Phaser.Scene {
     if (a.kind === 'travel') {
       if (!this.caravan.anims.isPlaying) this.caravan.play('camelo-andando-leste');
       this.caravan.anims.timeScale = this.session.paused ? 0 : this.session.speed;
-      const [nx] = a.path.tiles[Math.min(a.seg + 1, a.path.tiles.length - 1)];
+      // A direção vem da reta do trecho, não do degrau da grade: assim ela não vira à toa.
+      const [nx] = smoothPosition(a.path, Math.min(a.seg + 1, a.path.tiles.length - 1), 0);
       if (Math.abs(nx - x) > 0.01) this.caravan.setFlipX(nx < x);
       if (this.follow) this.centerOnCaravan();
     } else if (this.caravan.anims.isPlaying) {
@@ -543,6 +545,17 @@ export class WorldScene extends Phaser.Scene {
     this.applyScreenScale();
   }
 
+  /** Pontos suaves de cada caminho, calculados uma vez só. */
+  private smoothCacheMap = new WeakMap<object, [number, number][]>();
+  private smoothCache(path: Path): [number, number][] {
+    let pts = this.smoothCacheMap.get(path);
+    if (!pts) {
+      pts = smoothPoints(path);
+      this.smoothCacheMap.set(path, pts);
+    }
+    return pts;
+  }
+
   private drawPath(): void {
     const g = this.pathGfx.clear();
     this.drawPlan(g);
@@ -550,6 +563,7 @@ export class WorldScene extends Phaser.Scene {
     if (a.kind !== 'travel') return;
     const zoom = this.cameras.main.zoom;
     const tiles = a.path.tiles;
+    const pts = this.smoothCache(a.path);
     const step = Math.max(1, Math.round(2 / zoom));
     for (const [color, radius] of [
       [0x2a1a14, 2.2],
@@ -557,7 +571,8 @@ export class WorldScene extends Phaser.Scene {
     ]) {
       g.fillStyle(color, 1);
       for (let i = a.seg + 1; i < tiles.length - 1; i += step) {
-        g.fillCircle(center(tiles[i][0]), center(tiles[i][1]), radius / zoom);
+        const [px, py] = pts[i];
+        g.fillCircle(center(px), center(py), radius / zoom);
       }
     }
     // Destino: um X.
@@ -591,7 +606,12 @@ export class WorldScene extends Phaser.Scene {
       g.fillStyle(color, 1);
       for (const leg of legs) {
         const t = leg.path.tiles;
-        for (let i = 1; i < t.length - 1; i += step) g.fillCircle(center(t[i][0]), center(t[i][1]), radius * inv);
+        const pts = this.smoothCache(leg.path);
+        for (let i = 1; i < t.length - 1; i += step) {
+          // Pontos sobre a reta do trecho, não sobre a escadinha da grade.
+          const [px, py] = pts[i];
+          g.fillCircle(center(px), center(py), radius * inv);
+        }
       }
     }
     legs.forEach((leg, i) => {

@@ -42,6 +42,26 @@ export function smoothPosition(path: Path, seg: number, progress: number): [numb
   return [t[a][0] + (t[b][0] - t[a][0]) * f, t[a][1] + (t[b][1] - t[a][1]) * f];
 }
 
+/** Posição suave de cada casa do caminho (a mesma de smoothPosition com progresso 0), em uma passada só. */
+export function smoothPoints(path: Path): [number, number][] {
+  const t = path.tiles;
+  const bends = path.bends ?? t.map((_, i) => i);
+  const out: [number, number][] = t.map(([x, y]) => [x, y]);
+  for (let k = 0; k < bends.length - 1; k++) {
+    const a = bends[k];
+    const b = bends[k + 1];
+    let total = 0;
+    for (let s = a; s < b; s++) total += stepHours(t[s][0], t[s][1], t[s + 1][0], t[s + 1][1]);
+    let done = 0;
+    for (let s = a; s <= b; s++) {
+      const f = total > 0 ? done / total : 0;
+      out[s] = [t[a][0] + (t[b][0] - t[a][0]) * f, t[a][1] + (t[b][1] - t[a][1]) * f];
+      if (s < b) done += stepHours(t[s][0], t[s][1], t[s + 1][0], t[s + 1][1]);
+    }
+  }
+  return out;
+}
+
 function pathHours(tiles: [number, number][]): number {
   let hours = 0;
   for (let k = 0; k < tiles.length - 1; k++) hours += stepHours(tiles[k][0], tiles[k][1], tiles[k + 1][0], tiles[k + 1][1]);
