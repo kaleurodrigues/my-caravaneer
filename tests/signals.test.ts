@@ -26,8 +26,8 @@ describe('sinais vistos de longe', () => {
     expect(seen.map((s) => s.id)).toEqual(['c:luz']);
   });
 
-  it('dentro do raio de visão não é um sinal; longe demais não aparece', () => {
-    expect(seenSignals(ctx(12), 101, 100)).toEqual([]);
+  it('perto também se vê a fumaça; longe demais não aparece', () => {
+    expect(seenSignals(ctx(12), 101, 100).map((s) => s.id)).toEqual(['c:fumaca']);
     expect(seenSignals(ctx(0), 120, 100)).toEqual([]);
   });
 

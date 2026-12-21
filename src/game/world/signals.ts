@@ -104,15 +104,15 @@ export function registerSignalSource(source: SignalSource): () => void {
   };
 }
 
-/** Um sinal que a caravana avista além do raio de visão. */
+/** Um sinal que a caravana avista agora. */
 export interface SeenSignal extends Signal {
   /** Quão nítido, de 0 (no limite do alcance) a 1 (perto). */
   clarity: number;
 }
 
 /**
- * Sinais que a caravana em (x, y) avista agora, além do próprio raio de visão.
- * O que já está dentro do raio é visto normalmente e não aparece aqui.
+ * Sinais que a caravana em (x, y) avista agora: dentro da visão e além dela, até a
+ * visão somada ao bônus do sinal.
  */
 export function seenSignals(ctx: SignalContext, x: number, y: number): SeenSignal[] {
   const seen: SeenSignal[] = [];
@@ -123,7 +123,7 @@ export function seenSignals(ctx: SignalContext, x: number, y: number): SeenSigna
       if (bonus <= 0) continue;
       const range = vision + bonus;
       const d = Math.hypot(s.x - x, s.y - y) * TILE_KM;
-      if (d <= vision || d > range) continue;
+      if (d > range) continue;
       seen.push({ ...s, clarity: Math.min(1, (range - d) / Math.max(1, bonus * 0.3)) });
     }
   }
