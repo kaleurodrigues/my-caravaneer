@@ -5,7 +5,7 @@ import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
 import { cityAt, getActiveSession, type WorldSession } from '../world/session';
 import { bearing, compassPoint } from '../world/bearing';
 import { ICON_MIN_ZOOM, ICON_SIZE, ICON_TIER_SIZE, ensureSettlementIcons, iconKey, iconVariant } from '../world/settlementIcons';
-import { FACTION_COLORS, REGIONS, idx, inBounds, type Settlement, type SettlementType } from '../world/worldMap';
+import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS, idx, inBounds, type Settlement, type SettlementType } from '../world/worldMap';
 
 const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4];
 const DEFAULT_ZOOM = 1;
@@ -667,6 +667,7 @@ export class WorldScene extends Phaser.Scene {
       region: REGIONS[region].name,
       explored,
       city: place?.name ?? null,
+      kind: place ? SETTLEMENT_LABELS[s.settlementType(place)] : null,
     });
   }
 

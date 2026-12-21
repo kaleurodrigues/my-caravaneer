@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useReducer, useState, type ReactNode } from 'react';
 import { gameEvents, type WorldHover, type WorldZoom } from '../game/events';
 import { SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/world/session';
-import { FACTION_COLORS, REGIONS } from '../game/world/worldMap';
+import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS } from '../game/world/worldMap';
 import { HUD_PATH } from './hudAssets';
 import type { SupplyKey } from '../game/world/supplies';
 
@@ -344,12 +344,20 @@ export function WorldHud({ session, onExit }: Props) {
 
       <div className="hud-plate hud-region">
         <div className="hud-title">{REGIONS[session.regionHere].name}</div>
-        {hover && (
+        {hover ? (
           <div className="hud-hover">
             {hover.city ?? (hover.explored ? 'Areia' : 'Desconhecido')}
-            <br />
-            {hover.region}
+            {hover.kind && <div className="hud-kind">{hover.kind}</div>}
+            {/* A facção só aparece quando é outra que a do título. */}
+            {hover.region !== REGIONS[session.regionHere].name && <div className="hud-kind">{hover.region}</div>}
           </div>
+        ) : (
+          city && (
+            <div className="hud-hover">
+              {city.name}
+              <div className="hud-kind">{SETTLEMENT_LABELS[session.settlementType(city)]}</div>
+            </div>
+          )
         )}
       </div>
 

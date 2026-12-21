@@ -39,6 +39,8 @@ export interface WorldHover {
   region: string;
   explored: boolean;
   city: string | null;
+  /** Tipo da localidade sob o cursor (Cidade, Forte pequeno...), ou null. */
+  kind: string | null;
 }
 
 export type SceneKey = 'MainMenu' | 'World';
