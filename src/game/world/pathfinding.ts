@@ -16,6 +16,16 @@ export interface Path {
    * Sem esta lista, cada casa conta como curva.
    */
   bends?: number[];
+  /**
+   * Ponto exato de onde a caravana parte, quando ela já estava no meio de uma reta
+   * (troca de destino em viagem). Substitui a primeira casa no desenho e no movimento.
+   */
+  start?: [number, number];
+}
+
+/** Coordenada da casa i do caminho, usando o ponto de partida exato na primeira. */
+function at(path: Path, i: number): [number, number] {
+  return i === 0 && path.start ? path.start : path.tiles[i];
 }
 
 /**
@@ -29,7 +39,9 @@ export function smoothPosition(path: Path, seg: number, progress: number): [numb
   while (k < bends.length - 2 && bends[k + 1] <= seg) k++;
   const a = bends[k];
   const b = bends[k + 1] ?? a;
-  if (a === b) return [t[a][0], t[a][1]];
+  const pa = at(path, a);
+  const pb = at(path, b);
+  if (a === b) return [pa[0], pa[1]];
   let done = 0;
   let total = 0;
   for (let s = a; s < b; s++) {
@@ -39,23 +51,25 @@ export function smoothPosition(path: Path, seg: number, progress: number): [numb
     else if (s === seg) done += h * progress;
   }
   const f = total > 0 ? done / total : 0;
-  return [t[a][0] + (t[b][0] - t[a][0]) * f, t[a][1] + (t[b][1] - t[a][1]) * f];
+  return [pa[0] + (pb[0] - pa[0]) * f, pa[1] + (pb[1] - pa[1]) * f];
 }
 
 /** Posição suave de cada casa do caminho (a mesma de smoothPosition com progresso 0), em uma passada só. */
 export function smoothPoints(path: Path): [number, number][] {
   const t = path.tiles;
   const bends = path.bends ?? t.map((_, i) => i);
-  const out: [number, number][] = t.map(([x, y]) => [x, y]);
+  const out: [number, number][] = t.map((_, i) => [...at(path, i)] as [number, number]);
   for (let k = 0; k < bends.length - 1; k++) {
     const a = bends[k];
     const b = bends[k + 1];
     let total = 0;
     for (let s = a; s < b; s++) total += stepHours(t[s][0], t[s][1], t[s + 1][0], t[s + 1][1]);
+    const pa = at(path, a);
+    const pb = at(path, b);
     let done = 0;
     for (let s = a; s <= b; s++) {
       const f = total > 0 ? done / total : 0;
-      out[s] = [t[a][0] + (t[b][0] - t[a][0]) * f, t[a][1] + (t[b][1] - t[a][1]) * f];
+      out[s] = [pa[0] + (pb[0] - pa[0]) * f, pa[1] + (pb[1] - pa[1]) * f];
       if (s < b) done += stepHours(t[s][0], t[s][1], t[s + 1][0], t[s + 1][1]);
     }
   }

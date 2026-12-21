@@ -195,8 +195,8 @@ export class WorldSession {
       tiles.push(...leg.path.tiles.slice(1));
     }
     const path: Path = { tiles, hours: this.legs.reduce((h, l) => h + l.hours, 0), bends };
-    this.world.x = this.tileX;
-    this.world.y = this.tileY;
+    // Parte do ponto exato onde a caravana está, sem pular para o centro da casa.
+    path.start = [this.world.x, this.world.y];
     this.activity = { kind: 'travel', path, seg: 0, progress: 0 };
     this.state.location = 'viagem';
     this.stops = [];
@@ -308,9 +308,9 @@ export class WorldSession {
     if (x === this.tileX && y === this.tileY) return { ok: false, reason: 'aqui' };
     const path = findPath(this.map, [this.tileX, this.tileY], [x, y], () => true);
     if (!path) return { ok: false, reason: 'sem-caminho' };
-    // Começa do centro da casa atual.
-    this.world.x = this.tileX;
-    this.world.y = this.tileY;
+    // Parte do ponto exato onde a caravana está, sem pular para o centro da casa
+    // (senão o mapa, que segue a caravana, dá um tranco ao trocar de destino).
+    path.start = [this.world.x, this.world.y];
     this.activity = { kind: 'travel', path, seg: 0, progress: 0 };
     this.state.location = 'viagem';
     this.notify();
