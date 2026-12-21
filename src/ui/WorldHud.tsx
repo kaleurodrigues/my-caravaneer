@@ -187,7 +187,8 @@ export function WorldHud({ session, onExit }: Props) {
       if (e.ctrlKey || e.altKey || e.metaKey || typing) return;
       if (e.key === ' ') {
         e.preventDefault();
-        session.setPaused(!session.paused);
+        // Segurar a tecla não fica pausando e retomando sem parar.
+        if (!e.repeat) session.setPaused(!session.paused);
         return;
       }
       if (e.key === 'h' || e.key === 'H') return setHidden((h) => !h);
@@ -196,8 +197,18 @@ export function WorldHud({ session, onExit }: Props) {
       const n = Number(e.key);
       if (SPEEDS.includes(n as (typeof SPEEDS)[number])) session.setSpeed(n);
     };
+    // O navegador aperta o botão em foco quando o espaço é solto (o último clicado, como
+    // "Esperar"); o espaço é só pausar, então isso é bloqueado.
+    const onKeyUp = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && e.target.closest('input, select, textarea');
+      if (e.key === ' ' && !typing) e.preventDefault();
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKeyUp);
+    };
   }, [session]);
   useEffect(
     () =>
