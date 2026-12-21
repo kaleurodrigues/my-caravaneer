@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { gameEvents } from '../events';
 import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
 import { cityAt, getActiveSession, type WorldSession } from '../world/session';
-import { ICON_SIZE, ensureSettlementIcons, iconKey, iconVariant } from '../world/settlementIcons';
+import { ICON_SIZE, ICON_TIER_SIZE, ensureSettlementIcons, iconKey, iconVariant } from '../world/settlementIcons';
 import { REGIONS, idx, inBounds, type Settlement } from '../world/worldMap';
 
 const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4];
@@ -34,6 +34,8 @@ interface Marker {
   icon: Phaser.GameObjects.Image;
   label: Phaser.GameObjects.Text;
   important: boolean;
+  /** Tamanho do ícone na tela, conforme o tier do tipo atual. */
+  size: number;
 }
 
 /** Mapa-múndi visto de cima: terreno, névoa, localidades e a caravana. */
@@ -119,7 +121,8 @@ export class WorldScene extends Phaser.Scene {
     const { x, y } = this.session.world;
     const a = this.session.activity;
     // Parada numa localidade, a caravana fica ao lado do ícone em vez de cobri-lo.
-    const beside = a.kind !== 'travel' && this.session.cityHere ? (ICON_SIZE * 0.55) / this.cameras.main.zoom : 0;
+    const here = a.kind !== 'travel' ? this.session.cityHere : undefined;
+    const beside = here ? (ICON_TIER_SIZE[this.session.settlementType(here)] * 0.55) / this.cameras.main.zoom : 0;
     this.caravan.setPosition(center(x) + beside, center(y) + beside * 0.3);
     if (a.kind === 'travel') {
       if (!this.caravan.anims.isPlaying) this.caravan.play('camelo-andando-leste');
@@ -188,9 +191,9 @@ export class WorldScene extends Phaser.Scene {
     const showAll = zoom >= LABEL_MIN_ZOOM;
     for (const m of this.markers) {
       if (!m.icon.visible) continue;
-      m.icon.setScale((iconScale * ICON_SIZE) / m.icon.width);
+      m.icon.setScale((iconScale * m.size) / m.icon.width);
       m.label.setScale(inv);
-      m.label.setY(center(m.place.y) + (ICON_SIZE / 2 - 8) * iconScale);
+      m.label.setY(center(m.place.y) + (m.size / 2 - 6) * iconScale);
       m.label.setVisible(showAll || m.important);
     }
   }
@@ -212,7 +215,7 @@ export class WorldScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setResolution(2)
       .setDepth(3);
-    return { place, icon, label, important: false };
+    return { place, icon, label, important: false, size: ICON_TIER_SIZE[place.type] };
   }
 
   /** Troca o ícone de cada localidade conforme o tipo atual (do save). */
@@ -223,7 +226,9 @@ export class WorldScene extends Phaser.Scene {
       m.icon.setTexture(iconKey(type, iconVariant(m.place.id, type)));
       m.important = type === 'cidade' || type === 'forte-medio';
       m.label.setFontSize(m.important ? 15 : 13);
+      m.size = ICON_TIER_SIZE[type];
     }
+    this.applyScreenScale();
   }
 
   /** Redesenha a parte da névoa que mudou e mostra as localidades já descobertas. */
