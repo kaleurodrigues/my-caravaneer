@@ -33,6 +33,8 @@ const center = (t: number) => (t + 0.5) * TILE_PX;
 interface Marker {
   place: Settlement;
   icon: Phaser.GameObjects.Image;
+  /** Ponto na cor da facção, mostrado quando o zoom é pequeno demais para o ícone. */
+  dot: Phaser.GameObjects.Arc;
   label: Phaser.GameObjects.Text;
   important: boolean;
   /** Tamanho do ícone na tela, conforme o tier do tipo atual. */
@@ -330,6 +332,11 @@ export class WorldScene extends Phaser.Scene {
       const shown = m.known && zoom >= ICON_MIN_ZOOM[m.type];
       m.icon.setVisible(shown);
       m.label.setVisible(shown);
+      // Longe demais para o ícone: um ponto na cor da facção, maior quanto maior o tier.
+      m.dot.setVisible(m.known && !shown);
+      if (m.dot.visible) {
+        m.dot.setRadius(m.size / 8).setStrokeStyle(2, 0x2a1a14).setScale(inv);
+      }
       if (!shown) continue;
       m.icon.setScale((iconScale * m.size) / m.icon.width);
       m.label.setScale(inv);
@@ -375,7 +382,12 @@ export class WorldScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setResolution(2)
       .setDepth(3);
-    return { place, icon, label, important: false, size: ICON_TIER_SIZE[place.type], type: place.type, known: false };
+    const dot = this.add
+      .circle(center(place.x), center(place.y), 1, FACTION_COLORS[place.faction])
+      .setStrokeStyle(1.5, 0x2a1a14)
+      .setDepth(3)
+      .setVisible(false);
+    return { place, icon, dot, label, important: false, size: ICON_TIER_SIZE[place.type], type: place.type, known: false };
   }
 
   /** Troca o ícone de cada localidade conforme o tipo atual (do save). */
@@ -658,7 +670,7 @@ export class WorldScene extends Phaser.Scene {
     const radius = Math.max(1.5, ICON_SIZE / 3 / (TILE_PX * this.cameras.main.zoom));
     return (
       cityAt(x, y) ??
-      this.markers.find((m) => m.icon.visible && Math.hypot(m.place.x - x, m.place.y - y) <= radius)?.place
+      this.markers.find((m) => (m.icon.visible || m.dot.visible) && Math.hypot(m.place.x - x, m.place.y - y) <= radius)?.place
     );
   }
 
