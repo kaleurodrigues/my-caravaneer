@@ -1,48 +1,22 @@
-import { Fragment, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useReducer, useRef, useState } from 'react';
 import { gameEvents, type WorldHover, type WorldZoom } from '../game/events';
 import { SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/world/session';
 import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS } from '../game/world/worldMap';
 import { HUD_PATH } from './hudAssets';
-import type { SupplyKey } from '../game/world/supplies';
+import { HudButton, Icon, RESOURCES } from './hudParts';
 
 interface Props {
   session: WorldSession;
   onExit: () => void;
+  /** Abre o acampamento da caravana. */
+  onCamp: () => void;
 }
 
-const CAMP_HOURS = 8;
 const TOAST_MS = 4500;
 /** Quanto tempo segurar o espaço para começar a esperar, em ms. */
 const SPACE_HOLD_MS = 350;
 
 const HUD = HUD_PATH;
-
-function Icon({ name, label }: { name: string; label?: string }) {
-  return <img className="hud-icon" src={`${HUD}${name}.png`} alt={label ?? ''} aria-hidden={label ? undefined : true} />;
-}
-
-/** Botão de chapa de metal; `pressed` deixa afundado (opção escolhida). */
-function HudButton(props: {
-  onClick: () => void;
-  icon?: string;
-  title: string;
-  pressed?: boolean;
-  children?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <button
-      className={`hud-button${props.pressed ? ' pressed' : ''}${props.className ? ` ${props.className}` : ''}`}
-      onClick={props.onClick}
-      title={props.title}
-      aria-label={props.children ? undefined : props.title}
-      aria-pressed={props.pressed}
-    >
-      {props.icon && <Icon name={props.icon} />}
-      {props.children && <span>{props.children}</span>}
-    </button>
-  );
-}
 
 /**
  * Menu do jogo, aberto pela engrenagem ou pela tecla Esc. O tempo fica pausado enquanto
@@ -108,18 +82,6 @@ function ZoomBar({ zoom }: { zoom: WorldZoom }) {
   );
 }
 
-const kg = (n: number) => `${Math.ceil(n)} kg`;
-const litros = (n: number) => `${Math.ceil(n)} L`;
-
-/** Recursos do painel: ícone, nome e unidade. */
-const RESOURCES: { key: SupplyKey; icon: string; name: string; fmt: (n: number) => string }[] = [
-  { key: 'water', icon: 'agua', name: 'Água', fmt: litros },
-  { key: 'food', icon: 'comida', name: 'Comida', fmt: kg },
-  { key: 'hay', icon: 'feno', name: 'Feno', fmt: kg },
-  { key: 'medicine', icon: 'remedio', name: 'Remédios', fmt: (n) => `${Math.floor(n)}` },
-  { key: 'fuel', icon: 'combustivel', name: 'Combustível', fmt: litros },
-  { key: 'electricity', icon: 'eletricidade', name: 'Eletricidade', fmt: (n) => `${Math.floor(n)} kWh` },
-];
 const CONSUMED_ROWS = RESOURCES.filter((r) => ['water', 'food', 'hay'].includes(r.key));
 const km = (n: number) => `${Math.round(n).toLocaleString('pt-BR')} km`;
 
@@ -193,7 +155,7 @@ function PlannerPanel({ session }: { session: WorldSession }) {
 }
 
 /** HUD do mapa-múndi: placas de metal nos cantos, com relógio, controles e informações. */
-export function WorldHud({ session, onExit }: Props) {
+export function WorldHud({ session, onExit, onCamp }: Props) {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [hover, setHover] = useState<WorldHover | null>(null);
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
@@ -228,8 +190,8 @@ export function WorldHud({ session, onExit }: Props) {
   // Teclas: 1 a 4 escolhem a velocidade, H esconde o HUD. Espaço: um toque pausa e retoma;
   // segurado, com a caravana parada, faz o tempo correr (esperar) até a tecla ser solta.
   // As teclas leem o estado do menu por aqui, sem recriar os ouvintes a cada mudança.
-  const menuKeys = useRef({ open: false, openMenu, closeMenu });
-  menuKeys.current = { open: menu !== null, openMenu, closeMenu };
+  const menuKeys = useRef({ open: false, openMenu, closeMenu, onCamp });
+  menuKeys.current = { open: menu !== null, openMenu, closeMenu, onCamp };
   useEffect(() => {
     let holdTimer: number | undefined;
     let holdWaiting = false;
@@ -261,7 +223,8 @@ export function WorldHud({ session, onExit }: Props) {
       if (key === 'h') return setHidden((h) => !h);
       // Atalhos da barra de controles (as letras aparecem nas dicas dos botões).
       if (key === 'e' && session.activity.kind !== 'travel') return session.toggleWait();
-      if (key === 'a' && session.activity.kind === 'idle') return session.wait(CAMP_HOURS, 'Acampando');
+      // Viajando não dá para acampar: é preciso parar antes (o botão também some).
+      if (key === 'a' && !e.repeat && session.activity.kind !== 'travel') return menuKeys.current.onCamp();
       if (key === 's' && session.activity.kind !== 'idle') return session.stop();
       if (key === 'p') return session.setPlanning(!session.planning);
       if (key === 'v') return setPolitical((p) => !p);
@@ -412,7 +375,7 @@ export function WorldHud({ session, onExit }: Props) {
                 pressed={session.waiting}
                 onClick={() => session.toggleWait()}
               />
-              <HudButton className="small" icon="tenda" title="Acampar 8 horas (A)" onClick={() => session.wait(CAMP_HOURS, 'Acampando')} />
+              <HudButton className="small" icon="tenda" title="Acampamento (A)" onClick={onCamp} />
             </>
           )}
           <HudButton

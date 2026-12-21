@@ -1,3 +1,5 @@
+import type { CampStationId } from './camp/layout';
+
 /**
  * Ponte de eventos entre o Phaser (canvas) e o React (menus).
  * Mantida sem dependências para ser fácil de testar.
@@ -19,6 +21,8 @@ export interface GameEvents {
   'world-zoom-ask': void;
   /** Liga ou desliga a visão política (territórios das facções em cores). */
   'world-political': boolean;
+  /** Objeto do acampamento clicado: abre a parte da gestão que ele representa. */
+  'camp-open': CampStationId;
 }
 
 /**
@@ -43,7 +47,7 @@ export interface WorldHover {
   kind: string | null;
 }
 
-export type SceneKey = 'MainMenu' | 'World';
+export type SceneKey = 'MainMenu' | 'World' | 'Camp';
 
 type Handler<T> = (payload: T) => void;
 

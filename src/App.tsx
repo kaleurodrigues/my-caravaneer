@@ -4,13 +4,16 @@ import { createGame } from './game/createGame';
 import { gameEvents } from './game/events';
 import { WorldSession, setActiveSession } from './game/world/session';
 import { SaveManager } from './save/saveManager';
+import { CampHud } from './ui/CampHud';
 import { DevPanel } from './ui/DevPanel';
 import { MainMenu } from './ui/MainMenu';
 import { WorldHud } from './ui/WorldHud';
 
 const saves = new SaveManager(window.localStorage);
 
-type Mode = 'loading' | 'menu' | 'world';
+type Mode = 'loading' | 'menu' | 'world' | 'camp';
+
+const SCENES = { menu: 'MainMenu', world: 'World', camp: 'Camp' } as const;
 
 export function App() {
   const gameParent = useRef<HTMLDivElement>(null);
@@ -37,7 +40,7 @@ export function App() {
   }, [session]);
 
   const goTo = (next: Exclude<Mode, 'loading'>) => {
-    gameEvents.emit('change-scene', next === 'menu' ? 'MainMenu' : 'World');
+    gameEvents.emit('change-scene', SCENES[next]);
     setMode(next);
   };
 
@@ -57,6 +60,12 @@ export function App() {
     }, 50);
   };
 
+  /** Abre o acampamento onde a caravana está. O tempo não corre lá dentro. */
+  const openCamp = () => {
+    session?.stop();
+    goTo('camp');
+  };
+
   const exitToMenu = () => {
     session?.stop();
     session?.save();
@@ -71,7 +80,8 @@ export function App() {
       <div className="ui-layer">
         {mode === 'menu' && !generating && <MainMenu saves={saves} onStart={play} />}
         {generating && <div className="world-loading">Desenhando o mundo…</div>}
-        {mode === 'world' && session && <WorldHud session={session} onExit={exitToMenu} />}
+        {mode === 'world' && session && <WorldHud session={session} onExit={exitToMenu} onCamp={openCamp} />}
+        {mode === 'camp' && session && <CampHud session={session} onLeave={() => goTo('world')} />}
         {import.meta.env.DEV && mode === 'world' && session && <DevPanel session={session} />}
       </div>
     </div>

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { gameEvents } from './events';
 import { BootScene } from './scenes/BootScene';
+import { CampScene } from './scenes/CampScene';
 import { MainMenuScene } from './scenes/MainMenuScene';
 import { WorldScene } from './scenes/WorldScene';
 
@@ -17,10 +18,21 @@ export function createGame(parent: HTMLElement): Phaser.Game {
       width: parent.clientWidth || 1280,
       height: parent.clientHeight || 720,
     },
-    scene: [BootScene, MainMenuScene, WorldScene],
+    scene: [BootScene, MainMenuScene, WorldScene, CampScene],
   });
 
   const off = gameEvents.on('change-scene', (key) => {
+    // O mapa dorme enquanto o acampamento está aberto: na volta, zoom e posição são os mesmos.
+    if (key === 'Camp') {
+      game.scene.sleep('World');
+      game.scene.start('Camp');
+      return;
+    }
+    if (key === 'World' && game.scene.isSleeping('World')) {
+      game.scene.stop('Camp');
+      game.scene.wake('World');
+      return;
+    }
     for (const scene of game.scene.getScenes(true)) {
       if (scene.scene.key !== key) scene.scene.stop();
     }

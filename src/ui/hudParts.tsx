@@ -1,0 +1,43 @@
+import type { ReactNode } from 'react';
+import type { SupplyKey } from '../game/world/supplies';
+import { HUD_PATH } from './hudAssets';
+
+export function Icon({ name, label }: { name: string; label?: string }) {
+  return <img className="hud-icon" src={`${HUD_PATH}${name}.png`} alt={label ?? ''} aria-hidden={label ? undefined : true} />;
+}
+
+/** Botão de chapa de metal; `pressed` deixa afundado (opção escolhida). */
+export function HudButton(props: {
+  onClick: () => void;
+  icon?: string;
+  title: string;
+  pressed?: boolean;
+  children?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <button
+      className={`hud-button${props.pressed ? ' pressed' : ''}${props.className ? ` ${props.className}` : ''}`}
+      onClick={props.onClick}
+      title={props.title}
+      aria-label={props.children ? undefined : props.title}
+      aria-pressed={props.pressed}
+    >
+      {props.icon && <Icon name={props.icon} />}
+      {props.children && <span>{props.children}</span>}
+    </button>
+  );
+}
+
+const kg = (n: number) => `${Math.ceil(n)} kg`;
+const litros = (n: number) => `${Math.ceil(n)} L`;
+
+/** Recursos do painel: ícone, nome e unidade. */
+export const RESOURCES: { key: SupplyKey; icon: string; name: string; fmt: (n: number) => string }[] = [
+  { key: 'water', icon: 'agua', name: 'Água', fmt: litros },
+  { key: 'food', icon: 'comida', name: 'Comida', fmt: kg },
+  { key: 'hay', icon: 'feno', name: 'Feno', fmt: kg },
+  { key: 'medicine', icon: 'remedio', name: 'Remédios', fmt: (n) => `${Math.floor(n)}` },
+  { key: 'fuel', icon: 'combustivel', name: 'Combustível', fmt: litros },
+  { key: 'electricity', icon: 'eletricidade', name: 'Eletricidade', fmt: (n) => `${Math.floor(n)} kWh` },
+];

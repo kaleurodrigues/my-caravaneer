@@ -44,7 +44,8 @@ src/
   game/
     createGame.ts    configuração do Phaser
     events.ts        ponte de eventos entre Phaser e React
-    scenes/          cenas do Phaser (Boot, MainMenu, World)
+    scenes/          cenas do Phaser (Boot, MainMenu, World, Camp)
+    camp/            objetos e chão do acampamento da caravana
   save/              saves e configurações no localStorage
   ui/                componentes React (menu, opções, créditos, HUD)
 tests/               testes do Vitest

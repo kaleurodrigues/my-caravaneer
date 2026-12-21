@@ -1221,3 +1221,40 @@ body,
   color: #c9ab7c;
   font-style: italic;
 }
+
+/* Acampamento: título com a volta ao mapa e o painel de cada objeto. */
+.camp-title {
+  left: 0.6rem;
+  top: 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.camp-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 20rem;
+  padding: 0.6rem 1rem;
+}
+.camp-content {
+  align-self: stretch;
+}
+.camp-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.15rem 0;
+}
+.camp-head {
+  color: #ffd27a;
+  font-weight: bold;
+}
+.camp-pending {
+  margin: 0.2rem 0;
+  text-align: center;
+  color: #d9b98a;
+}

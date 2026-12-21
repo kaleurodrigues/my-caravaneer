@@ -1,0 +1,123 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CAMP_STATIONS, type CampStationId } from '../game/camp/layout';
+import { ATTRIBUTES } from '../game/characters/attributes';
+import { gameEvents } from '../game/events';
+import type { WorldSession } from '../game/world/session';
+import { CAMEL_PER_DAY } from '../game/world/supplies';
+import { HudButton, Icon, RESOURCES } from './hudParts';
+
+interface Props {
+  session: WorldSession;
+  /** Volta ao mapa-múndi. */
+  onLeave: () => void;
+}
+
+const Pending = ({ children }: { children: ReactNode }) => <p className="camp-pending">{children}</p>;
+
+function Members({ session }: { session: WorldSession }) {
+  const player = session.state.player;
+  return (
+    <>
+      <div className="camp-row camp-head">
+        <span>{player?.name ?? 'Caravaneiro'}</span>
+      </div>
+      {player?.attributes &&
+        ATTRIBUTES.map((a) => (
+          <div className="camp-row" key={a.id} title={a.hint}>
+            <span>{a.label}</span>
+            <span className="num">{player.attributes[a.id]}</span>
+          </div>
+        ))}
+    </>
+  );
+}
+
+function Cargo({ session }: { session: WorldSession }) {
+  return (
+    <>
+      {RESOURCES.map((r) => (
+        <div className="camp-row" key={r.key}>
+          <span className="supply-name">
+            <Icon name={r.icon} />
+            {r.name}
+          </span>
+          <span className="num">{r.fmt(session.supplies[r.key])}</span>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function Transports({ session }: { session: WorldSession }) {
+  const n = session.camels;
+  return (
+    <>
+      <div className="camp-row camp-head">
+        <span>Camelos</span>
+        <span className="num">{n}</span>
+      </div>
+      <div className="camp-row">
+        <span>Feno por dia</span>
+        <span className="num">{n * CAMEL_PER_DAY.hay} kg</span>
+      </div>
+      <div className="camp-row">
+        <span>Água por dia</span>
+        <span className="num">{n * CAMEL_PER_DAY.water} L</span>
+      </div>
+    </>
+  );
+}
+
+const CONTENT: Record<CampStationId, (p: { session: WorldSession }) => ReactNode> = {
+  membros: Members,
+  cargas: Cargo,
+  transportes: Transports,
+  equipamento: () => <Pending>O equipamento dos membros ainda vai ser feito.</Pending>,
+  oficina: () => <Pending>A fabricação de itens ainda vai ser feita.</Pending>,
+  gerenciamento: () => <Pending>O gerenciamento ainda vai ser definido.</Pending>,
+};
+
+/** Interface do acampamento: volta ao mapa e o painel do objeto aberto. */
+export function CampHud({ session, onLeave }: Props) {
+  const [open, setOpen] = useState<CampStationId | null>(null);
+  useEffect(() => gameEvents.on('camp-open', setOpen), []);
+
+  // Esc fecha o painel ou, sem painel, volta ao mapa; A também volta ao mapa.
+  const keys = useRef({ open, onLeave });
+  keys.current = { open, onLeave };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+      if (e.key === 'Escape' && keys.current.open) return setOpen(null);
+      if (e.key === 'Escape' || e.key.toLowerCase() === 'a') keys.current.onLeave();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const station = CAMP_STATIONS.find((s) => s.id === open);
+  const Content = open ? CONTENT[open] : null;
+  return (
+    <div className="hud">
+      <div className="hud-plate camp-title">
+        <div className="hud-title">Acampamento</div>
+        <HudButton title="Voltar ao mapa (A ou Esc)" onClick={onLeave}>
+          Voltar ao mapa
+        </HudButton>
+      </div>
+      {station && Content && (
+        <div className="game-menu-backdrop" onClick={() => setOpen(null)}>
+          <div className="hud-plate camp-panel" role="dialog" aria-label={station.label} onClick={(e) => e.stopPropagation()}>
+            <div className="hud-title game-menu-title">{station.label}</div>
+            <div className="camp-content">
+              <Content session={session} />
+            </div>
+            <HudButton title="Fechar (Esc)" onClick={() => setOpen(null)}>
+              Fechar
+            </HudButton>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

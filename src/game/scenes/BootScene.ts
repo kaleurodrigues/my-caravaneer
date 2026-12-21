@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { CAMP_ART } from '../camp/layout';
 import { iconFiles } from '../world/settlementIcons';
 
 /** Caminhadas para leste: chave da animação e pasta dos quadros em public/sprites. */
@@ -22,6 +23,13 @@ export class BootScene extends Phaser.Scene {
       }
     }
     for (const { key, path } of iconFiles()) this.load.image(key, path);
+    // Objetos do acampamento e as sombras deles (tools/09_acampamento.py).
+    this.load.json('camp-manifest', 'sprites/acampamento/manifest.json');
+    for (const art of CAMP_ART) {
+      this.load.image(`camp-${art}`, `sprites/acampamento/${art}.png`);
+      this.load.image(`camp-${art}-sombra`, `sprites/acampamento/${art}-sombra.png`);
+    }
+    this.load.spritesheet('camp-chama', 'sprites/acampamento/chama.png', { frameWidth: 24, frameHeight: 34 });
     // Cenário do menu feito no PixelLab (céu, sol, ruínas e dunas numa imagem só).
     this.load.image('menu-pixellab', 'sprites/menu/fundo.png');
   }
