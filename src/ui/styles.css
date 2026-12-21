@@ -581,10 +581,26 @@ body,
   outline-offset: 1px;
 }
 .attributes {
+  position: relative;
   width: 100%;
-  margin-top: 0.4rem;
-  padding-top: 0.6rem;
-  border-top: 2px solid rgba(20, 10, 6, 0.55);
+  margin-top: 0.6rem;
+  padding-top: 1.1rem;
+}
+/* Divisória: uma tira de cobre rebitada nas pontas e no meio. */
+.attributes::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 10px;
+  background:
+    radial-gradient(circle, #f6d6ae 0 1.5px, #b06a3e 2px 3px, #3a1e10 3.5px 4px, transparent 4.5px) left 6px center / 10px 10px no-repeat,
+    radial-gradient(circle, #f6d6ae 0 1.5px, #b06a3e 2px 3px, #3a1e10 3.5px 4px, transparent 4.5px) center / 10px 10px no-repeat,
+    radial-gradient(circle, #f6d6ae 0 1.5px, #b06a3e 2px 3px, #3a1e10 3.5px 4px, transparent 4.5px) right 6px center / 10px 10px no-repeat,
+    linear-gradient(#d0864f 0 2px, #a8582f 2px 6px, #6b3a22 6px 8px, #2a1810 8px);
+  border-radius: 2px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
 }
 .attributes-head {
   display: flex;
