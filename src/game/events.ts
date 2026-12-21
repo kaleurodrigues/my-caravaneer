@@ -7,6 +7,19 @@ export interface GameEvents {
   ready: void;
   /** Pede ao Phaser para trocar de cena. */
   'change-scene': SceneKey;
+  /** Casa sob o cursor no mapa-múndi (null quando o cursor sai do mapa). */
+  'world-hover': WorldHover | null;
+  /** Pede à câmera do mapa para voltar a seguir a caravana. */
+  'world-center': void;
+}
+
+export interface WorldHover {
+  terrain: string;
+  speed: number;
+  region: string;
+  locked: boolean;
+  explored: boolean;
+  city: string | null;
 }
 
 export type SceneKey = 'MainMenu' | 'World';

@@ -161,9 +161,66 @@ body,
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 1rem;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
   color: var(--sand);
-  background: rgba(42, 26, 20, 0.85);
+  background: rgba(42, 26, 20, 0.88);
+  border-bottom: 2px solid var(--ink);
+}
+.world-hud-status {
+  flex: 1;
+  text-align: center;
+  font-style: italic;
+}
+.world-hud-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Escurece o mapa à noite; não pode bloquear os cliques no mapa. */
+.ui-layer > .world-night {
+  position: absolute;
+  inset: 0;
+  background: #1c1030;
+  pointer-events: none;
+  transition: opacity 0.4s linear;
+}
+
+.world-panel {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  min-width: 16rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--sand);
+  background: rgba(42, 26, 20, 0.88);
+  border: 2px solid var(--ink);
+}
+.world-panel-hover {
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid rgba(243, 217, 164, 0.25);
+  color: var(--sand-dark);
+}
+
+.ui-layer > .world-toasts {
+  position: absolute;
+  left: 50%;
+  top: 4.5rem;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: center;
+  pointer-events: none;
+}
+.world-toast {
+  padding: 0.5rem 1rem;
+  color: var(--sand);
+  background: rgba(42, 26, 20, 0.92);
+  border: 2px solid var(--rust);
 }
 
 /* Criação de personagem */

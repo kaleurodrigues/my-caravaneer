@@ -2,6 +2,7 @@ import type { Appearance } from '../game/characters/appearance';
 import type { Attributes } from '../game/characters/attributes';
 import newGameData from '../data/newGame.json';
 import { readJson, type KeyValueStorage } from './storage';
+import type { WorldState } from '../game/world/session';
 
 /** Lista com os ids de todos os saves (o localStorage não tem como listar chaves por prefixo de forma portátil). */
 export const SAVE_INDEX_KEY = 'caravaneer3.saves';
@@ -17,6 +18,8 @@ export interface GameState {
   location: string;
   /** Personagem do jogador, criado ao começar o jogo (saves antigos não têm). */
   player?: PlayerData;
+  /** Posição, relógio e névoa do mapa-múndi (criado ao entrar no mapa pela primeira vez). */
+  world?: WorldState;
 }
 
 export interface PlayerData {
@@ -33,7 +36,9 @@ export interface SaveFile {
 }
 
 export function createNewGameState(player?: PlayerData): GameState {
-  return player ? { ...newGameData, player } : { ...newGameData };
+  const state: GameState = { ...newGameData };
+  if (player) state.player = player;
+  return state;
 }
 
 function isValidSave(save: Partial<SaveFile> | null): boolean {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createGame } from './game/createGame';
 import { gameEvents } from './game/events';
+import { WorldSession, setActiveSession } from './game/world/session';
 import { SaveManager } from './save/saveManager';
 import { MainMenu } from './ui/MainMenu';
 import { WorldHud } from './ui/WorldHud';
@@ -12,8 +13,8 @@ type Mode = 'loading' | 'menu' | 'world';
 export function App() {
   const gameParent = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>('loading');
-  /** Save em jogo agora; é nele que o progresso será gravado. */
-  const [activeSaveId, setActiveSaveId] = useState<string | null>(null);
+  /** Partida em andamento no mapa-múndi; grava no save de onde veio. */
+  const [session, setSession] = useState<WorldSession | null>(null);
 
   useEffect(() => {
     const off = gameEvents.on('ready', () => setMode((m) => (m === 'loading' ? 'menu' : m)));
@@ -24,18 +25,35 @@ export function App() {
     };
   }, []);
 
+  // Fechar a aba no meio da viagem não perde o progresso.
+  useEffect(() => {
+    if (!session) return;
+    const onUnload = () => session.save();
+    window.addEventListener('beforeunload', onUnload);
+    return () => window.removeEventListener('beforeunload', onUnload);
+  }, [session]);
+
   const goTo = (next: Exclude<Mode, 'loading'>) => {
     gameEvents.emit('change-scene', next === 'menu' ? 'MainMenu' : 'World');
     setMode(next);
   };
 
   const play = (saveId: string) => {
-    setActiveSaveId(saveId);
+    const file = saves.load(saveId);
+    if (!file) return;
+    const s = new WorldSession(file.state, (state) => saves.save(saveId, state));
+    s.save();
+    // A cena do mapa lê a sessão ativa ao começar, então ela vem antes da troca de cena.
+    setActiveSession(s);
+    setSession(s);
     goTo('world');
   };
 
   const exitToMenu = () => {
-    setActiveSaveId(null);
+    session?.stop();
+    session?.save();
+    setActiveSession(null);
+    setSession(null);
     goTo('menu');
   };
 
@@ -44,7 +62,7 @@ export function App() {
       <div ref={gameParent} className="game-canvas" />
       <div className="ui-layer">
         {mode === 'menu' && <MainMenu saves={saves} onStart={play} />}
-        {mode === 'world' && activeSaveId && <WorldHud saves={saves} saveId={activeSaveId} onExit={exitToMenu} />}
+        {mode === 'world' && session && <WorldHud session={session} onExit={exitToMenu} />}
       </div>
     </div>
   );

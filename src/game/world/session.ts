@@ -1,0 +1,283 @@
+import type { GameState } from '../../save/saveManager';
+import { Fog } from './fog';
+import { findPath, stepHours, type Path } from './pathfinding';
+import { TERRAINS, type Terrain } from './terrain';
+import { CITIES, REGIONS, START_CITY, cityById, getWorldMap, idx, inBounds, type City, type WorldMap } from './worldMap';
+
+/** Parte do save que pertence ao mapa-múndi. */
+export interface WorldState {
+  /** Posição da caravana em casas (o centro da casa é o número inteiro). */
+  x: number;
+  y: number;
+  /** Hora do dia, de 0 a 24. */
+  hour: number;
+  /** Névoa já descoberta, em base64. */
+  explored: string;
+  unlockedRegions: number[];
+  visitedCities: string[];
+}
+
+/** Raio de visão da caravana, em casas. */
+export const VISION_RADIUS = 6;
+/** Horas de jogo por segundo real enquanto a caravana anda. */
+export const TRAVEL_HOURS_PER_SECOND = 3;
+/** Horas de jogo por segundo real enquanto espera ou acampa. */
+export const WAIT_HOURS_PER_SECOND = 6;
+export const START_HOUR = 8;
+
+export function createWorldState(): WorldState {
+  const start = cityById(START_CITY)!;
+  const fog = new Fog(getWorldMap().width, getWorldMap().height);
+  fog.reveal(start.x, start.y, VISION_RADIUS + 4);
+  return {
+    x: start.x,
+    y: start.y,
+    hour: START_HOUR,
+    explored: fog.encode(),
+    unlockedRegions: [0],
+    visitedCities: [START_CITY],
+  };
+}
+
+export type Activity =
+  | { kind: 'idle' }
+  | { kind: 'travel'; path: Path; seg: number; progress: number }
+  | { kind: 'wait'; label: string; remaining: number };
+
+export type TravelResult =
+  | { ok: true; hours: number }
+  | { ok: false; reason: 'bloqueada' | 'intransitavel' | 'sem-caminho' | 'aqui' };
+
+type Listener = () => void;
+type MessageListener = (text: string) => void;
+
+/** Estado vivo do mapa-múndi: viagem, relógio e névoa. Não depende do Phaser. */
+export class WorldSession {
+  readonly map: WorldMap;
+  readonly fog: Fog;
+  readonly world: WorldState;
+  activity: Activity = { kind: 'idle' };
+  /** Aumenta sempre que a névoa ou as regiões mudam, para a cena redesenhar. */
+  fogVersion = 0;
+  private listeners = new Set<Listener>();
+  private messageListeners = new Set<MessageListener>();
+
+  constructor(
+    readonly state: GameState,
+    private readonly persist: (state: GameState) => void,
+  ) {
+    this.map = getWorldMap();
+    state.world ??= createWorldState();
+    this.world = state.world;
+    this.fog = Fog.decode(this.map.width, this.map.height, this.world.explored);
+    this.fog.reveal(this.tileX, this.tileY, VISION_RADIUS);
+  }
+
+  get tileX(): number {
+    return Math.round(this.world.x);
+  }
+  get tileY(): number {
+    return Math.round(this.world.y);
+  }
+
+  get terrainHere(): Terrain {
+    return this.map.terrain[idx(this.tileX, this.tileY)] as Terrain;
+  }
+
+  get onRoad(): boolean {
+    return this.map.road[idx(this.tileX, this.tileY)] === 1;
+  }
+
+  get regionHere(): number {
+    return this.map.region[idx(this.tileX, this.tileY)];
+  }
+
+  /** Cidade em que a caravana está parada (ou passando por dentro). */
+  get cityHere(): City | undefined {
+    return cityAt(this.tileX, this.tileY);
+  }
+
+  isUnlocked(region: number): boolean {
+    return this.world.unlockedRegions.includes(region);
+  }
+
+  /** Horas que faltam para chegar ao destino atual. */
+  get remainingHours(): number {
+    const a = this.activity;
+    if (a.kind === 'wait') return a.remaining;
+    if (a.kind !== 'travel') return 0;
+    let total = 0;
+    const t = a.path.tiles;
+    for (let s = a.seg; s < t.length - 1; s++) {
+      const h = stepHours(this.map, t[s][0], t[s][1], t[s + 1][0], t[s + 1][1]);
+      total += s === a.seg ? h * (1 - a.progress) : h;
+    }
+    return total;
+  }
+
+  subscribe(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  onMessage(listener: MessageListener): () => void {
+    this.messageListeners.add(listener);
+    return () => this.messageListeners.delete(listener);
+  }
+
+  /** Planeja e começa a viagem até a casa (x, y). */
+  travelTo(x: number, y: number): TravelResult {
+    if (!inBounds(x, y)) return { ok: false, reason: 'intransitavel' };
+    if (!this.isUnlocked(this.map.region[idx(x, y)])) return { ok: false, reason: 'bloqueada' };
+    if (TERRAINS[this.map.terrain[idx(x, y)] as Terrain].speed === 0 && !this.map.road[idx(x, y)]) {
+      return { ok: false, reason: 'intransitavel' };
+    }
+    if (x === this.tileX && y === this.tileY) return { ok: false, reason: 'aqui' };
+    const path = findPath(this.map, [this.tileX, this.tileY], [x, y], (r) => this.isUnlocked(r));
+    if (!path) return { ok: false, reason: 'sem-caminho' };
+    // Começa do centro da casa atual.
+    this.world.x = this.tileX;
+    this.world.y = this.tileY;
+    this.activity = { kind: 'travel', path, seg: 0, progress: 0 };
+    this.state.location = 'viagem';
+    this.notify();
+    return { ok: true, hours: path.hours };
+  }
+
+  /** Espera ou acampa: o relógio anda sem a caravana sair do lugar. */
+  wait(hours: number, label: string): void {
+    this.activity = { kind: 'wait', label, remaining: hours };
+    this.notify();
+  }
+
+  /** Interrompe a viagem ou a espera onde estiver. */
+  stop(): void {
+    if (this.activity.kind === 'idle') return;
+    const wasTravel = this.activity.kind === 'travel';
+    this.activity = { kind: 'idle' };
+    if (wasTravel) this.settle();
+    this.save();
+    this.notify();
+  }
+
+  /** Avança o jogo; só há passagem de tempo durante viagem ou espera. */
+  tick(realSeconds: number): void {
+    const a = this.activity;
+    if (a.kind === 'idle') return;
+    if (a.kind === 'wait') {
+      const h = Math.min(a.remaining, realSeconds * WAIT_HOURS_PER_SECOND);
+      a.remaining -= h;
+      this.advanceClock(h);
+      if (a.remaining <= 1e-9) {
+        this.activity = { kind: 'idle' };
+        this.save();
+      }
+      this.notify();
+      return;
+    }
+
+    let budget = realSeconds * TRAVEL_HOURS_PER_SECOND;
+    const tiles = a.path.tiles;
+    while (budget > 0 && a.seg < tiles.length - 1) {
+      const [ax, ay] = tiles[a.seg];
+      const [bx, by] = tiles[a.seg + 1];
+      const segHours = stepHours(this.map, ax, ay, bx, by);
+      const need = (1 - a.progress) * segHours;
+      if (budget >= need) {
+        budget -= need;
+        this.advanceClock(need);
+        a.seg++;
+        a.progress = 0;
+        this.world.x = bx;
+        this.world.y = by;
+        this.enterTile(bx, by);
+      } else {
+        a.progress += budget / segHours;
+        this.advanceClock(budget);
+        budget = 0;
+        this.world.x = ax + (bx - ax) * a.progress;
+        this.world.y = ay + (by - ay) * a.progress;
+      }
+    }
+    if (a.seg >= tiles.length - 1 && this.activity === a) {
+      this.activity = { kind: 'idle' };
+      this.settle();
+      this.save();
+    }
+    this.notify();
+  }
+
+  save(): void {
+    this.world.explored = this.fog.encode();
+    this.persist(this.state);
+  }
+
+  private settle(): void {
+    this.state.location = this.cityHere?.id ?? 'deserto';
+  }
+
+  private advanceClock(hours: number): void {
+    this.world.hour += hours;
+    while (this.world.hour >= 24) {
+      this.world.hour -= 24;
+      this.state.day++;
+      this.save();
+    }
+  }
+
+  private enterTile(x: number, y: number): void {
+    if (this.fog.reveal(x, y, VISION_RADIUS) > 0) this.fogVersion++;
+    const city = cityAt(x, y);
+    if (city && !this.world.visitedCities.includes(city.id)) {
+      this.world.visitedCities.push(city.id);
+      this.say(`Você chegou a ${city.name} pela primeira vez.`);
+    }
+    if (city) {
+      for (const region of REGIONS) {
+        if (region.unlockedBy === city.id && !this.isUnlocked(region.id)) {
+          this.world.unlockedRegions.push(region.id);
+          this.fogVersion++;
+          this.say(`Nova região liberada: ${region.name}.`);
+        }
+      }
+    }
+  }
+
+  /** Mostra um aviso na tela (o HUD escuta). */
+  say(text: string): void {
+    this.messageListeners.forEach((l) => l(text));
+  }
+
+  private notify(): void {
+    this.listeners.forEach((l) => l());
+  }
+}
+
+/** Uma cidade ocupa a sua casa e as vizinhas. */
+export function cityAt(x: number, y: number): City | undefined {
+  return CITIES.find((c) => Math.abs(c.x - x) <= 1 && Math.abs(c.y - y) <= 1);
+}
+
+/** "1 d 4 h", "5 h", "40 min". */
+export function formatDuration(hours: number): string {
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min`;
+  const total = Math.round(hours);
+  const d = Math.floor(total / 24);
+  const h = total % 24;
+  if (!d) return `${h} h`;
+  return h ? `${d} d ${h} h` : `${d} d`;
+}
+
+export function formatClock(hour: number): string {
+  const totalMin = Math.floor(hour * 60);
+  const h = Math.floor(totalMin / 60) % 24;
+  const m = totalMin % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/** Sessão em jogo, compartilhada entre o React (HUD) e o Phaser (cena do mapa). */
+let active: WorldSession | null = null;
+export const setActiveSession = (s: WorldSession | null) => {
+  active = s;
+};
+export const getActiveSession = () => active;
