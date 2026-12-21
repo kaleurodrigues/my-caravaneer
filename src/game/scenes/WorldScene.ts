@@ -200,9 +200,7 @@ export class WorldScene extends Phaser.Scene {
     const a = this.session.activity;
     // Parada numa localidade, a caravana fica ao lado do ícone em vez de cobri-lo.
     const here = a.kind !== 'travel' ? this.session.cityHere : undefined;
-    // Com o ícone escondido pelo zoom, a caravana fica em cima do ponto da localidade.
-    const iconShown = here ? this.markers.find((m) => m.place === here)?.icon.visible : false;
-    const beside = here && iconShown ? (ICON_TIER_SIZE[this.session.settlementType(here)] * 0.55) / this.cameras.main.zoom : 0;
+    const beside = here ? (ICON_TIER_SIZE[this.session.settlementType(here)] * 0.55) / this.cameras.main.zoom : 0;
     this.caravan.setPosition(center(x) + beside, center(y) + beside * 0.3);
     // A sombra fica sob os pés, um pouco para baixo e à direita.
     const s = this.caravan.scaleX;
@@ -339,9 +337,8 @@ export class WorldScene extends Phaser.Scene {
   private applyScreenScale(): void {
     const zoom = this.cameras.main.zoom;
     const inv = 1 / zoom;
-    // Até o zoom 1 a caravana tem tamanho fixo na tela; ao afastar, encolhe junto com o
-    // mapa, para não parecer gigante, mas nunca abaixo de 60% para não sumir.
-    const caravanScale = (0.45 * Math.min(1, Math.max(0.6, zoom))) * inv;
+    // Ao afastar o zoom, a caravana encolhe junto com o mapa: nunca cresce em relação a ele.
+    const caravanScale = 0.45 * Math.min(1, inv);
     this.caravan.setScale(caravanScale);
     this.caravanShadow.setScale(caravanScale);
     const iconScale = (zoom < 0.25 ? 0.5 : zoom < 1 ? 0.75 : 1) * inv;
