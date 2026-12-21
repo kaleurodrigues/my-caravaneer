@@ -276,9 +276,10 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     const deg = bearing(cx, cy, w.x, w.y);
-    const rad = (deg * Math.PI) / 180;
-    const ux = Math.sin(rad);
-    const uy = -Math.cos(rad);
+    // Direção exata até o cursor; o ângulo arredondado serve só para o texto (de longe,
+    // 1 grau de erro já desviava a linha para longe do destino).
+    const ux = (w.x - cx) / Math.hypot(w.x - cx, w.y - cy);
+    const uy = (w.y - cy) / Math.hypot(w.x - cx, w.y - cy);
     const r = R * inv;
 
     // Linha tracejada da borda do anel até o cursor.
