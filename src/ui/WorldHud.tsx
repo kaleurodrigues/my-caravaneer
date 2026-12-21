@@ -32,7 +32,8 @@ export function WorldHud({ session, onExit }: Props) {
   // Teclas 1 a 4 escolhem a velocidade do tempo.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.altKey || e.metaKey || (e.target as HTMLElement | null)?.closest('input, select, textarea')) return;
+      const typing = e.target instanceof HTMLElement && e.target.closest('input, select, textarea');
+      if (e.ctrlKey || e.altKey || e.metaKey || typing) return;
       const n = Number(e.key);
       if (SPEEDS.includes(n as (typeof SPEEDS)[number])) session.setSpeed(n);
     };
