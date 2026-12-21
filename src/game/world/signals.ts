@@ -59,6 +59,11 @@ export interface Signal {
    * quantos veículos ela tem...).
    */
   intensity: number;
+  /**
+   * Raio do emissor em casas (0 para um ponto). A distância é medida até a borda dele, para que
+   * um lugar grande desenhado colado na caravana não pareça perto demais para ser visto.
+   */
+  radius?: number;
 }
 
 /** O que uma fonte de sinais precisa saber do jogo. */
@@ -81,14 +86,15 @@ export function signalBonusKm(kind: SignalKindId, sky: Sky): number {
 /** Peso de cada tipo de localidade no alcance dos sinais dela. */
 const SETTLEMENT_SIGNALS: Record<
   SettlementType,
-  { luz: SignalKindId; fumaca: SignalKindId; strength: number; intensity: number }
+  { luz: SignalKindId; fumaca: SignalKindId; strength: number; intensity: number; radius: number }
 > = {
-  cidade: { luz: 'luzes-cidade', fumaca: 'fumaca-cidade', strength: 1, intensity: 1 },
-  'forte-medio': { luz: 'luzes-forte', fumaca: 'fumaca-forte', strength: 1, intensity: 0.85 },
-  'forte-pequeno': { luz: 'luzes-forte', fumaca: 'fumaca-forte', strength: 0.8, intensity: 0.7 },
-  'vilarejo-grande': { luz: 'luzes-vilarejo', fumaca: 'fumaca-vilarejo', strength: 1, intensity: 0.7 },
-  'vilarejo-medio': { luz: 'luzes-vilarejo', fumaca: 'fumaca-vilarejo', strength: 0.8, intensity: 0.55 },
-  'vilarejo-pequeno': { luz: 'luzes-vilarejo', fumaca: 'fumaca-vilarejo', strength: 0.6, intensity: 0.4 },
+  // radius: meia largura das construções no zoom mais próximo, em casas (5 km cada).
+  cidade: { luz: 'luzes-cidade', fumaca: 'fumaca-cidade', strength: 1, intensity: 1, radius: 3.2 },
+  'forte-medio': { luz: 'luzes-forte', fumaca: 'fumaca-forte', strength: 1, intensity: 0.85, radius: 3 },
+  'forte-pequeno': { luz: 'luzes-forte', fumaca: 'fumaca-forte', strength: 0.8, intensity: 0.7, radius: 2.3 },
+  'vilarejo-grande': { luz: 'luzes-vilarejo', fumaca: 'fumaca-vilarejo', strength: 1, intensity: 0.7, radius: 2.8 },
+  'vilarejo-medio': { luz: 'luzes-vilarejo', fumaca: 'fumaca-vilarejo', strength: 0.8, intensity: 0.55, radius: 2.4 },
+  'vilarejo-pequeno': { luz: 'luzes-vilarejo', fumaca: 'fumaca-vilarejo', strength: 0.6, intensity: 0.4, radius: 2.2 },
 };
 
 /** Localidades: luzes à noite e fumaça de dia, mais fortes quanto maior o lugar. */
@@ -96,7 +102,7 @@ export const settlementSignals: SignalSource = (ctx) => {
   const out: Signal[] = [];
   for (const s of ctx.settlements) {
     const sig = SETTLEMENT_SIGNALS[ctx.settlementType(s)];
-    const base = { x: s.x, y: s.y, strength: sig.strength, intensity: sig.intensity };
+    const base = { x: s.x, y: s.y, strength: sig.strength, intensity: sig.intensity, radius: sig.radius };
     if (ctx.sky.sun < 1) out.push({ ...base, id: `${s.id}:luz`, kind: sig.luz });
     if (ctx.sky.sun > 0) out.push({ ...base, id: `${s.id}:fumaca`, kind: sig.fumaca });
   }
@@ -132,7 +138,8 @@ export function seenSignals(ctx: SignalContext, x: number, y: number): SeenSigna
       const bonus = signalBonusKm(s.kind, ctx.sky) * s.strength;
       if (bonus <= 0) continue;
       const range = vision + bonus;
-      const d = Math.hypot(s.x - x, s.y - y) * TILE_KM;
+      // Distância até a borda do emissor: dentro dele conta como zero.
+      const d = Math.max(0, Math.hypot(s.x - x, s.y - y) - (s.radius ?? 0)) * TILE_KM;
       if (d <= vision || d > range) continue;
       seen.push({ ...s, clarity: Math.min(1, (range - d) / Math.max(1, bonus * 0.3)) });
     }

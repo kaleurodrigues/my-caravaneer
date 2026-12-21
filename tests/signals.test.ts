@@ -37,9 +37,15 @@ describe('sinais vistos de longe', () => {
   });
 
   it('o alcance do sinal soma com a visão: um item de visão leva o sinal mais longe', () => {
-    // 10 casas = 50 km: fora dos 44 km (4 + 40) sem item, dentro com +10 km de visão.
-    expect(seenSignals(ctx(0), 110, 100)).toEqual([]);
-    expect(seenSignals(ctx(0, 10), 110, 100).map((s) => s.id)).toEqual(['c:luz']);
+    // 13 casas do centro, 9,8 da borda da cidade (raio 3,2) = 49 km: fora dos 44 km (4 + 40)
+    // sem item, dentro com +10 km de visão.
+    expect(seenSignals(ctx(0), 113, 100)).toEqual([]);
+    expect(seenSignals(ctx(0, 10), 113, 100).map((s) => s.id)).toEqual(['c:luz']);
+  });
+
+  it('a distância é medida até a borda do lugar, não até o centro', () => {
+    // 11 casas do centro (55 km) passariam dos 44 km; da borda são 7,8 casas (39 km).
+    expect(seenSignals(ctx(0), 111, 100).map((s) => s.id)).toEqual(['c:luz']);
   });
 
   it('fontes novas entram no cálculo', () => {
