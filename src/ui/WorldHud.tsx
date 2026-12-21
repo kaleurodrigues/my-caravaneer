@@ -233,12 +233,21 @@ export function WorldHud({ session, onExit }: Props) {
             <span className="num">
               Dia {state.day} · {formatClock(world.hour)}
             </span>
-            <img
-              className="hud-icon hud-moon"
-              src={`${HUD}lua-${sky.phase}.png`}
-              alt={sky.phaseName}
-              title={`${sky.phaseName} · visão de ${Math.round(sky.vision)} casas`}
-            />
+            {sky.sun >= 0.5 ? (
+              <img
+                className="hud-icon hud-moon"
+                src={`${HUD}sol.png`}
+                alt="Dia"
+                title={`Dia · visão de ${Math.round(sky.vision)} casas · ${sky.phaseName}`}
+              />
+            ) : (
+              <img
+                className="hud-icon hud-moon"
+                src={`${HUD}lua-${sky.phase}.png`}
+                alt={sky.phaseName}
+                title={`${sky.phaseName} · visão de ${Math.round(sky.vision)} casas`}
+              />
+            )}
           </span>
         </div>
         <div className="resources">
