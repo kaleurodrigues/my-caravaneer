@@ -496,6 +496,20 @@ export class WorldScene extends Phaser.Scene {
     this.refreshFog();
   }
 
+  /** Ícones e nomes fora do raio de visão escurecem como o chão em volta deles. */
+  private tintOutOfSight(): void {
+    const [sx, sy] = this.sightTile;
+    for (const m of this.markers) {
+      const d = Math.hypot(m.place.x - sx, m.place.y - sy) / VISION_RADIUS;
+      const v = Math.min(1, Math.max(0, (d - 0.8) / 0.5));
+      const k = 1 - (OUT_OF_SIGHT / 255) * v * v * (3 - 2 * v);
+      const c = Math.round(255 * k);
+      const tint = (c << 16) | (c << 8) | c;
+      m.icon.setTint(tint);
+      m.label.setTint(tint);
+    }
+  }
+
   private refreshFog(): void {
     const s = this.session;
     const map = s.map;
@@ -544,6 +558,7 @@ export class WorldScene extends Phaser.Scene {
     }
 
     for (const m of this.markers) m.known = s.fog.isExplored(m.place.x, m.place.y);
+    this.tintOutOfSight();
     this.applyScreenScale();
   }
 
