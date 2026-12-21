@@ -26,8 +26,8 @@ describe('sinais vistos de longe', () => {
     expect(seen.map((s) => s.id)).toEqual(['c:luz']);
   });
 
-  it('perto também se vê a fumaça; longe demais não aparece', () => {
-    expect(seenSignals(ctx(12), 101, 100).map((s) => s.id)).toEqual(['c:fumaca']);
+  it('dentro do raio de visão não há sinal; longe demais também não', () => {
+    expect(seenSignals(ctx(12), 101, 100)).toEqual([]);
     expect(seenSignals(ctx(0), 120, 100)).toEqual([]);
   });
 
@@ -43,7 +43,7 @@ describe('sinais vistos de longe', () => {
   });
 
   it('fontes novas entram no cálculo', () => {
-    const remove = registerSignalSource(() => [{ id: 'npc:lanterna', kind: 'lanterna', x: 50, y: 50, strength: 1 }]);
+    const remove = registerSignalSource(() => [{ id: 'npc:lanterna', kind: 'lanterna', x: 50, y: 50, strength: 1, intensity: 0.3 }]);
     expect(seenSignals(ctx(0), 52, 50).map((s) => s.id)).toEqual(['npc:lanterna']);
     remove();
     expect(seenSignals(ctx(0), 52, 50)).toEqual([]);

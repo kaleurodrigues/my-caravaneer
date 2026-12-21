@@ -51,8 +51,14 @@ export interface Signal {
   /** Posição em casas. */
   x: number;
   y: number;
-  /** Intensidade de 0 a 1 (vilarejos pequenos brilham menos). */
+  /** Multiplica o bônus de alcance, de 0 a 1 (lugares menores são vistos de menos longe). */
   strength: number;
+  /**
+   * Quão forte o sinal aparece no mapa, de 0 a 1: tamanho e brilho da luz ou da fumaça.
+   * Segue o tamanho do emissor (tier da localidade; no futuro, o tamanho da caravana,
+   * quantos veículos ela tem...).
+   */
+  intensity: number;
 }
 
 /** O que uma fonte de sinais precisa saber do jogo. */
@@ -73,13 +79,16 @@ export function signalBonusKm(kind: SignalKindId, sky: Sky): number {
 }
 
 /** Peso de cada tipo de localidade no alcance dos sinais dela. */
-const SETTLEMENT_SIGNALS: Record<SettlementType, { luz: SignalKindId; fumaca: SignalKindId; strength: number }> = {
-  cidade: { luz: 'luzes-cidade', fumaca: 'fumaca-cidade', strength: 1 },
-  'forte-medio': { luz: 'luzes-forte', fumaca: 'fumaca-forte', strength: 1 },
-  'forte-pequeno': { luz: 'luzes-forte', fumaca: 'fumaca-forte', strength: 0.8 },
-  'vilarejo-grande': { luz: 'luzes-vilarejo', fumaca: 'fumaca-vilarejo', strength: 1 },
-  'vilarejo-medio': { luz: 'luzes-vilarejo', fumaca: 'fumaca-vilarejo', strength: 0.8 },
-  'vilarejo-pequeno': { luz: 'luzes-vilarejo', fumaca: 'fumaca-vilarejo', strength: 0.6 },
+const SETTLEMENT_SIGNALS: Record<
+  SettlementType,
+  { luz: SignalKindId; fumaca: SignalKindId; strength: number; intensity: number }
+> = {
+  cidade: { luz: 'luzes-cidade', fumaca: 'fumaca-cidade', strength: 1, intensity: 1 },
+  'forte-medio': { luz: 'luzes-forte', fumaca: 'fumaca-forte', strength: 1, intensity: 0.85 },
+  'forte-pequeno': { luz: 'luzes-forte', fumaca: 'fumaca-forte', strength: 0.8, intensity: 0.7 },
+  'vilarejo-grande': { luz: 'luzes-vilarejo', fumaca: 'fumaca-vilarejo', strength: 1, intensity: 0.7 },
+  'vilarejo-medio': { luz: 'luzes-vilarejo', fumaca: 'fumaca-vilarejo', strength: 0.8, intensity: 0.55 },
+  'vilarejo-pequeno': { luz: 'luzes-vilarejo', fumaca: 'fumaca-vilarejo', strength: 0.6, intensity: 0.4 },
 };
 
 /** Localidades: luzes à noite e fumaça de dia, mais fortes quanto maior o lugar. */
@@ -87,8 +96,9 @@ export const settlementSignals: SignalSource = (ctx) => {
   const out: Signal[] = [];
   for (const s of ctx.settlements) {
     const sig = SETTLEMENT_SIGNALS[ctx.settlementType(s)];
-    if (ctx.sky.sun < 1) out.push({ id: `${s.id}:luz`, kind: sig.luz, x: s.x, y: s.y, strength: sig.strength });
-    if (ctx.sky.sun > 0) out.push({ id: `${s.id}:fumaca`, kind: sig.fumaca, x: s.x, y: s.y, strength: sig.strength });
+    const base = { x: s.x, y: s.y, strength: sig.strength, intensity: sig.intensity };
+    if (ctx.sky.sun < 1) out.push({ ...base, id: `${s.id}:luz`, kind: sig.luz });
+    if (ctx.sky.sun > 0) out.push({ ...base, id: `${s.id}:fumaca`, kind: sig.fumaca });
   }
   return out;
 };
@@ -104,15 +114,15 @@ export function registerSignalSource(source: SignalSource): () => void {
   };
 }
 
-/** Um sinal que a caravana avista agora. */
+/** Um sinal que a caravana avista além do raio de visão. */
 export interface SeenSignal extends Signal {
   /** Quão nítido, de 0 (no limite do alcance) a 1 (perto). */
   clarity: number;
 }
 
 /**
- * Sinais que a caravana em (x, y) avista agora: dentro da visão e além dela, até a
- * visão somada ao bônus do sinal.
+ * Sinais que a caravana em (x, y) avista agora, além do próprio raio de visão (até a visão
+ * somada ao bônus do sinal). Dentro do raio o lugar já é visto e o sinal não aparece.
  */
 export function seenSignals(ctx: SignalContext, x: number, y: number): SeenSignal[] {
   const seen: SeenSignal[] = [];
@@ -123,7 +133,7 @@ export function seenSignals(ctx: SignalContext, x: number, y: number): SeenSigna
       if (bonus <= 0) continue;
       const range = vision + bonus;
       const d = Math.hypot(s.x - x, s.y - y) * TILE_KM;
-      if (d > range) continue;
+      if (d <= vision || d > range) continue;
       seen.push({ ...s, clarity: Math.min(1, (range - d) / Math.max(1, bonus * 0.3)) });
     }
   }

@@ -594,8 +594,9 @@ export class WorldScene extends Phaser.Scene {
         else img.setOrigin(0.5, 1);
         this.signalImages.set(s.id, img);
       }
-      const size = SIGNAL_PX[look] * (0.6 + 0.4 * s.strength) * inv;
-      const fade = 0.5 + 0.5 * s.clarity;
+      // Tamanho e brilho seguem a intensidade (tier do lugar); a distância só esmaece um pouco.
+      const size = SIGNAL_PX[look] * (0.4 + 0.6 * s.intensity) * inv;
+      const fade = (0.35 + 0.65 * s.intensity) * (0.6 + 0.4 * s.clarity);
       if (look === 'luz') {
         // Tremula de leve, como fogo e lampiões vistos de longe.
         const flicker = 0.85 + 0.15 * Math.sin(time / 260 + s.x * 1.7 + s.y);
