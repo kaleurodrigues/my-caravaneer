@@ -33,10 +33,10 @@ BASE = (
 )
 
 TYPES = {
-    "vilarejo-pequeno": "tiny hamlet: two small patched tents and one scrap-metal shack",
+    "vilarejo-pequeno": "tiny nomad camp: one single small patched tent, a campfire and a few crates, very small and sparse",
     "vilarejo-medio": "small village: four huts of scrap metal and canvas around a well",
     "vilarejo-grande": "large village: about seven adobe and scrap huts inside a low wooden fence, a water tank",
-    "cidade": "walled desert town: many rooftops of rust and canvas inside a stone wall, a central water tower",
+    "cidade": "busy open desert city with no walls and no towers: a dense irregular cluster of many small houses of different heights, colorful cloth awnings over a market square, rooftops of rust and canvas, a water tank",
     "forte-pequeno": "small military outpost: square wooden palisade with one watchtower and one tent inside",
     "forte-medio": "fortress: thick square stone and scrap wall with four corner towers and a central keep",
 }
