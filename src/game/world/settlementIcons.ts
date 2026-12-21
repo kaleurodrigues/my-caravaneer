@@ -17,6 +17,19 @@ export const ICON_TIER_SIZE: Record<SettlementType, number> = {
   'forte-medio': 84,
 };
 
+/**
+ * Zoom mínimo da câmera para cada tipo aparecer. Afastando o mapa, só cidades e
+ * fortes médios ficam; aproximando, os tiers menores vão surgindo, sem se amontoar.
+ */
+export const ICON_MIN_ZOOM: Record<SettlementType, number> = {
+  cidade: 0,
+  'forte-medio': 0,
+  'vilarejo-grande': 0.25,
+  'forte-pequeno': 0.25,
+  'vilarejo-medio': 0.5,
+  'vilarejo-pequeno': 1,
+};
+
 /** Quantas imagens diferentes cada tipo tem em public/sprites/localidades/<tipo>-<n>.png (n a partir de 1). */
 export const ICON_VARIANTS: Record<SettlementType, number> = {
   'vilarejo-pequeno': 4,

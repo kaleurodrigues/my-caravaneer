@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import { gameEvents } from '../events';
 import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
 import { cityAt, getActiveSession, type WorldSession } from '../world/session';
-import { ICON_SIZE, ICON_TIER_SIZE, ensureSettlementIcons, iconKey, iconVariant } from '../world/settlementIcons';
-import { REGIONS, idx, inBounds, type Settlement } from '../world/worldMap';
+import { ICON_MIN_ZOOM, ICON_SIZE, ICON_TIER_SIZE, ensureSettlementIcons, iconKey, iconVariant } from '../world/settlementIcons';
+import { REGIONS, idx, inBounds, type Settlement, type SettlementType } from '../world/worldMap';
 
 const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4];
 const DEFAULT_ZOOM = 1;
@@ -36,6 +36,10 @@ interface Marker {
   important: boolean;
   /** Tamanho do ícone na tela, conforme o tier do tipo atual. */
   size: number;
+  /** Tipo atual (do save). */
+  type: SettlementType;
+  /** Já descoberta pela névoa. */
+  known: boolean;
 }
 
 /** Mapa-múndi visto de cima: terreno, névoa, localidades e a caravana. */
@@ -190,7 +194,10 @@ export class WorldScene extends Phaser.Scene {
     const iconScale = (zoom < 0.25 ? 0.5 : zoom < 1 ? 0.75 : 1) * inv;
     const showAll = zoom >= LABEL_MIN_ZOOM;
     for (const m of this.markers) {
-      if (!m.icon.visible) continue;
+      const shown = m.known && zoom >= ICON_MIN_ZOOM[m.type];
+      m.icon.setVisible(shown);
+      m.label.setVisible(shown);
+      if (!shown) continue;
       m.icon.setScale((iconScale * m.size) / m.icon.width);
       m.label.setScale(inv);
       m.label.setY(center(m.place.y) + (m.size / 2 - 6) * iconScale);
@@ -215,7 +222,7 @@ export class WorldScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setResolution(2)
       .setDepth(3);
-    return { place, icon, label, important: false, size: ICON_TIER_SIZE[place.type] };
+    return { place, icon, label, important: false, size: ICON_TIER_SIZE[place.type], type: place.type, known: false };
   }
 
   /** Troca o ícone de cada localidade conforme o tipo atual (do save). */
@@ -227,6 +234,7 @@ export class WorldScene extends Phaser.Scene {
       m.important = type === 'cidade' || type === 'forte-medio';
       m.label.setFontSize(m.important ? 15 : 13);
       m.size = ICON_TIER_SIZE[type];
+      m.type = type;
     }
     this.applyScreenScale();
   }
@@ -270,11 +278,8 @@ export class WorldScene extends Phaser.Scene {
       this.fogTexture.refresh();
     }
 
-    for (const m of this.markers) {
-      const visible = s.fog.isExplored(m.place.x, m.place.y);
-      m.icon.setVisible(visible);
-      m.label.setVisible(visible);
-    }
+    for (const m of this.markers) m.known = s.fog.isExplored(m.place.x, m.place.y);
+    this.applyScreenScale();
   }
 
   private drawPath(): void {
