@@ -480,8 +480,8 @@ export class WorldScene extends Phaser.Scene {
       y = place.y;
     }
     const result = this.session.travelTo(x, y);
-    if (result.ok) this.follow = true;
-    else if (result.reason !== 'aqui') this.session.say(REFUSALS[result.reason]);
+    // A câmera fica onde o jogador deixou; só volta à caravana pelo botão de centralizar.
+    if (!result.ok && result.reason !== 'aqui') this.session.say(REFUSALS[result.reason]);
   }
 
   /**
