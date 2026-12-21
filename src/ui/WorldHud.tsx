@@ -182,6 +182,8 @@ export function WorldHud({ session, onExit }: Props) {
 
   useEffect(() => session.subscribe(rerender), [session]);
   useEffect(() => gameEvents.on('world-hover', setHover), []);
+  // A visão política é ligada pelo botão ou pela tecla V; a cena do mapa segue este estado.
+  useEffect(() => gameEvents.emit('world-political', political), [political]);
   // Teclas: 1 a 4 escolhem a velocidade, H esconde o HUD. Espaço: um toque pausa e retoma;
   // segurado, com a caravana parada, faz o tempo correr (esperar) até a tecla ser solta.
   useEffect(() => {
@@ -204,7 +206,15 @@ export function WorldHud({ session, onExit }: Props) {
         }, SPACE_HOLD_MS);
         return;
       }
-      if (e.key === 'h' || e.key === 'H') return setHidden((h) => !h);
+      const key = e.key.toLowerCase();
+      if (key === 'h') return setHidden((h) => !h);
+      // Atalhos da barra de controles (as letras aparecem nas dicas dos botões).
+      if (key === 'e' && session.activity.kind !== 'travel') return session.toggleWait();
+      if (key === 'a' && session.activity.kind === 'idle') return session.wait(CAMP_HOURS, 'Acampando');
+      if (key === 's' && session.activity.kind !== 'idle') return session.stop();
+      if (key === 'p') return session.setPlanning(!session.planning);
+      if (key === 'v') return setPolitical((p) => !p);
+      if (key === 'c') return gameEvents.emit('world-center');
       if (e.key === '+' || e.key === '=') return gameEvents.emit('world-zoom-to', { step: 1 });
       if (e.key === '-' || e.key === '_') return gameEvents.emit('world-zoom-to', { step: -1 });
       const n = Number(e.key);
@@ -341,37 +351,34 @@ export function WorldHud({ session, onExit }: Props) {
         <span className="hud-divider" />
         <div className="hud-actions">
           {busy ? (
-            <HudButton className="small" icon="parar" title="Parar a caravana" onClick={() => session.stop()} />
+            <HudButton className="small" icon="parar" title="Parar a caravana (S)" onClick={() => session.stop()} />
           ) : (
             <>
               <HudButton
                 className="small"
                 icon="ampulheta"
-                title={session.waiting ? 'Parar de esperar' : 'Esperar: o tempo corre com a caravana parada'}
+                title={session.waiting ? 'Parar de esperar (E)' : 'Esperar: o tempo corre com a caravana parada (E)'}
                 pressed={session.waiting}
                 onClick={() => session.toggleWait()}
               />
-              <HudButton className="small" icon="tenda" title="Acampar 8 horas" onClick={() => session.wait(CAMP_HOURS, 'Acampando')} />
+              <HudButton className="small" icon="tenda" title="Acampar 8 horas (A)" onClick={() => session.wait(CAMP_HOURS, 'Acampando')} />
             </>
           )}
           <HudButton
             className="small"
             icon="bussola"
-            title="Planejador de viagem: clique no mapa para marcar paradas"
+            title="Planejador de viagem: clique no mapa para marcar paradas (P)"
             pressed={session.planning}
             onClick={() => session.setPlanning(!session.planning)}
           />
           <HudButton
             className="small"
             icon="bandeira"
-            title="Visão política: territórios das facções"
+            title="Visão política: territórios das facções (V)"
             pressed={political}
-            onClick={() => {
-              gameEvents.emit('world-political', !political);
-              setPolitical(!political);
-            }}
+            onClick={() => setPolitical(!political)}
           />
-          <HudButton className="small" icon="mira" title="Centralizar na caravana" onClick={() => gameEvents.emit('world-center')} />
+          <HudButton className="small" icon="mira" title="Centralizar na caravana (C)" onClick={() => gameEvents.emit('world-center')} />
         </div>
       </div>
 
