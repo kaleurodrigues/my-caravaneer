@@ -3,6 +3,7 @@ import { pixelShadowTexture } from './drawing';
 import { gameEvents } from '../events';
 import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
 import { cityAt, getActiveSession, type WorldSession } from '../world/session';
+import { bearing, compassPoint } from '../world/bearing';
 import { ICON_MIN_ZOOM, ICON_SIZE, ICON_TIER_SIZE, ensureSettlementIcons, iconKey, iconVariant } from '../world/settlementIcons';
 import { REGIONS, idx, inBounds, type Settlement, type SettlementType } from '../world/worldMap';
 
@@ -62,6 +63,10 @@ export class WorldScene extends Phaser.Scene {
   private zoomTarget = 1;
   private zoomAnchor: { x: number; y: number } | null = null;
   private follow = true;
+  /** Bússola em volta da caravana, apontando para o cursor (some quando o cursor sai do mapa). */
+  private compassGfx!: Phaser.GameObjects.Graphics;
+  private compassText!: Phaser.GameObjects.Text;
+  private pointerIn = false;
   private fogVersion = -1;
   private settlementsVersion = -1;
   private hoverTile: [number, number] | null = null;
@@ -102,6 +107,20 @@ export class WorldScene extends Phaser.Scene {
 
     this.pathGfx = this.add.graphics().setDepth(4);
     this.hoverGfx = this.add.graphics().setDepth(4);
+    this.compassGfx = this.add.graphics().setDepth(6);
+    this.compassText = this.add
+      .text(0, 0, '', {
+        fontFamily: 'Georgia, serif',
+        fontSize: '15px',
+        fontStyle: 'bold',
+        color: '#ffd27a',
+        stroke: '#2a1a14',
+        strokeThickness: 5,
+      })
+      .setOrigin(0.5)
+      .setResolution(2)
+      .setDepth(6)
+      .setVisible(false);
     this.caravanShadow = this.add.image(0, 0, pixelShadowTexture(this, 64, 14)).setDepth(4.9);
     this.caravan = this.add.sprite(0, 0, 'camelo-andando-leste-0').setOrigin(0.5, 0.8).setDepth(5);
 
@@ -174,6 +193,85 @@ export class WorldScene extends Phaser.Scene {
     this.updateChunks();
     this.drawPath();
     this.applyScreenScale();
+    this.drawCompass();
+  }
+
+  /**
+   * Bússola: um anel de latão em volta da caravana com os rumos marcados, uma agulha
+   * apontando para o cursor e o ângulo em graus (0 = norte, sentido horário). O tamanho
+   * fica igual na tela em qualquer zoom.
+   */
+  private drawCompass(): void {
+    const g = this.compassGfx.clear();
+    const p = this.input.activePointer;
+    const cam = this.cameras.main;
+    if (!this.pointerIn || this.drag?.moved) {
+      this.compassText.setVisible(false);
+      return;
+    }
+    const inv = 1 / cam.zoom;
+    const cx = this.caravan.x;
+    const cy = this.caravan.y;
+    const w = cam.getWorldPoint(p.x, p.y);
+    const dist = Math.hypot(w.x - cx, w.y - cy) * cam.zoom;
+    const R = 46; // raio do anel, em pixels da tela
+    if (dist < R * 0.6) {
+      this.compassText.setVisible(false);
+      return;
+    }
+    const deg = bearing(cx, cy, w.x, w.y);
+    const rad = (deg * Math.PI) / 180;
+    const ux = Math.sin(rad);
+    const uy = -Math.cos(rad);
+    const r = R * inv;
+
+    // Linha tracejada da borda do anel até o cursor.
+    const dash = 6 * inv;
+    const from = r + 4 * inv;
+    const to = dist * inv;
+    g.lineStyle(2 * inv, 0xffd27a, 0.55);
+    for (let d = from; d < to; d += dash * 2) {
+      const e = Math.min(d + dash, to);
+      g.lineBetween(cx + ux * d, cy + uy * d, cx + ux * e, cy + uy * e);
+    }
+
+    // Anel: aro escuro, latão por cima e um disco translúcido no meio.
+    g.fillStyle(0x2a1a14, 0.25).fillCircle(cx, cy, r);
+    g.lineStyle(5 * inv, 0x2a1a14, 0.85).strokeCircle(cx, cy, r);
+    g.lineStyle(2.5 * inv, 0xc98a4a, 1).strokeCircle(cx, cy, r);
+    // Marcas: compridas nos pontos cardeais, curtas nos colaterais, pontinhos a cada 15°.
+    for (let a = 0; a < 360; a += 15) {
+      const t = (a * Math.PI) / 180;
+      const sx = Math.sin(t);
+      const sy = -Math.cos(t);
+      const len = (a % 90 === 0 ? 9 : a % 45 === 0 ? 6 : 3) * inv;
+      g.lineStyle((a % 90 === 0 ? 3 : 2) * inv, a === 0 ? 0xff7a4a : 0xffd27a, 1);
+      g.lineBetween(cx + sx * r, cy + sy * r, cx + sx * (r - len), cy + sy * (r - len));
+    }
+    // Agulha: triângulo de latão apontando para o cursor, por fora do anel.
+    const tip = r + 12 * inv;
+    const base = r - 2 * inv;
+    const half = 6 * inv;
+    const px = -uy;
+    const py = ux;
+    const tri = [
+      cx + ux * tip, cy + uy * tip,
+      cx + ux * base + px * half, cy + uy * base + py * half,
+      cx + ux * base - px * half, cy + uy * base - py * half,
+    ];
+    g.fillStyle(0x2a1a14, 0.9).fillTriangle(
+      tri[0] + ux * inv, tri[1] + uy * inv, tri[2] + ux * inv, tri[3] + uy * inv, tri[4] + ux * inv, tri[5] + uy * inv,
+    );
+    g.fillStyle(0xf2914a, 1).fillTriangle(tri[0], tri[1], tri[2], tri[3], tri[4], tri[5]);
+
+    // Ângulo e rumo do lado de fora, na direção do cursor (fica do lado oposto se o cursor está perto).
+    const lr = r + 38 * inv;
+    const side = dist > R + 60 ? 1 : -1;
+    this.compassText
+      .setText(`${deg}° ${compassPoint(deg)}`)
+      .setPosition(cx + ux * lr * side, cy + uy * lr * side)
+      .setScale(inv)
+      .setVisible(true);
   }
 
   /** Desenha os blocos de terreno que estão na tela e descarta os muito distantes. */
@@ -379,6 +477,7 @@ export class WorldScene extends Phaser.Scene {
       this.drag = { x: p.x, y: p.y, scrollX: cam.scrollX, scrollY: cam.scrollY, moved: false };
     });
     this.input.on(Phaser.Input.Events.POINTER_MOVE, (p: Phaser.Input.Pointer) => {
+      this.pointerIn = true;
       if (this.drag && p.isDown) {
         const dx = p.x - this.drag.x;
         const dy = p.y - this.drag.y;
@@ -395,7 +494,11 @@ export class WorldScene extends Phaser.Scene {
       this.drag = null;
       if (!wasDrag && p.button === 0) this.clickTile(...this.tileAt(p));
     });
+    this.input.on(Phaser.Input.Events.GAME_OVER, () => {
+      this.pointerIn = true;
+    });
     this.input.on(Phaser.Input.Events.GAME_OUT, () => {
+      this.pointerIn = false;
       this.hoverGfx.clear();
       this.hoverTile = null;
       gameEvents.emit('world-hover', null);
