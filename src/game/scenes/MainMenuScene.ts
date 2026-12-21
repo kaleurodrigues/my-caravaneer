@@ -51,7 +51,7 @@ const PRINT: Record<string, [number, number]> = {
   'caravaneiro-andando-leste': [5, 2],
   'camelo-andando-leste': [9, 3],
 };
-const PRINT_LIFE_MS = 9000;
+const PRINT_LIFE_MS = 14000;
 
 interface Grain {
   dot: Phaser.GameObjects.Rectangle;
