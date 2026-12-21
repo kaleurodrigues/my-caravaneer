@@ -13,11 +13,11 @@ import { TILE_KM } from './terrain';
 
 /**
  * Alcance da visão, em km, sem ajuda de itens (ajustado por kaleu para ser jogável):
- * de dia, silhuetas e construções até 15 km; à noite, de 1 km sem lua a 5 km sob a lua cheia.
+ * de dia, 25 km; à noite, de 4 km sem lua a 12 km sob a lua cheia. Itens podem ir além.
  */
-export const DAY_VISION_KM = 15;
-export const DARK_VISION_KM = 1;
-export const FULL_MOON_VISION_KM = 5;
+export const DAY_VISION_KM = 25;
+export const DARK_VISION_KM = 4;
+export const FULL_MOON_VISION_KM = 12;
 /** Escuridão máxima da noite sobre o mapa, sem lua. */
 const NIGHT_DARKNESS = 0.6;
 
