@@ -269,4 +269,14 @@ describe('atalhos de desenvolvimento', () => {
     s.revealAll();
     expect(s.fog.isExplored(map.width - 1, map.height - 1)).toBe(true);
   });
+
+  it('revelar o mapa pelo painel de desenvolvimento não vai para o save', () => {
+    let saved: GameState | null = null;
+    const s = newSession((st) => (saved = structuredClone(st)));
+    s.save();
+    const before = saved!.world!.explored;
+    s.revealAll();
+    s.save();
+    expect(saved!.world!.explored).toBe(before);
+  });
 });

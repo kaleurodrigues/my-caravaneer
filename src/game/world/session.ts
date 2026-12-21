@@ -393,8 +393,15 @@ export class WorldSession {
     return true;
   }
 
-  /** Revela o mapa todo. */
+  /**
+   * Névoa de verdade enquanto o mapa está revelado pelo painel de desenvolvimento: o save
+   * grava esta, então revelar o mapa para testar não estraga a exploração da partida.
+   */
+  private realFog: Fog | null = null;
+
+  /** Revela o mapa todo só nesta sessão (ferramenta de desenvolvimento; não vai para o save). */
   revealAll(): void {
+    this.realFog ??= Fog.decode(this.map.width, this.map.height, this.fog.encode());
     this.fog.bits.fill(255);
     this.fog.markAllDirty();
     this.fogVersion++;
@@ -476,7 +483,7 @@ export class WorldSession {
   }
 
   save(): void {
-    this.world.explored = this.fog.encode();
+    this.world.explored = (this.realFog ?? this.fog).encode();
     this.persist(this.state);
   }
 
@@ -493,11 +500,17 @@ export class WorldSession {
       this.save();
     }
     // Ao amanhecer ou com a lua subindo, o raio cresce mesmo com a caravana parada.
+    this.revealAround();
+  }
+
+  /** Revela a névoa em volta da caravana (e na névoa de verdade, se o mapa estiver revelado). */
+  private revealAround(): void {
+    this.realFog?.reveal(this.world.x, this.world.y, this.revealRadius);
     if (this.fog.reveal(this.world.x, this.world.y, this.revealRadius) > 0) this.fogVersion++;
   }
 
   private enterTile(x: number, y: number): void {
-    if (this.fog.reveal(this.world.x, this.world.y, this.revealRadius) > 0) this.fogVersion++;
+    this.revealAround();
     const place = settlementAt(x, y);
     if (!place) return;
     if (!this.world.visitedCities.includes(place.id)) {
