@@ -60,8 +60,9 @@ export interface Signal {
    */
   intensity: number;
   /**
-   * Raio do emissor em casas (0 para um ponto). A distância é medida até a borda dele, para que
-   * um lugar grande desenhado colado na caravana não pareça perto demais para ser visto.
+   * Raio do emissor em casas (0 para um ponto). O alcance é medido até a borda dele, para que
+   * um lugar grande desenhado perto da caravana mostre o sinal; o sinal só some quando o centro
+   * entra na visão.
    */
   radius?: number;
 }
@@ -138,9 +139,10 @@ export function seenSignals(ctx: SignalContext, x: number, y: number): SeenSigna
       const bonus = signalBonusKm(s.kind, ctx.sky) * s.strength;
       if (bonus <= 0) continue;
       const range = vision + bonus;
-      // Distância até a borda do emissor: dentro dele conta como zero.
-      const d = Math.max(0, Math.hypot(s.x - x, s.y - y) - (s.radius ?? 0)) * TILE_KM;
-      if (d <= vision || d > range) continue;
+      // O sinal some quando o centro do emissor entra na visão, e alcança até a borda dele.
+      const center = Math.hypot(s.x - x, s.y - y) * TILE_KM;
+      const d = Math.max(0, center - (s.radius ?? 0) * TILE_KM);
+      if (center <= vision || d > range) continue;
       seen.push({ ...s, clarity: Math.min(1, (range - d) / Math.max(1, bonus * 0.3)) });
     }
   }

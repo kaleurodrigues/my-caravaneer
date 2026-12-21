@@ -48,6 +48,12 @@ describe('sinais vistos de longe', () => {
     expect(seenSignals(ctx(0), 111, 100).map((s) => s.id)).toEqual(['c:luz']);
   });
 
+  it('o sinal só some quando o centro do lugar entra na visão', () => {
+    // 1 casa = 5 km do centro: a borda já está na visão (4 km), o centro não.
+    expect(seenSignals(ctx(0), 101, 100).map((s) => s.id)).toEqual(['c:luz']);
+    expect(seenSignals(ctx(0), 100.5, 100)).toEqual([]);
+  });
+
   it('fontes novas entram no cálculo', () => {
     const remove = registerSignalSource(() => [{ id: 'npc:lanterna', kind: 'lanterna', x: 50, y: 50, strength: 1, intensity: 0.3 }]);
     expect(seenSignals(ctx(0), 52, 50).map((s) => s.id)).toEqual(['npc:lanterna']);
