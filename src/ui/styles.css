@@ -1191,3 +1191,9 @@ body,
   color: var(--sand);
   background: rgba(26, 15, 10, 0.75);
 }
+
+.hud-moon {
+  margin-left: 0.45rem;
+  height: 22px;
+  cursor: help;
+}

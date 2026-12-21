@@ -15,15 +15,6 @@ const TOAST_MS = 4500;
 
 const HUD = HUD_PATH;
 
-/** Escuridão da noite sobre o mapa, de 0 (dia) a 0.5 (madrugada). */
-export function nightAlpha(hour: number): number {
-  // Dia claro das 7h às 17h; escurece até as 21h e clareia a partir das 4h.
-  if (hour >= 7 && hour <= 17) return 0;
-  if (hour > 17 && hour < 21) return ((hour - 17) / 4) * 0.5;
-  if (hour >= 4 && hour < 7) return ((7 - hour) / 3) * 0.5;
-  return 0.5;
-}
-
 function Icon({ name, label }: { name: string; label?: string }) {
   return <img className="hud-icon" src={`${HUD}${name}.png`} alt={label ?? ''} aria-hidden={label ? undefined : true} />;
 }
@@ -223,6 +214,7 @@ export function WorldHud({ session, onExit }: Props) {
   // Esperar sem prazo não conta como ocupado: o botão de esperar fica afundado e serve para parar.
   const busy = activity.kind !== 'idle' && !session.waiting;
 
+  const sky = session.sky;
   let status: string;
   if (activity.kind === 'travel') status = `Viajando · chegada em ${formatDuration(session.remainingHours)}`;
   else if (session.waiting) status = 'Esperando · o tempo corre';
@@ -231,7 +223,7 @@ export function WorldHud({ session, onExit }: Props) {
 
   return (
     <div className={`hud${hidden ? ' hud-hidden' : ''}`}>
-      <div className="world-night" style={{ opacity: nightAlpha(world.hour) }} />
+      <div className="world-night" style={{ opacity: sky.darkness }} />
 
       <div className="hud-plate hud-clock">
         <div className="clock-head">
@@ -241,6 +233,12 @@ export function WorldHud({ session, onExit }: Props) {
             <span className="num">
               Dia {state.day} · {formatClock(world.hour)}
             </span>
+            <img
+              className="hud-icon hud-moon"
+              src={`${HUD}lua-${sky.phase}.png`}
+              alt={sky.phaseName}
+              title={`${sky.phaseName} · visão de ${Math.round(sky.vision)} casas`}
+            />
           </span>
         </div>
         <div className="resources">

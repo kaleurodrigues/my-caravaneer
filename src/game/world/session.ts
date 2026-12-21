@@ -2,6 +2,7 @@ import type { GameState } from '../../save/saveManager';
 import { Fog } from './fog';
 import { findPath, smoothPosition, stepHours, type Path } from './pathfinding';
 import { CONSUMED, START_CAMELS, consumption, withDefaults, type Supplies } from './supplies';
+import { DAY_VISION, MOON_CYCLE, skyAt, type Sky } from './sky';
 import { BASE_KMH } from './terrain';
 import {
   START_ID,
@@ -32,10 +33,12 @@ export interface WorldState {
   settlementTypes: Record<string, SettlementType>;
   /** Velocidade do tempo escolhida pelo jogador (1x a 4x). Saves antigos não têm: vale 1. */
   speed?: number;
+  /** Onde o ciclo da lua estava no começo do jogo, em dias. Sorteado em cada jogo novo. */
+  moonOffset?: number;
 }
 
-/** Raio de visão da caravana, em casas. */
-export const VISION_RADIUS = 8;
+/** Raio de visão da caravana de dia, em casas (à noite depende da lua; ver sky.ts). */
+export const VISION_RADIUS = DAY_VISION;
 /** Horas de jogo por segundo real enquanto a caravana anda. */
 export const TRAVEL_HOURS_PER_SECOND = 3;
 /** Horas de jogo por segundo real enquanto espera ou acampa. */
@@ -56,6 +59,7 @@ export function createWorldState(): WorldState {
     explored: fog.encode(),
     visitedCities: [START_ID],
     settlementTypes: {},
+    moonOffset: Math.random() * MOON_CYCLE,
   };
 }
 
@@ -120,12 +124,23 @@ export class WorldSession {
     this.map = getWorldMap();
     if (!state.world || state.world.version !== WORLD_VERSION) state.world = createWorldState();
     state.world.settlementTypes ??= {};
+    state.world.moonOffset ??= Math.random() * MOON_CYCLE;
     this.world = state.world;
     this.fog = Fog.decode(this.map.width, this.map.height, this.world.explored);
-    this.fog.reveal(this.tileX, this.tileY, VISION_RADIUS);
+    this.fog.reveal(this.tileX, this.tileY, this.visionRadius);
     // Cópia própria: o objeto inicial não pode ser compartilhado entre jogos.
     state.supplies = withDefaults(state.supplies);
     state.camels ??= START_CAMELS;
+  }
+
+  /** Sol, lua e alcance da visão agora. */
+  get sky(): Sky {
+    return skyAt(this.state.day, this.world.hour, this.world.moonOffset ?? 0);
+  }
+
+  /** Raio de visão da caravana agora, em casas: menor à noite, maior com a lua alta e cheia. */
+  get visionRadius(): number {
+    return this.sky.vision;
   }
 
   /** Pessoas na caravana (por enquanto só o jogador). */
@@ -462,10 +477,12 @@ export class WorldSession {
       this.state.day++;
       this.save();
     }
+    // Ao amanhecer ou com a lua subindo, o raio cresce mesmo com a caravana parada.
+    if (this.fog.reveal(this.world.x, this.world.y, this.visionRadius) > 0) this.fogVersion++;
   }
 
   private enterTile(x: number, y: number): void {
-    if (this.fog.reveal(x, y, VISION_RADIUS) > 0) this.fogVersion++;
+    if (this.fog.reveal(this.world.x, this.world.y, this.visionRadius) > 0) this.fogVersion++;
     const place = settlementAt(x, y);
     if (!place) return;
     if (!this.world.visitedCities.includes(place.id)) {

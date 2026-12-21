@@ -3,7 +3,7 @@ import { pixelShadowTexture } from './drawing';
 import { gameEvents } from '../events';
 import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
 import { smoothPoints, smoothPosition, type Path } from '../world/pathfinding';
-import { VISION_RADIUS, cityAt, getActiveSession, type WorldSession } from '../world/session';
+import { cityAt, getActiveSession, type WorldSession } from '../world/session';
 import { bearing, compassPoint } from '../world/bearing';
 import { ICON_MIN_ZOOM, ICON_SIZE, ICON_TIER_SIZE, ensureSettlementIcons, iconKey, iconVariant } from '../world/settlementIcons';
 import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS, idx, inBounds, type Settlement, type SettlementType } from '../world/worldMap';
@@ -61,6 +61,8 @@ export class WorldScene extends Phaser.Scene {
   /** Casa da caravana usada no último desenho da névoa (para o raio de visão). */
   /** Posição contínua da caravana usada para o raio de visão. */
   private sightPos: [number, number] = [-999, -999];
+  /** Raio de visão usado no último desenho (muda com o dia, a noite e a lua). */
+  private sightRadius = 0;
   /** Camada que escurece o que está fora do raio de visão; anda junto com a caravana. */
   private sightImage!: Phaser.GameObjects.Image;
   private sightFrame!: Phaser.GameObjects.Graphics;
@@ -522,12 +524,14 @@ export class WorldScene extends Phaser.Scene {
   /** Move a camada do raio de visão para a posição contínua da caravana. */
   private updateSight(x: number, y: number): void {
     const [ox, oy] = this.sightPos;
-    if (Math.abs(ox - x) < 1e-4 && Math.abs(oy - y) < 1e-4) return;
+    const radius = this.session.visionRadius;
+    if (Math.abs(ox - x) < 1e-4 && Math.abs(oy - y) < 1e-4 && Math.abs(radius - this.sightRadius) < 1e-3) return;
     this.sightPos = [x, y];
+    this.sightRadius = radius;
     const map = this.session.map;
     const cx = center(x);
     const cy = center(y);
-    const r = SIGHT_OUTER * VISION_RADIUS * TILE_PX;
+    const r = SIGHT_OUTER * radius * TILE_PX;
     this.sightImage.setPosition(cx, cy).setDisplaySize(r * 2, r * 2);
     const W = map.width * TILE_PX;
     const H = map.height * TILE_PX;
@@ -544,7 +548,7 @@ export class WorldScene extends Phaser.Scene {
   private tintOutOfSight(): void {
     const [sx, sy] = this.sightPos;
     for (const m of this.markers) {
-      const d = Math.hypot(m.place.x - sx, m.place.y - sy) / VISION_RADIUS;
+      const d = Math.hypot(m.place.x - sx, m.place.y - sy) / this.sightRadius;
       const v = Math.min(1, Math.max(0, (d - 0.8) / 0.5));
       const k = 1 - (OUT_OF_SIGHT / 255) * v * v * (3 - 2 * v);
       const c = Math.round(255 * k);
