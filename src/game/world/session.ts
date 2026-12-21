@@ -2,6 +2,7 @@ import type { GameState } from '../../save/saveManager';
 import { Fog } from './fog';
 import { findPath, smoothPosition, stepHours, type Path } from './pathfinding';
 import { CONSUMED, START_CAMELS, consumption, withDefaults, type Supplies } from './supplies';
+import { seenSignals, type SeenSignal } from './signals';
 import { MOON_CYCLE, skyAt, type Sky } from './sky';
 import { BASE_KMH } from './terrain';
 import {
@@ -143,6 +144,12 @@ export class WorldSession {
   /** Raio de visão da caravana agora, em casas: menor à noite, maior com a lua alta e cheia. */
   get visionRadius(): number {
     return this.sky.vision;
+  }
+
+  /** Sinais que a caravana avista agora além do raio de visão (luzes, fumaça...). */
+  get signals(): SeenSignal[] {
+    const ctx = { sky: this.sky, settlements: this.map.settlements, settlementType: (s: Settlement) => this.settlementType(s) };
+    return seenSignals(ctx, this.world.x, this.world.y);
   }
 
   /** Raio usado para revelar a névoa (nunca menor que a casa da caravana). */
@@ -546,5 +553,7 @@ export function formatClock(hour: number): string {
 let active: WorldSession | null = null;
 export const setActiveSession = (s: WorldSession | null) => {
   active = s;
+  // Só em desenvolvimento: permite inspecionar o jogo pelo console (window.__sessao).
+  if (import.meta.env.DEV) (globalThis as { __sessao?: WorldSession | null }).__sessao = s;
 };
 export const getActiveSession = () => active;

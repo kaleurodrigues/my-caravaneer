@@ -224,7 +224,6 @@ export function WorldHud({ session, onExit }: Props) {
 
   return (
     <div className={`hud${hidden ? ' hud-hidden' : ''}`}>
-      <div className="world-night" style={{ opacity: sky.darkness }} />
 
       <div className="hud-plate hud-clock">
         <div className="clock-head">

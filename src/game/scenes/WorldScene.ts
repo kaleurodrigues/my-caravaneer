@@ -3,6 +3,7 @@ import { pixelShadowTexture } from './drawing';
 import { gameEvents } from '../events';
 import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
 import { smoothPoints, smoothPosition, type Path } from '../world/pathfinding';
+import { SIGNAL_KINDS, type SeenSignal } from '../world/signals';
 import { cityAt, getActiveSession, type WorldSession } from '../world/session';
 import { bearing, compassPoint } from '../world/bearing';
 import { ICON_MIN_ZOOM, ICON_SIZE, ICON_TIER_SIZE, ensureSettlementIcons, iconKey, iconVariant } from '../world/settlementIcons';
@@ -23,6 +24,8 @@ const FOG_KEY = 'world-fog';
 const FOG_SOFT = 3;
 /** Escurecimento (0 a 255) do que já foi descoberto mas está fora do raio de visão da caravana. */
 const OUT_OF_SIGHT = 100;
+/** Tamanho na tela (px) dos sinais vistos de longe, com intensidade máxima. */
+const SIGNAL_PX = { luz: 52, fumaca: 72 } as const;
 /** Menor raio desenhado do círculo de visão, em casas. */
 const MIN_SIGHT_DRAW = 0.6;
 /** Tamanho da imagem do raio de visão, em múltiplos do raio (inclui o degradê da borda). */
@@ -65,6 +68,12 @@ export class WorldScene extends Phaser.Scene {
   private sightPos: [number, number] = [-999, -999];
   /** Raio de visão usado no último desenho (muda com o dia, a noite e a lua). */
   private sightRadius = 0;
+  /** Desenhos dos sinais vistos de longe, por id do sinal. */
+  private signalImages = new Map<string, Phaser.GameObjects.Image>();
+  /** Escuridão da noite sobre o mapa; fica abaixo dos sinais, para as luzes brilharem no escuro. */
+  private nightLayer!: Phaser.GameObjects.Rectangle;
+  /** Sinais avistados no último quadro, para o texto ao passar o mouse. */
+  private seen: SeenSignal[] = [];
   /** Camada que escurece o que está fora do raio de visão; anda junto com a caravana. */
   private sightImage!: Phaser.GameObjects.Image;
   private sightFrame!: Phaser.GameObjects.Graphics;
@@ -105,6 +114,8 @@ export class WorldScene extends Phaser.Scene {
     const session = getActiveSession();
     if (!session) return;
     this.session = session;
+    // Só em desenvolvimento: permite inspecionar a cena pelo console (window.__cena).
+    if (import.meta.env.DEV) (globalThis as { __cena?: WorldScene }).__cena = this;
     this.zoomIndex = ZOOMS.indexOf(DEFAULT_ZOOM);
     this.follow = true;
     this.fogVersion = -1;
@@ -129,6 +140,11 @@ export class WorldScene extends Phaser.Scene {
     this.fogTexture.setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.add.image(0, 0, FOG_KEY).setOrigin(0).setScale(TILE_PX).setDepth(2);
     this.buildSight();
+    this.buildSignalTextures();
+    this.nightLayer = this.add
+      .rectangle(0, 0, this.session.map.width * TILE_PX, this.session.map.height * TILE_PX, 0x1c1030, 0)
+      .setOrigin(0, 0)
+      .setDepth(3.1);
     this.buildPolitical();
 
     ensureSettlementIcons(this);
@@ -208,6 +224,7 @@ export class WorldScene extends Phaser.Scene {
 
     const { x, y } = this.session.world;
     this.updateSight(x, y);
+    this.updateSignals(_time);
     const a = this.session.activity;
     // Parada numa localidade, a caravana fica ao lado do ícone em vez de cobri-lo.
     const here = a.kind !== 'travel' ? this.session.cityHere : undefined;
@@ -523,6 +540,83 @@ export class WorldScene extends Phaser.Scene {
     this.sightFrame = this.add.graphics().setDepth(2.1);
   }
 
+  /** Texturas dos sinais: um brilho quente para luzes e uma coluna de fumaça. */
+  private buildSignalTextures(): void {
+    if (!this.textures.exists('sinal-luz')) {
+      const t = this.textures.createCanvas('sinal-luz', 64, 64)!;
+      const c = t.getContext();
+      const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, 'rgba(255,244,200,1)');
+      g.addColorStop(0.15, 'rgba(255,214,120,0.95)');
+      g.addColorStop(0.45, 'rgba(255,160,60,0.35)');
+      g.addColorStop(1, 'rgba(255,140,40,0)');
+      c.fillStyle = g;
+      c.fillRect(0, 0, 64, 64);
+      t.refresh();
+      t.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
+    if (!this.textures.exists('sinal-fumaca')) {
+      const t = this.textures.createCanvas('sinal-fumaca', 48, 96)!;
+      const c = t.getContext();
+      // Bolhas cada vez maiores e mais claras subindo e se inclinando com o vento.
+      for (let i = 0; i < 9; i++) {
+        const f = i / 8;
+        const cx = 24 + Math.sin(f * 2.4) * 6 + f * 8;
+        const cy = 90 - f * 76;
+        const r = 5 + f * 13;
+        const g = c.createRadialGradient(cx, cy, 0, cx, cy, r);
+        const a = 1 - f * 0.4;
+        g.addColorStop(0, `rgba(200,192,178,${a})`);
+        g.addColorStop(1, 'rgba(200,192,178,0)');
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(cx, cy, r, 0, Math.PI * 2);
+        c.fill();
+      }
+      t.refresh();
+      t.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
+  }
+
+  /** Mostra luzes e fumaça avistadas além do raio de visão; ficam por cima da névoa. */
+  private updateSignals(time: number): void {
+    this.nightLayer.setFillStyle(0x1c1030, this.session.sky.darkness);
+    this.seen = this.session.signals;
+    const inv = 1 / this.cameras.main.zoom;
+    const alive = new Set<string>();
+    for (const s of this.seen) {
+      const look = SIGNAL_KINDS[s.kind].look;
+      alive.add(s.id);
+      let img = this.signalImages.get(s.id);
+      if (!img) {
+        img = this.add.image(0, 0, `sinal-${look}`).setDepth(3.2);
+        if (look === 'luz') img.setBlendMode(Phaser.BlendModes.ADD);
+        else img.setOrigin(0.5, 1);
+        this.signalImages.set(s.id, img);
+      }
+      const size = SIGNAL_PX[look] * (0.6 + 0.4 * s.strength) * inv;
+      const fade = 0.5 + 0.5 * s.clarity;
+      if (look === 'luz') {
+        // Tremula de leve, como fogo e lampiões vistos de longe.
+        const flicker = 0.85 + 0.15 * Math.sin(time / 260 + s.x * 1.7 + s.y);
+        img.setPosition(center(s.x), center(s.y)).setDisplaySize(size, size).setAlpha(fade * flicker);
+      } else {
+        img.setPosition(center(s.x), center(s.y)).setDisplaySize(size * 0.5, size).setAlpha(fade * 0.9);
+      }
+    }
+    for (const [id, img] of this.signalImages) {
+      if (alive.has(id)) continue;
+      img.destroy();
+      this.signalImages.delete(id);
+    }
+  }
+
+  /** Sinal avistado perto de uma casa, para o texto ao passar o mouse. */
+  private signalNear(x: number, y: number): SeenSignal | undefined {
+    const radius = Math.max(1.5, ICON_SIZE / 3 / (TILE_PX * this.cameras.main.zoom));
+    return this.seen.find((s) => Math.abs(s.x - x) <= radius && Math.abs(s.y - y) <= radius);
+  }
+
   /** Move a camada do raio de visão para a posição contínua da caravana. */
   private updateSight(x: number, y: number): void {
     const [ox, oy] = this.sightPos;
@@ -782,12 +876,13 @@ export class WorldScene extends Phaser.Scene {
     const explored = s.fog.isExplored(x, y);
     const region = map.region[i];
     const place = explored ? this.placeNear(x, y) : undefined;
+    const signal = place ? undefined : this.signalNear(x, y);
     g.lineStyle(1 / this.cameras.main.zoom, 0xf3d9a4, 0.8);
     g.strokeRect(x * TILE_PX, y * TILE_PX, TILE_PX, TILE_PX);
     gameEvents.emit('world-hover', {
       region: REGIONS[region].name,
       explored,
-      city: place?.name ?? null,
+      city: place?.name ?? (signal ? SIGNAL_KINDS[signal.kind].label : null),
       kind: place ? SETTLEMENT_LABELS[s.settlementType(place)] : null,
     });
   }

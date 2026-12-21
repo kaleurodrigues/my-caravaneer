@@ -292,14 +292,6 @@ body,
 }
 
 /* Escurece o mapa à noite; não pode bloquear os cliques no mapa. */
-.hud > .world-night {
-  position: absolute;
-  inset: 0;
-  background: #1c1030;
-  pointer-events: none;
-  transition: opacity 0.4s linear;
-}
-
 /* Placa de metal rebitada (PixelLab): a chapa fica só na moldura, esticada em 9 partes.
    O miolo é um couro escuro liso (sem a textura repetida), para o texto ler calmo. */
 .hud-plate {
@@ -503,7 +495,7 @@ body,
   height: 26px;
 }
 /* HUD escondido: some tudo menos a noite, o olho e os avisos. */
-.hud-hidden > :not(.world-night):not(.hud-eye):not(.world-toasts) {
+.hud-hidden > :not(.hud-eye):not(.world-toasts) {
   display: none;
 }
 .hud-hidden > .world-toasts {
