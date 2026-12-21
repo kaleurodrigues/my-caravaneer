@@ -78,7 +78,7 @@ export class MainMenuScene extends Phaser.Scene {
   /** Grãos de areia levantados a cada passo. */
   private grains: Grain[] = [];
   /** Quem deixa pegadas, e a última pose vista de cada um. */
-  private walkers: { sprite: Phaser.GameObjects.Sprite; anim: string; last: string }[] = [];
+  private walkers: { sprite: Phaser.GameObjects.Sprite; anim: string; last: string; drop: number; ground: number }[] = [];
   /** Silhuetas projetadas no chão, cada uma copiando o quadro do seu dono. */
   /** Sombras projetadas, num grupo à parte para ficarem por baixo das pegadas. */
   private shadows!: Phaser.GameObjects.Container;
@@ -131,7 +131,7 @@ export class MainMenuScene extends Phaser.Scene {
       this.caravan.x = -80 * scale;
     }
 
-    this.followGround();
+    this.followGround(dt);
     this.checkSteps();
     for (let i = this.grains.length - 1; i >= 0; i--) {
       const g = this.grains[i];
@@ -250,7 +250,7 @@ export class MainMenuScene extends Phaser.Scene {
 
   /** A cada quadro em que um pé pisa, deixa uma pegada e levanta uns grãos de areia. */
   private leaveTracks(sprite: Phaser.GameObjects.Sprite, anim: string): void {
-    this.walkers.push({ sprite, anim, last: '' });
+    this.walkers.push({ sprite, anim, last: '', drop: 0, ground: 0 });
   }
 
   /** Confere, quadro a quadro, quem trocou de pose e se a nova pose é um passo. */
@@ -312,15 +312,26 @@ export class MainMenuScene extends Phaser.Scene {
     return trailY(x / scale, Math.ceil(width / scale), Math.ceil(height / scale)) * scale;
   }
 
-  /** Põe os pés de cada animal (e a sombra dele) em cima da areia. */
-  private followGround(): void {
+  /**
+   * Põe os pés de cada animal em cima da areia. A altura vai em passos de 1 pixel da tela
+   * (não de 1 pixel da arte), e a descida dos quadros com as patas no ar é suavizada,
+   * para o corpo subir e descer sem trancos. A sombra fica presa ao chão, sem acompanhar o corpo.
+   */
+  private followGround(dt: number): void {
     const scale = this.caravan.scaleX;
-    for (const { sprite, anim } of this.walkers) {
+    const ease = 1 - Math.exp(-dt * 18);
+    for (const w of this.walkers) {
+      const { sprite, anim } = w;
       const sx = this.caravan.x + sprite.x * scale;
       const key = sprite.texture.key;
-      const drop = DROP[anim][Number(key.slice(key.lastIndexOf('-') + 1))] ?? 0;
-      sprite.y = Math.round((this.groundAt(sx) - this.caravan.y) / scale) + drop;
+      const target = DROP[anim][Number(key.slice(key.lastIndexOf('-') + 1))] ?? 0;
+      w.drop += (target - w.drop) * ease;
+      w.ground = (this.groundAt(sx) - this.caravan.y) / scale;
+      sprite.y = Math.round((w.ground + w.drop) * scale) / scale;
     }
-    for (const { cast, owner } of this.casts) cast.y = owner.y + CAST_Y;
+    for (const { cast, owner } of this.casts) {
+      const w = this.walkers.find((x) => x.sprite === owner);
+      cast.y = Math.round(((w?.ground ?? 0) + CAST_Y) * scale) / scale;
+    }
   }
 }
