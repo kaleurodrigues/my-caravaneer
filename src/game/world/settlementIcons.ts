@@ -9,9 +9,9 @@ export const ICON_SIZE = 64;
  * para o mapa já dizer de longe o tamanho do lugar.
  */
 export const ICON_TIER_SIZE: Record<SettlementType, number> = {
-  'vilarejo-pequeno': 44,
-  'vilarejo-medio': 54,
-  'vilarejo-grande': 68,
+  'vilarejo-pequeno': 60,
+  'vilarejo-medio': 68,
+  'vilarejo-grande': 78,
   cidade: 88,
   'forte-pequeno': 64,
   'forte-medio': 84,
