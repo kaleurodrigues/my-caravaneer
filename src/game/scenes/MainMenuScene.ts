@@ -23,6 +23,8 @@ const ART_H = 240;
 export class MainMenuScene extends Phaser.Scene {
   /** Céu, sol, ruínas e dunas de trás, pintados em pixel art (ver menuBackdrop). */
   private back!: Phaser.GameObjects.Image;
+  /** Dunas do meio pintadas por código, sobre a arte do PixelLab. */
+  private middle!: Phaser.GameObjects.Image;
   /** Dunas da frente, por cima da caravana. */
   private front!: Phaser.GameObjects.Image;
   private caravan!: Phaser.GameObjects.Container;
@@ -35,10 +37,11 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   create(): void {
-    for (const key of ['menu-fundo', 'menu-frente']) {
+    for (const key of ['menu-fundo', 'menu-meio', 'menu-frente']) {
       if (!this.textures.exists(key)) this.textures.createCanvas(key, 1, 1);
     }
     this.back = this.add.image(0, 0, 'menu-fundo').setOrigin(0, 0);
+    this.middle = this.add.image(0, 0, 'menu-meio').setOrigin(0, 0).setVisible(false);
     // A caravana passa entre as dunas do meio e as da frente, abaixo dos botões.
     this.caravan = this.buildCaravan();
     this.front = this.add.image(0, 0, 'menu-frente').setOrigin(0, 0);
@@ -121,11 +124,14 @@ export class MainMenuScene extends Phaser.Scene {
 
     // Pixel art só em escala inteira (1x, 2x ou 3x), para não deformar os pixels.
     const scale = Phaser.Math.Clamp(Math.floor(height / 360), 1, 3);
-    if (MENU_ART === 'pixellab') this.placePixelLabArt(width, height);
-    else this.paintBackdrop(width, height, scale);
+    if (MENU_ART === 'pixellab') {
+      // Céu, sol e ruínas do PixelLab; as dunas são as pintadas por código, por cima.
+      this.placePixelLabArt(width, height);
+      this.paintBackdrop(width, height, scale, true);
+    } else this.paintBackdrop(width, height, scale);
     this.caravan.setScale(scale);
     // Na arte do PixelLab o chão escuro começa mais embaixo.
-    this.caravan.y = Math.round(height * (MENU_ART === 'pixellab' ? 0.9 : 0.85));
+    this.caravan.y = Math.round(height * 0.85);
     if (this.caravan.x === 0) this.caravan.x = width * 0.35;
 
     for (const p of this.dust) {
@@ -134,10 +140,10 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   /** Pinta o cenário na resolução baixa (um pixel da arte = `scale` pixels da tela). */
-  private paintBackdrop(width: number, height: number, scale: number): void {
-    const art = paintBackdrop(Math.ceil(width / scale), Math.ceil(height / scale));
+  private paintBackdrop(width: number, height: number, scale: number, onlyDunes = false): void {
+    const art = paintBackdrop(Math.ceil(width / scale), Math.ceil(height / scale), onlyDunes);
     const pairs: [string, Uint8ClampedArray, Phaser.GameObjects.Image][] = [
-      ['menu-fundo', art.back, this.back],
+      [onlyDunes ? 'menu-meio' : 'menu-fundo', art.back, onlyDunes ? this.middle : this.back],
       ['menu-frente', art.front, this.front],
     ];
     for (const [key, pixels, image] of pairs) {
@@ -161,6 +167,6 @@ export class MainMenuScene extends Phaser.Scene {
       .setTexture('menu-pixellab')
       .setScale(zoom)
       .setPosition(Math.round((width - ART_W * zoom) / 2), height - ART_H * zoom);
-    this.front.setVisible(false);
+    this.middle.setVisible(true);
   }
 }

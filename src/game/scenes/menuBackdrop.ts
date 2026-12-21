@@ -65,7 +65,11 @@ function duneY(x: number, width: number, base: number, amp: number, seed: number
   return base + Math.sin(t * Math.PI * 2 * 1.3 + seed) * amp + Math.sin(t * Math.PI * 2 * 3.1 + seed * 2) * amp * 0.35;
 }
 
-export function paintBackdrop(width: number, height: number): Backdrop {
+/**
+ * `onlyDunes`: pinta só as dunas do meio (no fundo, o resto transparente) e as da frente,
+ * para ficarem por cima de outra arte de céu (a do PixelLab).
+ */
+export function paintBackdrop(width: number, height: number, onlyDunes = false): Backdrop {
   const w = Math.max(1, Math.floor(width));
   const h = Math.max(1, Math.floor(height));
   const back = new Uint8ClampedArray(w * h * 4);
@@ -84,7 +88,12 @@ export function paintBackdrop(width: number, height: number): Backdrop {
   };
 
   const horizon = h * 0.66;
+  const farBase = h * 0.62;
+  const farAmp = h * 0.03;
+  const farSeed = 1.7;
 
+  if (!onlyDunes) paintSky();
+  function paintSky() {
   // Céu: faixas de cor com pontilhado na passagem de uma para a outra.
   for (let y = 0; y < h; y++) {
     const f = Math.min(1, y / horizon) * (SKY.length - 1);
@@ -160,9 +169,6 @@ export function paintBackdrop(width: number, height: number): Backdrop {
 
   // Ruínas no horizonte: prédios quebrados, postes tortos e a carcaça de um ônibus.
   // São pintadas antes das dunas distantes, que cobrem a base (ficam meio enterradas).
-  const farBase = h * 0.62;
-  const farAmp = h * 0.03;
-  const farSeed = 1.7;
   const unit = Math.max(1, Math.round(h / 150));
   const ground = (x: number) => duneY(x, w, farBase, farAmp, farSeed);
   const rand = rng(1234);
@@ -228,6 +234,8 @@ export function paintBackdrop(width: number, height: number): Backdrop {
     }
   }
 
+  }
+
   // Dunas: crista clara do lado do sol (à direita) e sombra pontilhada do lado oposto.
   const dune = (buf: Uint8ClampedArray, base: number, amp: number, seed: number, style: DuneStyle) => {
     const depthLight = Math.max(3, Math.round(h / 90));
@@ -250,7 +258,7 @@ export function paintBackdrop(width: number, height: number): Backdrop {
       }
     }
   };
-  dune(back, farBase, farAmp, farSeed, FAR);
+  if (!onlyDunes) dune(back, farBase, farAmp, farSeed, FAR);
   dune(back, h * 0.78, h * 0.04, 0.4, MID);
   dune(front, h * 0.9, h * 0.03, 2.9, NEAR);
 
