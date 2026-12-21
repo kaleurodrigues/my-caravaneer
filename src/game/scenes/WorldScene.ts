@@ -237,7 +237,15 @@ export class WorldScene extends Phaser.Scene {
     const a = this.session.activity;
     // Parada numa localidade, a caravana fica ao lado do ícone em vez de cobri-lo.
     const here = a.kind !== 'travel' ? this.session.cityHere : undefined;
-    const beside = here ? (ICON_TIER_SIZE[this.session.settlementType(here)] * 0.55) / this.cameras.main.zoom : 0;
+    // A distância acompanha o tamanho do ícone na tela, que muda com o zoom (iconZoomFactor).
+    const zoom = this.cameras.main.zoom;
+    // Longe demais para o ícone, o lugar vira um ponto (raio tamanho/8) e a caravana fica na borda dele.
+    let beside = 0;
+    if (here) {
+      const type = this.session.settlementType(here);
+      const size = ICON_TIER_SIZE[type];
+      beside = (zoom >= ICON_MIN_ZOOM[type] ? size * 0.35 * iconZoomFactor(zoom) : size / 8) / zoom;
+    }
     this.caravan.setPosition(center(x) + beside, center(y) + beside * 0.3);
     // A sombra fica sob os pés, um pouco para baixo e à direita.
     const s = this.caravan.scaleX;
