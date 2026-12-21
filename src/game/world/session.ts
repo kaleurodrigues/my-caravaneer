@@ -30,6 +30,8 @@ export interface WorldState {
   visitedCities: string[];
   /** Tipo atual das localidades que mudaram (um vilarejo que cresceu, por exemplo). */
   settlementTypes: Record<string, SettlementType>;
+  /** Velocidade do tempo escolhida pelo jogador (1x a 4x). Saves antigos não têm: vale 1. */
+  speed?: number;
 }
 
 /** Raio de visão da caravana, em casas. */
@@ -39,6 +41,8 @@ export const TRAVEL_HOURS_PER_SECOND = 3;
 /** Horas de jogo por segundo real enquanto espera ou acampa. */
 export const WAIT_HOURS_PER_SECOND = 6;
 export const START_HOUR = 8;
+/** Velocidades do tempo que o jogador pode escolher. */
+export const SPEEDS = [1, 2, 3, 4] as const;
 
 export function createWorldState(): WorldState {
   const start = settlementById(START_ID)!;
@@ -215,8 +219,21 @@ export class WorldSession {
     this.notify();
   }
 
+  /** Velocidade do tempo (1x a 4x): acelera o relógio e o movimento da caravana juntos. */
+  get speed(): number {
+    return this.world.speed ?? 1;
+  }
+
+  setSpeed(speed: number): void {
+    const next = SPEEDS.includes(speed as (typeof SPEEDS)[number]) ? speed : 1;
+    if (next === this.speed) return;
+    this.world.speed = next;
+    this.notify();
+  }
+
   /** Avança o jogo; só há passagem de tempo durante viagem ou espera. */
   tick(realSeconds: number): void {
+    realSeconds *= this.speed;
     const a = this.activity;
     if (a.kind === 'idle') return;
     if (a.kind === 'wait') {

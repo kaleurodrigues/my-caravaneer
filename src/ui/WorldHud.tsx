@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from 'react';
 import { gameEvents, type WorldHover } from '../game/events';
-import { formatClock, formatDuration, type WorldSession } from '../game/world/session';
+import { SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/world/session';
 import { REGIONS } from '../game/world/worldMap';
 
 interface Props {
@@ -29,6 +29,16 @@ export function WorldHud({ session, onExit }: Props) {
 
   useEffect(() => session.subscribe(rerender), [session]);
   useEffect(() => gameEvents.on('world-hover', setHover), []);
+  // Teclas 1 a 4 escolhem a velocidade do tempo.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.altKey || e.metaKey || (e.target as HTMLElement | null)?.closest('input, select, textarea')) return;
+      const n = Number(e.key);
+      if (SPEEDS.includes(n as (typeof SPEEDS)[number])) session.setSpeed(n);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [session]);
   useEffect(
     () =>
       session.onMessage((text) => {
@@ -57,6 +67,19 @@ export function WorldHud({ session, onExit }: Props) {
           {state.money} moedas
         </span>
         <span className="world-hud-status">{status}</span>
+        <span className="world-speed" role="group" aria-label="Velocidade do tempo">
+          {SPEEDS.map((n) => (
+            <button
+              key={n}
+              className={`menu-button small${session.speed === n ? ' active' : ''}`}
+              aria-pressed={session.speed === n}
+              title={`Velocidade ${n}x (tecla ${n})`}
+              onClick={() => session.setSpeed(n)}
+            >
+              {n}x
+            </button>
+          ))}
+        </span>
         <span className="world-hud-actions">
           {busy ? (
             <button className="menu-button small" onClick={() => session.stop()}>

@@ -158,6 +158,33 @@ describe('sessão do mapa', () => {
     expect(saved.at(-1)?.world?.visitedCities).toContain(dest.id);
   });
 
+  it('a velocidade do tempo acelera relógio e caravana juntos', () => {
+    const dest = nearestInStart();
+    const normal = newSession();
+    normal.travelTo(dest.x, dest.y);
+    normal.tick(1);
+    const fast = newSession();
+    fast.setSpeed(4);
+    fast.travelTo(dest.x, dest.y);
+    fast.tick(1);
+    expect(fast.world.hour - 8).toBeCloseTo((normal.world.hour - 8) * 4, 6);
+    expect(Math.hypot(fast.world.x - dest.x, fast.world.y - dest.y)).toBeLessThan(
+      Math.hypot(normal.world.x - dest.x, normal.world.y - dest.y),
+    );
+  });
+
+  it('a velocidade do tempo fica no save e só aceita 1x a 4x', () => {
+    const saved: GameState[] = [];
+    const s = newSession((st) => saved.push(structuredClone(st)));
+    expect(s.speed).toBe(1);
+    s.setSpeed(3);
+    expect(s.speed).toBe(3);
+    s.save();
+    expect(saved.at(-1)?.world?.speed).toBe(3);
+    s.setSpeed(9);
+    expect(s.speed).toBe(1);
+  });
+
   it('chegar ao forte de passagem libera a região seguinte', () => {
     const s = newSession();
     const messages: string[] = [];

@@ -141,6 +141,7 @@ export class WorldScene extends Phaser.Scene {
     this.caravan.setPosition(center(x) + beside, center(y) + beside * 0.3);
     if (a.kind === 'travel') {
       if (!this.caravan.anims.isPlaying) this.caravan.play('camelo-andando-leste');
+      this.caravan.anims.timeScale = this.session.speed;
       const [nx] = a.path.tiles[Math.min(a.seg + 1, a.path.tiles.length - 1)];
       if (Math.abs(nx - x) > 0.01) this.caravan.setFlipX(nx < x);
       if (this.follow) this.centerOnCaravan();
