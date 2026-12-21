@@ -12,6 +12,8 @@ interface Props {
 
 const CAMP_HOURS = 8;
 const TOAST_MS = 4500;
+/** Quanto tempo segurar o espaço para começar a esperar, em ms. */
+const SPACE_HOLD_MS = 350;
 
 const HUD = HUD_PATH;
 
@@ -180,15 +182,26 @@ export function WorldHud({ session, onExit }: Props) {
 
   useEffect(() => session.subscribe(rerender), [session]);
   useEffect(() => gameEvents.on('world-hover', setHover), []);
-  // Teclas: 1 a 4 escolhem a velocidade, espaço pausa e retoma, H esconde o HUD.
+  // Teclas: 1 a 4 escolhem a velocidade, H esconde o HUD. Espaço: um toque pausa e retoma;
+  // segurado, com a caravana parada, faz o tempo correr (esperar) até a tecla ser solta.
   useEffect(() => {
+    let holdTimer: number | undefined;
+    let holdWaiting = false;
+    let spaceDown = false;
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && e.target.closest('input, select, textarea');
       if (e.ctrlKey || e.altKey || e.metaKey || typing) return;
       if (e.key === ' ') {
         e.preventDefault();
-        // Segurar a tecla não fica pausando e retomando sem parar.
-        if (!e.repeat) session.setPaused(!session.paused);
+        if (e.repeat || spaceDown) return;
+        spaceDown = true;
+        holdTimer = window.setTimeout(() => {
+          holdTimer = undefined;
+          if (session.activity.kind !== 'idle') return;
+          holdWaiting = true;
+          session.setPaused(false);
+          session.toggleWait();
+        }, SPACE_HOLD_MS);
         return;
       }
       if (e.key === 'h' || e.key === 'H') return setHidden((h) => !h);
@@ -201,11 +214,23 @@ export function WorldHud({ session, onExit }: Props) {
     // "Esperar"); o espaço é só pausar, então isso é bloqueado.
     const onKeyUp = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && e.target.closest('input, select, textarea');
-      if (e.key === ' ' && !typing) e.preventDefault();
+      if (e.key !== ' ' || typing || !spaceDown) return;
+      e.preventDefault();
+      spaceDown = false;
+      if (holdTimer !== undefined) {
+        // Foi só um toque: pausa ou retoma.
+        window.clearTimeout(holdTimer);
+        holdTimer = undefined;
+        session.setPaused(!session.paused);
+      } else if (holdWaiting) {
+        holdWaiting = false;
+        if (session.waiting) session.stop();
+      }
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', onKeyUp);
     return () => {
+      window.clearTimeout(holdTimer);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKeyUp);
     };
