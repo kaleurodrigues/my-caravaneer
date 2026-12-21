@@ -55,6 +55,12 @@ export class WorldScene extends Phaser.Scene {
   private caravanShadow!: Phaser.GameObjects.Image;
   private markers: Marker[] = [];
   private zoomIndex = ZOOMS.indexOf(DEFAULT_ZOOM);
+  /**
+   * Zoom suave: a câmera vai até zoomTarget aos poucos, mantendo parado o ponto do mapa
+   * que estava sob o cursor (zoomAnchor, em pixels da tela).
+   */
+  private zoomTarget = 1;
+  private zoomAnchor: { x: number; y: number } | null = null;
   private follow = true;
   private fogVersion = -1;
   private settlementsVersion = -1;
@@ -103,12 +109,14 @@ export class WorldScene extends Phaser.Scene {
     // A câmera nunca mostra nada fora do mapa.
     cam.setBounds(0, 0, worldW, worldH);
     cam.setZoom(this.zoomAt(this.zoomIndex));
+    this.zoomTarget = cam.zoom;
     this.centerOnCaravan();
     // Se a janela crescer, o zoom mínimo sobe; só corrige o zoom, sem mexer na posição da câmera
     // (o evento pode vir várias vezes seguidas e recentralizar travaria o arrasto).
     const onResize = () => {
       const zoom = this.zoomAt(this.zoomIndex);
-      if (zoom !== cam.zoom) cam.setZoom(zoom);
+      this.zoomTarget = zoom;
+      if (zoom > cam.zoom) cam.setZoom(zoom);
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
 
@@ -131,6 +139,7 @@ export class WorldScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     if (!this.session) return;
     this.session.tick(Math.min(delta, 100) / 1000);
+    this.stepZoom(Math.min(delta, 100) / 1000);
     if (this.session.fogVersion !== this.fogVersion) this.refreshFog();
     if (this.session.settlementsVersion !== this.settlementsVersion) this.refreshIcons();
 
@@ -388,16 +397,11 @@ export class WorldScene extends Phaser.Scene {
         const next = Phaser.Math.Clamp(this.zoomIndex + (dy > 0 ? -1 : 1), 0, ZOOMS.length - 1);
         if (next === this.zoomIndex) return;
         // Afastar além do ponto em que o mapa enche a tela não muda nada.
-        if (next < this.zoomIndex && cam.zoom <= this.minZoom() + 1e-6) return;
-        // Mantém fixo o ponto sob o cursor.
-        const before = cam.getWorldPoint(p.x, p.y);
+        if (next < this.zoomIndex && this.zoomTarget <= this.minZoom() + 1e-6) return;
         this.zoomIndex = Math.max(next, this.firstUsefulZoom());
-        cam.setZoom(this.zoomAt(this.zoomIndex));
-        cam.preRender();
-        const after = cam.getWorldPoint(p.x, p.y);
-        cam.setScroll(cam.scrollX + before.x - after.x, cam.scrollY + before.y - after.y);
-        this.hoverTile = null;
-        this.updateHover(p);
+        this.zoomTarget = this.zoomAt(this.zoomIndex);
+        // O ponto sob o cursor fica parado enquanto o zoom anda (ver stepZoom).
+        this.zoomAnchor = { x: p.x, y: p.y };
       },
     );
   }
@@ -450,5 +454,30 @@ export class WorldScene extends Phaser.Scene {
     const result = this.session.travelTo(x, y);
     if (result.ok) this.follow = true;
     else if (result.reason !== 'aqui') this.session.say(REFUSALS[result.reason]);
+  }
+
+  /**
+   * Leva o zoom da câmera até zoomTarget em cerca de um quarto de segundo, desacelerando
+   * no fim. O passo é proporcional (em escala logarítmica), então afastar e aproximar
+   * têm o mesmo ritmo.
+   */
+  private stepZoom(dt: number): void {
+    const cam = this.cameras.main;
+    if (cam.zoom === this.zoomTarget) return;
+    const ease = 1 - Math.exp(-dt * 14);
+    let zoom = cam.zoom * Math.pow(this.zoomTarget / cam.zoom, ease);
+    if (Math.abs(Math.log(zoom / this.zoomTarget)) < 0.004) zoom = this.zoomTarget;
+    const a = this.zoomAnchor;
+    const before = a && cam.getWorldPoint(a.x, a.y);
+    cam.setZoom(zoom);
+    if (a && before && !this.follow) {
+      cam.preRender();
+      const after = cam.getWorldPoint(a.x, a.y);
+      cam.setScroll(cam.scrollX + before.x - after.x, cam.scrollY + before.y - after.y);
+    }
+    if (zoom === this.zoomTarget) this.zoomAnchor = null;
+    this.hoverTile = null;
+    const p = this.input.activePointer;
+    if (p) this.updateHover(p);
   }
 }
