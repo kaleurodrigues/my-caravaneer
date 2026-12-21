@@ -2,27 +2,26 @@ import { useState } from 'react';
 import gameInfo from '../data/game.json';
 import { createNewGameState, type SaveManager } from '../save/saveManager';
 import { CharacterCreator, type PlayerCharacter } from './CharacterCreator';
-import { ConfirmDialog } from './ConfirmDialog';
 import { CreditsPanel } from './CreditsPanel';
+import { LoadGamePanel } from './LoadGamePanel';
 import { OptionsPanel } from './OptionsPanel';
 
-type Panel = 'main' | 'options' | 'credits' | 'confirm-new' | 'creator';
+type Panel = 'main' | 'load' | 'options' | 'credits' | 'creator';
 
 interface Props {
   saves: SaveManager;
-  onStart: () => void;
+  /** Entra no jogo com o save escolhido (ou recém-criado). */
+  onStart: (saveId: string) => void;
 }
 
 export function MainMenu({ saves, onStart }: Props) {
   const [panel, setPanel] = useState<Panel>('main');
-  const hasSave = saves.hasSave();
+  const hasSaves = saves.hasSaves();
 
+  // Cada novo jogo ganha um save próprio, então não há o que sobrescrever.
   const startNewGame = (player: PlayerCharacter) => {
-    saves.save(createNewGameState(player));
-    onStart();
+    onStart(saves.create(createNewGameState(player)).id);
   };
-
-  const handleNewGame = () => setPanel(hasSave ? 'confirm-new' : 'creator');
 
   return (
     <div className="main-menu">
@@ -35,11 +34,11 @@ export function MainMenu({ saves, onStart }: Props) {
 
       {panel === 'main' && (
         <nav className="menu-buttons" aria-label="Menu principal">
-          <button className="menu-button" onClick={handleNewGame} autoFocus>
+          <button className="menu-button" onClick={() => setPanel('creator')} autoFocus>
             Novo jogo
           </button>
-          <button className="menu-button" onClick={onStart} disabled={!hasSave}>
-            Continuar
+          <button className="menu-button" onClick={() => setPanel('load')} disabled={!hasSaves}>
+            Carregar jogo
           </button>
           <button className="menu-button" onClick={() => setPanel('options')}>
             Opções
@@ -50,17 +49,10 @@ export function MainMenu({ saves, onStart }: Props) {
         </nav>
       )}
 
+      {panel === 'load' && <LoadGamePanel saves={saves} onLoad={onStart} onClose={() => setPanel('main')} />}
       {panel === 'options' && <OptionsPanel onClose={() => setPanel('main')} />}
       {panel === 'credits' && <CreditsPanel onClose={() => setPanel('main')} />}
       {panel === 'creator' && <CharacterCreator onConfirm={startNewGame} onCancel={() => setPanel('main')} />}
-      {panel === 'confirm-new' && (
-        <ConfirmDialog
-          message="Já existe um jogo salvo. Começar um novo vai apagar o progresso atual."
-          confirmLabel="Começar novo jogo"
-          onConfirm={() => setPanel('creator')}
-          onCancel={() => setPanel('main')}
-        />
-      )}
 
       <footer className="version">v{gameInfo.version}</footer>
     </div>

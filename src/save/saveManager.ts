@@ -3,7 +3,12 @@ import type { Attributes } from '../game/characters/attributes';
 import newGameData from '../data/newGame.json';
 import { readJson, type KeyValueStorage } from './storage';
 
-export const SAVE_KEY = 'caravaneer3.save';
+/** Lista com os ids de todos os saves (o localStorage não tem como listar chaves por prefixo de forma portátil). */
+export const SAVE_INDEX_KEY = 'caravaneer3.saves';
+/** Cada save fica na sua própria chave: prefixo + id. */
+export const SAVE_SLOT_PREFIX = 'caravaneer3.save.';
+/** Chave da época em que só existia um save; é migrada para a lista na primeira leitura. */
+export const LEGACY_SAVE_KEY = 'caravaneer3.save';
 export const SAVE_VERSION = 1;
 
 export interface GameState {
@@ -21,6 +26,7 @@ export interface PlayerData {
 }
 
 export interface SaveFile {
+  id: string;
   version: number;
   savedAt: string;
   state: GameState;
@@ -30,28 +36,73 @@ export function createNewGameState(player?: PlayerData): GameState {
   return player ? { ...newGameData, player } : { ...newGameData };
 }
 
+function isValidSave(save: Partial<SaveFile> | null): boolean {
+  return !!save && save.version === SAVE_VERSION && typeof save.state === 'object' && save.state !== null;
+}
+
+function newId(now: Date): string {
+  return `${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** Vários saves, cada um numa chave do storage, com um índice para listá-los. */
 export class SaveManager {
-  constructor(private readonly storage: KeyValueStorage) {}
-
-  hasSave(): boolean {
-    return this.load() !== null;
+  constructor(private readonly storage: KeyValueStorage) {
+    this.migrateLegacySave();
   }
 
-  load(): SaveFile | null {
-    const save = readJson<SaveFile>(this.storage, SAVE_KEY);
-    if (!save || save.version !== SAVE_VERSION || typeof save.state !== 'object') {
-      return null;
-    }
-    return save;
+  /** Todos os saves válidos, do mais recente para o mais antigo. */
+  list(): SaveFile[] {
+    return this.ids()
+      .map((id) => this.load(id))
+      .filter((save): save is SaveFile => save !== null)
+      .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
   }
 
-  save(state: GameState, now: Date = new Date()): SaveFile {
-    const file: SaveFile = { version: SAVE_VERSION, savedAt: now.toISOString(), state };
-    this.storage.setItem(SAVE_KEY, JSON.stringify(file));
+  hasSaves(): boolean {
+    return this.list().length > 0;
+  }
+
+  load(id: string): SaveFile | null {
+    const save = readJson<SaveFile>(this.storage, SAVE_SLOT_PREFIX + id);
+    if (!isValidSave(save)) return null;
+    return { ...save!, id };
+  }
+
+  /** Cria um save novo, sem mexer nos outros. */
+  create(state: GameState, now: Date = new Date()): SaveFile {
+    return this.save(newId(now), state, now);
+  }
+
+  /** Grava (ou sobrescreve) o save com esse id. */
+  save(id: string, state: GameState, now: Date = new Date()): SaveFile {
+    const file: SaveFile = { id, version: SAVE_VERSION, savedAt: now.toISOString(), state };
+    this.storage.setItem(SAVE_SLOT_PREFIX + id, JSON.stringify(file));
+    const ids = this.ids();
+    if (!ids.includes(id)) this.writeIds([...ids, id]);
     return file;
   }
 
-  delete(): void {
-    this.storage.removeItem(SAVE_KEY);
+  delete(id: string): void {
+    this.storage.removeItem(SAVE_SLOT_PREFIX + id);
+    this.writeIds(this.ids().filter((other) => other !== id));
+  }
+
+  private ids(): string[] {
+    const ids = readJson<unknown>(this.storage, SAVE_INDEX_KEY);
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+  }
+
+  private writeIds(ids: string[]): void {
+    this.storage.setItem(SAVE_INDEX_KEY, JSON.stringify(ids));
+  }
+
+  private migrateLegacySave(): void {
+    const legacy = readJson<SaveFile>(this.storage, LEGACY_SAVE_KEY);
+    if (legacy === null && this.storage.getItem(LEGACY_SAVE_KEY) === null) return;
+    if (isValidSave(legacy)) {
+      const savedAt = new Date(legacy!.savedAt);
+      this.save(newId(savedAt), legacy!.state, isNaN(savedAt.getTime()) ? new Date() : savedAt);
+    }
+    this.storage.removeItem(LEGACY_SAVE_KEY);
   }
 }

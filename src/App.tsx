@@ -12,6 +12,8 @@ type Mode = 'loading' | 'menu' | 'world';
 export function App() {
   const gameParent = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>('loading');
+  /** Save em jogo agora; é nele que o progresso será gravado. */
+  const [activeSaveId, setActiveSaveId] = useState<string | null>(null);
 
   useEffect(() => {
     const off = gameEvents.on('ready', () => setMode((m) => (m === 'loading' ? 'menu' : m)));
@@ -27,12 +29,22 @@ export function App() {
     setMode(next);
   };
 
+  const play = (saveId: string) => {
+    setActiveSaveId(saveId);
+    goTo('world');
+  };
+
+  const exitToMenu = () => {
+    setActiveSaveId(null);
+    goTo('menu');
+  };
+
   return (
     <div className="app">
       <div ref={gameParent} className="game-canvas" />
       <div className="ui-layer">
-        {mode === 'menu' && <MainMenu saves={saves} onStart={() => goTo('world')} />}
-        {mode === 'world' && <WorldHud saves={saves} onExit={() => goTo('menu')} />}
+        {mode === 'menu' && <MainMenu saves={saves} onStart={play} />}
+        {mode === 'world' && activeSaveId && <WorldHud saves={saves} saveId={activeSaveId} onExit={exitToMenu} />}
       </div>
     </div>
   );
