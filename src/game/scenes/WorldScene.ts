@@ -188,7 +188,7 @@ export class WorldScene extends Phaser.Scene {
     const showAll = zoom >= LABEL_MIN_ZOOM;
     for (const m of this.markers) {
       if (!m.icon.visible) continue;
-      m.icon.setScale(iconScale);
+      m.icon.setScale((iconScale * ICON_SIZE) / m.icon.width);
       m.label.setScale(inv);
       m.label.setY(center(m.place.y) + (ICON_SIZE / 2 - 8) * iconScale);
       m.label.setVisible(showAll || m.important);

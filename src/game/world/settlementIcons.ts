@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
 import { SETTLEMENT_TYPES, type SettlementType } from './worldMap';
 
-/** Tamanho do quadro dos ícones de localidade. */
-export const ICON_SIZE = 48;
+/** Tamanho, na tela, do quadro dos ícones de localidade (as imagens do PixelLab têm 64 px). */
+export const ICON_SIZE = 64;
 
 /** Chave da textura de um tipo. Uma imagem carregada no Boot com essa chave substitui o ícone provisório. */
 export const iconKey = (type: SettlementType) => `localidade-${type}`;
@@ -11,7 +11,7 @@ export const iconKey = (type: SettlementType) => `localidade-${type}`;
 export const iconPath = (type: SettlementType) => `sprites/localidades/${type}.png`;
 
 /** Tipos que já têm imagem em public/sprites/localidades; os outros usam o desenho provisório. */
-export const ICON_FILES: SettlementType[] = [];
+export const ICON_FILES: SettlementType[] = [...SETTLEMENT_TYPES];
 
 const INK = 0x2a1a14;
 const RUST = 0xc46a3a;
@@ -125,7 +125,7 @@ export function ensureSettlementIcons(scene: Phaser.Scene): void {
     if (scene.textures.exists(key)) continue;
     const g = scene.make.graphics({}, false);
     DRAW[type](g);
-    g.generateTexture(key, ICON_SIZE, ICON_SIZE);
+    g.generateTexture(key, 48, 48);
     g.destroy();
   }
 }
