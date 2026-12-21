@@ -161,10 +161,11 @@ export class MainMenuScene extends Phaser.Scene {
     // O sol está à direita, perto do horizonte: a sombra cai para a esquerda, comprida e achatada.
     const cast = (owner: Phaser.GameObjects.Sprite) => {
       const c = this.add
-        .sprite(owner.x - 10, CAST_Y, owner.texture.key)
+        .sprite(owner.x, CAST_Y, owner.texture.key)
         .setOrigin(owner.originX, owner.originY)
-        // Espelhada para baixo e achatada: a silhueta deitada no chão.
-        .setScale(1.25, -0.28)
+        // Espelhada para baixo e achatada: a silhueta deitada no chão. Sem esticar nem deslocar
+        // na horizontal, para cada pata da sombra nascer embaixo da pata de verdade.
+        .setScale(1, -0.28)
         .setTint(0x2a1a14)
         .setAlpha(0.8);
       // Bordas esfumaçadas: desfoque leve, só na sombra (o sprite continua nítido).
