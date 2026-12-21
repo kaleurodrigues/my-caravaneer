@@ -425,10 +425,34 @@ body,
 }
 
 /* Larguras fixas: os números mudam o tempo todo e as placas não podem tremer. */
+/* Faixa horizontal: nome e hora em cima, recursos em uma linha embaixo. */
 .hud-clock {
   left: 0.6rem;
   top: 0.6rem;
-  width: 17rem;
+  width: 49rem;
+  max-width: calc(100vw - 6rem);
+}
+.clock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.clock-head .hud-title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.clock-time {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+.clock-time .num {
+  min-width: 8.6rem;
+  text-align: left;
 }
 .clock-grid {
   display: grid;
@@ -500,9 +524,8 @@ body,
 /* Recursos: grade de ícone e valor, duas colunas. */
 .resources {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 0.8rem;
-  row-gap: 0.15rem;
+  grid-template-columns: repeat(7, 1fr);
+  column-gap: 0.7rem;
 }
 .resource {
   display: flex;
@@ -511,10 +534,11 @@ body,
 }
 .resource .hud-icon {
   height: 26px;
+  flex-shrink: 0;
 }
 .resource .num {
   flex: 1;
-  text-align: right;
+  text-align: left;
 }
 .resource.short .num {
   color: #ff7a5c;
@@ -532,7 +556,7 @@ body,
 /* Planejador de viagem: placa à esquerda, abaixo do relógio. */
 .hud-planner {
   left: 0.6rem;
-  top: 16.6rem;
+  top: 7.6rem;
   width: 21rem;
 }
 .planner-hint {

@@ -228,11 +228,13 @@ export function WorldHud({ session, onExit }: Props) {
       <div className="world-night" style={{ opacity: nightAlpha(world.hour) }} />
 
       <div className="hud-plate hud-clock">
-        {state.player?.name && <div className="hud-title">{state.player.name}</div>}
-        <div className="clock-grid">
-          <Icon name="relogio" label="Hora" />
-          <span className="num">
-            Dia {state.day} · {formatClock(world.hour)}
+        <div className="clock-head">
+          {state.player?.name && <span className="hud-title">{state.player.name}</span>}
+          <span className="clock-time">
+            <Icon name="relogio" label="Hora" />
+            <span className="num">
+              Dia {state.day} · {formatClock(world.hour)}
+            </span>
           </span>
         </div>
         <div className="hud-divider" />
