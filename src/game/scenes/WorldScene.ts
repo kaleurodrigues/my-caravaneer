@@ -10,6 +10,8 @@ import { ICON_MIN_ZOOM, ICON_SIZE, ICON_TIER_SIZE, ensureSettlementIcons, iconKe
 import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS, idx, inBounds, type Settlement, type SettlementType } from '../world/worldMap';
 
 const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4];
+/** Quanto os ícones crescem com o zoom acima de 1x (1 = junto com o mapa; 4x de zoom dá ~2,8x). */
+const ICON_ZOOM_GROWTH = 0.75;
 const DEFAULT_ZOOM = 1;
 /** Abaixo deste zoom o terreno vem da versão reduzida; acima, dos blocos detalhados. */
 const CHUNK_MIN_ZOOM = 0.5;
@@ -370,7 +372,9 @@ export class WorldScene extends Phaser.Scene {
     const caravanScale = 0.45 * Math.min(1, inv);
     this.caravan.setScale(caravanScale);
     this.caravanShadow.setScale(caravanScale);
-    const iconScale = (zoom < 0.25 ? 0.5 : zoom < 1 ? 0.75 : 1) * inv;
+    // Afastando, os ícones encolhem em degraus; aproximando além de 1x, crescem junto com o
+    // mapa (um pouco menos que ele), para a arte aparecer bem de perto.
+    const iconScale = (zoom < 0.25 ? 0.5 : zoom < 1 ? 0.75 : zoom ** ICON_ZOOM_GROWTH) * inv;
     const showAll = zoom >= LABEL_MIN_ZOOM;
     for (const m of this.markers) {
       const shown = m.known && zoom >= ICON_MIN_ZOOM[m.type];
