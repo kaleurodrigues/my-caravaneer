@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { gameEvents } from '../events';
-import { drawDunes, pixelShadowTexture } from './drawing';
+import { drawDunes } from './drawing';
 
 /** Velocidade da caravana em pixels do sprite por segundo (combina com o passo da animação). */
 const CARAVAN_SPEED = 18;
@@ -78,16 +78,17 @@ export class MainMenuScene extends Phaser.Scene {
   private buildCaravan(): Phaser.GameObjects.Container {
     const container = this.add.container(0, 0);
     // O sol está à direita, perto do horizonte: a sombra cai para a esquerda, comprida e achatada.
-    const contact = (x: number, w: number, h: number) =>
-      this.add.image(x - 3, 0, pixelShadowTexture(this, w, h)).setOrigin(0.5, 0.5);
     const cast = (owner: Phaser.GameObjects.Sprite) => {
       const c = this.add
-        .sprite(owner.x - 12, 1, owner.texture.key)
+        .sprite(owner.x - 10, -9, owner.texture.key)
         .setOrigin(owner.originX, owner.originY)
         // Espelhada para baixo e achatada: a silhueta deitada no chão.
         .setScale(1.25, -0.28)
         .setTint(0x2a1a14)
-        .setAlpha(0.42);
+        .setAlpha(0.8);
+      // Bordas esfumaçadas: desfoque leve, só na sombra (o sprite continua nítido).
+      c.enableFilters();
+      c.filters?.internal.addBlur(1, 1.5, 1.5, 1);
       this.casts.push({ cast: c, owner });
       return c;
     };
@@ -95,14 +96,14 @@ export class MainMenuScene extends Phaser.Scene {
     // Âncoras no ponto em que os pés tocam o chão em cada quadro.
     const walker = this.add.sprite(60, 0, 'caravaneiro-andando-leste-0').setOrigin(0.5, 73 / 88);
     walker.play('caravaneiro-andando-leste');
-    container.add([cast(walker), contact(60, 24, 6), walker]);
+    container.add([cast(walker), walker]);
 
     for (let i = 0; i < 3; i++) {
       const x = -18 - i * CAMEL_SPACING;
       const camel = this.add.sprite(x, 0, 'camelo-andando-leste-0').setOrigin(0.5, 110 / 136);
       // Cada camelo começa num quadro diferente, para não andarem em sincronia.
       camel.play({ key: 'camelo-andando-leste', startFrame: (i * 3) % 8 });
-      container.add([cast(camel), contact(x, 64, 10), camel]);
+      container.add([cast(camel), camel]);
     }
     return container;
   }
