@@ -97,9 +97,15 @@ export class WorldScene extends Phaser.Scene {
     this.caravan = this.add.sprite(0, 0, 'camelo-andando-leste-0').setOrigin(0.5, 0.8).setDepth(5);
 
     const cam = this.cameras.main;
-    cam.setBounds(-worldW * 0.25, -worldH * 0.25, worldW * 1.5, worldH * 1.5);
-    cam.setZoom(ZOOMS[this.zoomIndex]);
+    // A câmera nunca mostra nada fora do mapa.
+    cam.setBounds(0, 0, worldW, worldH);
+    cam.setZoom(this.zoomAt(this.zoomIndex));
     this.centerOnCaravan();
+    const onResize = () => {
+      cam.setZoom(this.zoomAt(this.zoomIndex));
+      this.centerOnCaravan();
+    };
+    this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
 
     this.setupInput();
     const offCenter = gameEvents.on('world-center', () => {
@@ -107,6 +113,7 @@ export class WorldScene extends Phaser.Scene {
       this.centerOnCaravan();
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
       offCenter();
       gameEvents.emit('world-hover', null);
       for (const key of this.chunks.keys()) this.textures.remove(key);
@@ -203,6 +210,26 @@ export class WorldScene extends Phaser.Scene {
       m.label.setY(center(m.place.y) + (m.size / 2 - 6) * iconScale);
       m.label.setVisible(showAll || m.important);
     }
+  }
+
+  /** Menor zoom em que o mapa ainda cobre a tela inteira. */
+  private minZoom(): number {
+    const cam = this.cameras.main;
+    const map = this.session.map;
+    return Math.max(cam.width / (map.width * TILE_PX), cam.height / (map.height * TILE_PX));
+  }
+
+  /** Zoom de um nível, nunca abaixo do que deixa aparecer a área fora do mapa. */
+  private zoomAt(index: number): number {
+    return Math.max(ZOOMS[index], this.minZoom());
+  }
+
+  /** O nível mais afastado que ainda tem efeito (os anteriores dariam o mesmo zoom mínimo). */
+  private firstUsefulZoom(): number {
+    const min = this.minZoom();
+    let i = 0;
+    while (i + 1 < ZOOMS.length && ZOOMS[i + 1] <= min) i++;
+    return i;
   }
 
   private centerOnCaravan(): void {
@@ -350,10 +377,12 @@ export class WorldScene extends Phaser.Scene {
       (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
         const next = Phaser.Math.Clamp(this.zoomIndex + (dy > 0 ? -1 : 1), 0, ZOOMS.length - 1);
         if (next === this.zoomIndex) return;
+        // Afastar além do ponto em que o mapa enche a tela não muda nada.
+        if (next < this.zoomIndex && cam.zoom <= this.minZoom() + 1e-6) return;
         // Mantém fixo o ponto sob o cursor.
         const before = cam.getWorldPoint(p.x, p.y);
-        this.zoomIndex = next;
-        cam.setZoom(ZOOMS[next]);
+        this.zoomIndex = Math.max(next, this.firstUsefulZoom());
+        cam.setZoom(this.zoomAt(this.zoomIndex));
         cam.preRender();
         const after = cam.getWorldPoint(p.x, p.y);
         cam.setScroll(cam.scrollX + before.x - after.x, cam.scrollY + before.y - after.y);
