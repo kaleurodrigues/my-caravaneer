@@ -647,6 +647,25 @@ body,
   padding: 0 0.3rem;
 }
 
+/* Legenda da visão política: acima da placa da região, no canto inferior esquerdo. */
+.hud-legend {
+  left: 0.6rem;
+  bottom: 9.4rem;
+  width: 15rem;
+}
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.legend-swatch {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid #2a1a14;
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
 /* Barra de zoom: placa vertical na lateral direita, com trilho, marcos e cursor de chapa. */
 .hud-zoom {
   right: 0.6rem;

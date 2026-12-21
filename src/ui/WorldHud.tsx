@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useReducer, useState, type ReactNode } from 'react';
 import { gameEvents, type WorldHover, type WorldZoom } from '../game/events';
 import { SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/world/session';
-import { REGIONS } from '../game/world/worldMap';
+import { FACTION_COLORS, REGIONS } from '../game/world/worldMap';
 import { HUD_PATH } from './hudAssets';
 import type { SupplyKey } from '../game/world/supplies';
 
@@ -176,6 +176,9 @@ export function WorldHud({ session, onExit }: Props) {
   const [hover, setHover] = useState<WorldHover | null>(null);
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
   const [zoom, setZoom] = useState<WorldZoom | null>(null);
+  const [political, setPolitical] = useState(false);
+  // A cena começa sempre com a visão política desligada; o HUD também.
+  useEffect(() => () => gameEvents.emit('world-political', false), []);
   useEffect(() => {
     const off = gameEvents.on('world-zoom', setZoom);
     gameEvents.emit('world-zoom-ask');
@@ -301,12 +304,33 @@ export function WorldHud({ session, onExit }: Props) {
             pressed={session.planning}
             onClick={() => session.setPlanning(!session.planning)}
           />
+          <HudButton
+            icon="bandeira"
+            title="Visão política: territórios das facções"
+            pressed={political}
+            onClick={() => {
+              gameEvents.emit('world-political', !political);
+              setPolitical(!political);
+            }}
+          />
           <HudButton icon="mira" title="Centralizar na caravana" onClick={() => gameEvents.emit('world-center')} />
         </div>
       </div>
 
       {zoom && <ZoomBar zoom={zoom} />}
       {session.planning && <PlannerPanel session={session} />}
+
+      {political && (
+        <div className="hud-plate hud-legend" role="region" aria-label="Facções">
+          <div className="hud-title">Facções</div>
+          {REGIONS.map((r) => (
+            <div key={r.id} className="legend-row">
+              <span className="legend-swatch" style={{ background: `#${FACTION_COLORS[r.faction].toString(16).padStart(6, '0')}` }} />
+              {r.name}
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="hud-plate hud-region">
         <div className="hud-title">{REGIONS[session.regionHere].name}</div>

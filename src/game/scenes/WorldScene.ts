@@ -5,7 +5,7 @@ import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
 import { cityAt, getActiveSession, type WorldSession } from '../world/session';
 import { bearing, compassPoint } from '../world/bearing';
 import { ICON_MIN_ZOOM, ICON_SIZE, ICON_TIER_SIZE, ensureSettlementIcons, iconKey, iconVariant } from '../world/settlementIcons';
-import { REGIONS, idx, inBounds, type Settlement, type SettlementType } from '../world/worldMap';
+import { FACTION_COLORS, REGIONS, idx, inBounds, type Settlement, type SettlementType } from '../world/worldMap';
 
 const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4];
 const DEFAULT_ZOOM = 1;
@@ -47,6 +47,9 @@ interface Marker {
 export class WorldScene extends Phaser.Scene {
   private session!: WorldSession;
   private fogTexture!: Phaser.Textures.CanvasTexture;
+  /** Visão política: territórios pintados com a cor da facção, e o nome de cada uma. */
+  private political!: Phaser.GameObjects.Image;
+  private politicalLabels: Phaser.GameObjects.Text[] = [];
   private fogImage!: ImageData;
   private chunks = new Map<string, Phaser.GameObjects.Image>();
   private pathGfx!: Phaser.GameObjects.Graphics;
@@ -102,6 +105,7 @@ export class WorldScene extends Phaser.Scene {
     this.fogTexture = this.textures.createCanvas(FOG_KEY, map.width, map.height)!;
     this.fogImage = this.fogTexture.getContext().createImageData(map.width, map.height);
     this.add.image(0, 0, FOG_KEY).setOrigin(0).setScale(TILE_PX).setDepth(2);
+    this.buildPolitical();
 
     ensureSettlementIcons(this);
     this.markers = map.settlements.map((place) => this.makeMarker(place));
@@ -148,6 +152,7 @@ export class WorldScene extends Phaser.Scene {
     });
     const offAsk = gameEvents.on('world-zoom-ask', () => this.emitZoom());
     this.emitZoom();
+    const offPolitical = gameEvents.on('world-political', (on) => this.setPolitical(on));
     const offCenter = gameEvents.on('world-center', () => {
       this.follow = true;
       this.centerOnCaravan();
@@ -155,6 +160,7 @@ export class WorldScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
       offCenter();
+      offPolitical();
       offZoom();
       offAsk();
       gameEvents.emit('world-hover', null);
@@ -171,6 +177,10 @@ export class WorldScene extends Phaser.Scene {
     this.stepZoom(Math.min(delta, 100) / 1000);
     if (this.session.fogVersion !== this.fogVersion) this.refreshFog();
     if (this.session.settlementsVersion !== this.settlementsVersion) this.refreshIcons();
+    if (this.political.visible) {
+      // Os nomes das facções ficam sempre do mesmo tamanho na tela.
+      for (const t of this.politicalLabels) t.setScale(1 / this.cameras.main.zoom);
+    }
 
     const { x, y } = this.session.world;
     const a = this.session.activity;
@@ -380,6 +390,65 @@ export class WorldScene extends Phaser.Scene {
       m.type = type;
     }
     this.applyScreenScale();
+  }
+
+  /**
+   * Monta a camada da visão política: uma casa por pixel, na cor da facção dona,
+   * com a fronteira mais forte. Fica entre o chão e a névoa, escondida até ser ligada.
+   */
+  private buildPolitical(): void {
+    const map = this.session.map;
+    const key = 'mapa-politico';
+    if (this.textures.exists(key)) this.textures.remove(key);
+    const tex = this.textures.createCanvas(key, map.width, map.height)!;
+    const ctx = tex.getContext();
+    const img = ctx.createImageData(map.width, map.height);
+    const rgb = REGIONS.map((r) => {
+      const c = FACTION_COLORS[r.faction];
+      return [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+    });
+    const at = (x: number, y: number) => (inBounds(x, y) ? map.region[idx(x, y)] : -1);
+    for (let y = 0; y < map.height; y++) {
+      for (let x = 0; x < map.width; x++) {
+        const r = map.region[idx(x, y)];
+        let border = false;
+        for (let d = 1; d <= 2 && !border; d++) {
+          for (const [nx, ny] of [[x - d, y], [x + d, y], [x, y - d], [x, y + d]]) {
+            const n = at(nx, ny);
+            if (n !== -1 && n !== r) border = true;
+          }
+        }
+        const o = (y * map.width + x) * 4;
+        const [cr, cg, cb] = rgb[r];
+        const k = border ? 0.6 : 1;
+        img.data[o] = cr * k;
+        img.data[o + 1] = cg * k;
+        img.data[o + 2] = cb * k;
+        img.data[o + 3] = border ? 230 : 125;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    tex.refresh();
+    this.political = this.add.image(0, 0, key).setOrigin(0).setScale(TILE_PX).setDepth(1.5).setVisible(false);
+    this.politicalLabels = REGIONS.map((r) =>
+      this.add
+        .text(center(r.cx), center(r.cy) - 40 * TILE_PX, r.name.toUpperCase(), {
+          fontFamily: 'Georgia, serif',
+          fontSize: '22px',
+          fontStyle: 'bold',
+          color: '#fff4dc',
+          stroke: '#2a1a14',
+          strokeThickness: 5,
+        })
+        .setOrigin(0.5)
+        .setDepth(2.5)
+        .setVisible(false),
+    );
+  }
+
+  private setPolitical(on: boolean): void {
+    this.political.setVisible(on);
+    for (const t of this.politicalLabels) t.setVisible(on).setScale(1 / this.cameras.main.zoom);
   }
 
   /** Redesenha a parte da névoa que mudou e mostra as localidades já descobertas. */

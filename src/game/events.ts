@@ -17,6 +17,8 @@ export interface GameEvents {
   'world-zoom-to': { step: number } | { level: number };
   /** O HUD acabou de abrir e pede o zoom atual. */
   'world-zoom-ask': void;
+  /** Liga ou desliga a visão política (territórios das facções em cores). */
+  'world-political': boolean;
 }
 
 /**

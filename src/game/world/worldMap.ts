@@ -17,6 +17,15 @@ export const WORLD_VERSION = 5;
 export const FACTIONS = ['nomades', 'xerifes', 'aguadeiros', 'sucateiros', 'legiao'] as const;
 export type Faction = (typeof FACTIONS)[number];
 
+/** Cor de cada facção na visão política do mapa. */
+export const FACTION_COLORS: Record<Faction, number> = {
+  nomades: 0xd9822b,
+  xerifes: 0x2f5fd8,
+  aguadeiros: 0x1f9ea3,
+  sucateiros: 0x7d9a35,
+  legiao: 0xa83a3a,
+};
+
 export interface Region {
   id: number;
   /** Facção que controla o território. */
