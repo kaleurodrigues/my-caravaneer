@@ -18,6 +18,8 @@ const LABEL_MIN_ZOOM = 0.5;
 const OVERVIEW_KEY = 'world-overview';
 const OVERVIEW_PX = 1;
 const FOG_KEY = 'world-fog';
+/** Raio, em casas, do degradê na borda da névoa. */
+const FOG_SOFT = 3;
 /** Blocos desenhados por quadro, para não travar a tela. */
 const CHUNKS_PER_FRAME = 2;
 /** Quantos blocos ficam guardados antes de descartar os mais distantes. */
@@ -108,6 +110,8 @@ export class WorldScene extends Phaser.Scene {
     if (this.textures.exists(FOG_KEY)) this.textures.remove(FOG_KEY);
     this.fogTexture = this.textures.createCanvas(FOG_KEY, map.width, map.height)!;
     this.fogImage = this.fogTexture.getContext().createImageData(map.width, map.height);
+    // Filtro suave: a borda da névoa vira um degradê em vez de degraus de pixel.
+    this.fogTexture.setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.add.image(0, 0, FOG_KEY).setOrigin(0).setScale(TILE_PX).setDepth(2);
     this.buildPolitical();
 
@@ -476,20 +480,28 @@ export class WorldScene extends Phaser.Scene {
     const dirty = s.fog.dirty;
     s.fog.dirty = null;
     if (dirty) {
-      const x0 = Math.max(0, dirty.x0 - 1);
-      const y0 = Math.max(0, dirty.y0 - 1);
-      const x1 = Math.min(map.width - 1, dirty.x1 + 1);
-      const y1 = Math.min(map.height - 1, dirty.y1 + 1);
+      const x0 = Math.max(0, dirty.x0 - FOG_SOFT);
+      const y0 = Math.max(0, dirty.y0 - FOG_SOFT);
+      const x1 = Math.min(map.width - 1, dirty.x1 + FOG_SOFT);
+      const y1 = Math.min(map.height - 1, dirty.y1 + FOG_SOFT);
       const data = this.fogImage.data;
       const seen = (x: number, y: number) => s.fog.isExplored(x, y);
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) {
           const o = (y * map.width + x) * 4;
           const rgb = [26, 15, 10];
-          let alpha = 0;
-          if (!seen(x, y)) {
-            alpha = seen(x - 1, y) || seen(x + 1, y) || seen(x, y - 1) || seen(x, y + 1) ? 190 : 248;
+          // Quanto da vizinhança ainda é desconhecida: 0 no meio do descoberto, 1 no meio da névoa.
+          let hidden = 0;
+          let total = 0;
+          for (let dy = -FOG_SOFT; dy <= FOG_SOFT; dy++) {
+            for (let dx = -FOG_SOFT; dx <= FOG_SOFT; dx++) {
+              if (dx * dx + dy * dy > FOG_SOFT * FOG_SOFT) continue;
+              total++;
+              if (!seen(x + dx, y + dy)) hidden++;
+            }
           }
+          const t = hidden / total;
+          const alpha = Math.round(248 * t * t * (3 - 2 * t));
           data[o] = rgb[0];
           data[o + 1] = rgb[1];
           data[o + 2] = rgb[2];
@@ -499,6 +511,8 @@ export class WorldScene extends Phaser.Scene {
       const ctx = this.fogTexture.getContext();
       ctx.putImageData(this.fogImage, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
       this.fogTexture.refresh();
+      // refresh() recria a textura na GPU; o filtro suave precisa ser reaplicado.
+      this.fogTexture.setFilter(Phaser.Textures.FilterMode.LINEAR);
     }
 
     for (const m of this.markers) m.known = s.fog.isExplored(m.place.x, m.place.y);
