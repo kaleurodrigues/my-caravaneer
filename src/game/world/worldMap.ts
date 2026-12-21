@@ -11,28 +11,34 @@ import { SETTLEMENT_NAMES, FORT_NAMES } from './names';
 export const WORLD_W = 1024;
 export const WORLD_H = 768;
 /** Muda quando o mapa muda de um jeito que invalida posições e névoa salvas. */
-export const WORLD_VERSION = 4;
+export const WORLD_VERSION = 5;
+
+/** As cinco facções que dividem o deserto. Cada uma controla um território e tem seu estilo de construção. */
+export const FACTIONS = ['nomades', 'xerifes', 'aguadeiros', 'sucateiros', 'legiao'] as const;
+export type Faction = (typeof FACTIONS)[number];
 
 export interface Region {
   id: number;
+  /** Facção que controla o território. */
+  faction: Faction;
   name: string;
   /** Centro aproximado; as fronteiras saem das distâncias até os centros. */
   cx: number;
   cy: number;
-  /** Região vizinha de onde se entra nesta (null = região inicial). */
-  parent: number | null;
+  /** Quanto as localidades podem se afastar do centro, em casas (x e y). */
+  spread: [number, number];
 }
 
+/**
+ * Territórios das facções: os Xerifes no centro e as outras nos quatro cantos.
+ * Não há regiões fechadas: a caravana vai para onde quiser desde o começo.
+ */
 export const REGIONS: Region[] = [
-  { id: 0, name: 'Baixada do Sal', cx: 170, cy: 630, parent: null },
-  { id: 1, name: 'Mar de Dunas', cx: 512, cy: 650, parent: 0 },
-  { id: 2, name: 'Serras Partidas', cx: 160, cy: 380, parent: 0 },
-  { id: 3, name: 'Planalto Rachado', cx: 500, cy: 390, parent: 2 },
-  { id: 4, name: 'Costa Morta', cx: 860, cy: 640, parent: 1 },
-  { id: 5, name: 'Vale das Torres', cx: 850, cy: 380, parent: 3 },
-  { id: 6, name: 'Ermo Branco', cx: 170, cy: 120, parent: 2 },
-  { id: 7, name: 'Cinzal', cx: 510, cy: 120, parent: 3 },
-  { id: 8, name: 'Fim da Estrada', cx: 860, cy: 120, parent: 5 },
+  { id: 0, faction: 'nomades', name: 'Nômades do Vento', cx: 205, cy: 600, spread: [300, 230] },
+  { id: 1, faction: 'xerifes', name: 'Xerifes', cx: 512, cy: 384, spread: [250, 190] },
+  { id: 2, faction: 'aguadeiros', name: 'Aguadeiros', cx: 819, cy: 600, spread: [300, 230] },
+  { id: 3, faction: 'sucateiros', name: 'Sucateiros', cx: 819, cy: 168, spread: [300, 230] },
+  { id: 4, faction: 'legiao', name: 'Legião Cinza', cx: 205, cy: 168, spread: [300, 230] },
 ];
 
 /** Tipos de localidade. Vilarejos podem crescer até virar cidade; o tipo fica no save. */
@@ -65,9 +71,9 @@ export interface Settlement {
   type: SettlementType;
   x: number;
   y: number;
+  /** Território (índice em REGIONS) e, com ele, a facção dona do lugar. */
   region: number;
-  /** Região que se abre quando a caravana chega aqui. */
-  unlocks: number | null;
+  faction: Faction;
 }
 
 export interface WorldMap {
@@ -122,13 +128,6 @@ export function line(x0: number, y0: number, x1: number, y1: number): [number, n
   return out;
 }
 
-/** Regiões abertas no caminho da inicial até esta (inclusive). */
-export function regionChain(id: number): number[] {
-  const chain: number[] = [];
-  for (let r: number | null = id; r !== null; r = REGIONS[r].parent) chain.unshift(r);
-  return chain;
-}
-
 /** Casas alcançáveis a partir de (sx, sy) andando só pelas regiões permitidas. */
 export function reachable(map: WorldMap, sx: number, sy: number, allowed: Set<number>): Uint8Array {
   const seen = new Uint8Array(map.width * map.height);
@@ -153,18 +152,20 @@ export function reachable(map: WorldMap, sx: number, sy: number, allowed: Set<nu
   return seen;
 }
 
-/** Distância mínima, em casas, entre localidades (fora as vilas satélite). */
-const MIN_SPACING = 34;
-/** Localidades comuns por região, além do forte de passagem e das vilas satélite. */
-const REGION_TYPES: SettlementType[] = [
+/** Distância mínima, em casas, entre localidades. */
+const MIN_SPACING = 60;
+/** Localidades de cada facção: todas têm o mesmo conjunto. */
+export const FACTION_TYPES: SettlementType[] = [
   'cidade',
+  'forte-medio',
+  'forte-pequeno',
+  'vilarejo-grande',
   'vilarejo-grande',
   'vilarejo-medio',
   'vilarejo-medio',
   'vilarejo-pequeno',
   'vilarejo-pequeno',
   'vilarejo-pequeno',
-  'forte-pequeno',
 ];
 
 function slug(name: string): string {
@@ -226,62 +227,33 @@ function placeSettlements(map: WorldMap): void {
     if (edge < 14 || map.region[idx(x, y)] !== region) return false;
     return list.every((s) => Math.hypot(s.x - x, s.y - y) >= spacing);
   };
-  const add = (name: string, type: SettlementType, x: number, y: number, unlocks: number | null = null) => {
+  const add = (name: string, type: SettlementType, x: number, y: number) => {
     let id = slug(name);
     while (list.some((s) => s.id === id)) id += '-2';
-    const s: Settlement = { id, name, type, x, y, region: map.region[idx(x, y)], unlocks };
+    const region = map.region[idx(x, y)];
+    const s: Settlement = { id, name, type, x, y, region, faction: REGIONS[region].faction };
     list.push(s);
     return s;
   };
 
-  // Início: um vilarejo grande perto do centro da primeira região.
+  // Início: Poço Velho, um vilarejo grande dos Nômades do Vento, perto do centro do território.
   const r0 = REGIONS[0];
   add('Poço Velho', 'vilarejo-grande', r0.cx, r0.cy);
   names.splice(names.indexOf('Poço Velho'), 1);
 
-  // Fortes de passagem: ficam na região de onde se parte, perto da fronteira com a próxima.
   for (const r of REGIONS) {
-    if (r.parent === null) continue;
-    const p = REGIONS[r.parent];
-    const steps = Math.hypot(r.cx - p.cx, r.cy - p.cy);
-    let last: [number, number] = [p.cx, p.cy];
-    for (let t = 0; t <= steps; t++) {
-      const x = Math.round(p.cx + ((r.cx - p.cx) * t) / steps);
-      const y = Math.round(p.cy + ((r.cy - p.cy) * t) / steps);
-      if (map.region[idx(x, y)] !== p.id) break;
-      last = [x, y];
-    }
-    // Recua um pouco para dentro da região de origem.
-    const back = 14 / steps;
-    let fx = Math.round(last[0] - (r.cx - p.cx) * back);
-    let fy = Math.round(last[1] - (r.cy - p.cy) * back);
-    if (map.region[idx(fx, fy)] !== p.id) [fx, fy] = last;
-    add(take(forts, r.id), 'forte-medio', fx, fy, r.id);
-  }
-
-  // Localidades comuns de cada região.
-  for (const r of REGIONS) {
-    const types = r.id === 0 ? REGION_TYPES.filter((t) => t !== 'vilarejo-grande') : REGION_TYPES;
+    const types = [...FACTION_TYPES];
+    if (r.id === 0) types.splice(types.indexOf('vilarejo-grande'), 1);
     let placed = 0;
-    for (let k = 0; k < 3000 && placed < types.length; k++) {
-      const x = Math.round(r.cx + (hash2(k, r.id, 601) - 0.5) * 380);
-      const y = Math.round(r.cy + (hash2(k, r.id, 602) - 0.5) * 300);
-      if (!usable(x, y, r.id, MIN_SPACING)) continue;
-      const type = types[placed++];
-      add(type.startsWith('forte') ? take(forts, k) : take(names, k + r.id * 31), type, x, y);
-    }
-  }
-
-  // Cada cidade tem uma vila bem perto, como um bairro de fora.
-  for (const city of list.filter((s) => s.type === 'cidade')) {
-    for (let k = 0; k < 40; k++) {
-      const angle = hash2(k, city.x, 701) * Math.PI * 2;
-      const dist = 8 + hash2(k, city.y, 702) * 4;
-      const x = Math.round(city.x + Math.cos(angle) * dist);
-      const y = Math.round(city.y + Math.sin(angle) * dist);
-      if (!usable(x, y, city.region, 7)) continue;
-      add(take(names, k + city.x), 'vilarejo-pequeno', x, y);
-      break;
+    // Se faltar espaço, a distância mínima vai diminuindo até todas caberem.
+    for (let spacing = MIN_SPACING; placed < types.length && spacing >= 20; spacing -= 10) {
+      for (let k = 0; k < 4000 && placed < types.length; k++) {
+        const x = Math.round(r.cx + (hash2(k, r.id, 601 + spacing) - 0.5) * 2 * r.spread[0]);
+        const y = Math.round(r.cy + (hash2(k, r.id, 602 + spacing) - 0.5) * 2 * r.spread[1]);
+        if (!usable(x, y, r.id, spacing)) continue;
+        const type = types[placed++];
+        add(type.startsWith('forte') ? take(forts, k) : take(names, k + r.id * 31), type, x, y);
+      }
     }
   }
 }

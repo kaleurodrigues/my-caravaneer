@@ -4,7 +4,6 @@ import { findPath, stepHours, type Path } from './pathfinding';
 import { CONSUMED, START_CAMELS, consumption, withDefaults, type Supplies } from './supplies';
 import { BASE_KMH } from './terrain';
 import {
-  REGIONS,
   START_ID,
   WORLD_VERSION,
   getWorldMap,
@@ -28,7 +27,6 @@ export interface WorldState {
   hour: number;
   /** Névoa já descoberta (ver Fog.encode). */
   explored: string;
-  unlockedRegions: number[];
   visitedCities: string[];
   /** Tipo atual das localidades que mudaram (um vilarejo que cresceu, por exemplo). */
   settlementTypes: Record<string, SettlementType>;
@@ -56,7 +54,6 @@ export function createWorldState(): WorldState {
     y: start.y,
     hour: START_HOUR,
     explored: fog.encode(),
-    unlockedRegions: [0],
     visitedCities: [START_ID],
     settlementTypes: {},
   };
@@ -96,11 +93,11 @@ export interface PlanSummary {
   have: Supplies;
 }
 
-export type PlanResult = { ok: true } | { ok: false; reason: 'bloqueada' | 'intransitavel' | 'sem-caminho' | 'aqui' };
+export type PlanResult = { ok: true } | { ok: false; reason: 'intransitavel' | 'sem-caminho' | 'aqui' };
 
 export type TravelResult =
   | { ok: true; hours: number }
-  | { ok: false; reason: 'bloqueada' | 'intransitavel' | 'sem-caminho' | 'aqui' };
+  | { ok: false; reason: 'intransitavel' | 'sem-caminho' | 'aqui' };
 
 type Listener = () => void;
 type MessageListener = (text: string) => void;
@@ -160,7 +157,6 @@ export class WorldSession {
   /** Marca a próxima parada. Recusa se não houver caminho até ela. */
   addStop(x: number, y: number): PlanResult {
     if (!inBounds(x, y)) return { ok: false, reason: 'intransitavel' };
-    if (!this.isUnlocked(this.map.region[idx(x, y)])) return { ok: false, reason: 'bloqueada' };
     const from = this.stops.length ? this.stops[this.stops.length - 1] : ([this.tileX, this.tileY] as [number, number]);
     if (from[0] === x && from[1] === y) return { ok: false, reason: 'aqui' };
     const leg = this.makeLeg(from, [x, y]);
@@ -235,7 +231,7 @@ export class WorldSession {
   }
 
   private makeLeg(from: [number, number], to: [number, number]): PlanLeg | null {
-    const path = findPath(this.map, from, to, (r) => this.isUnlocked(r));
+    const path = findPath(this.map, from, to, () => true);
     if (!path) return null;
     const place = settlementAt(to[0], to[1]);
     return { to, place: place && this.fog.isExplored(to[0], to[1]) ? place.name : null, path, km: path.hours * BASE_KMH, hours: path.hours };
@@ -276,10 +272,6 @@ export class WorldSession {
   /** Aumenta quando o tipo de alguma localidade muda, para a cena trocar os ícones. */
   settlementsVersion = 0;
 
-  isUnlocked(region: number): boolean {
-    return this.world.unlockedRegions.includes(region);
-  }
-
   /** Horas que faltam para chegar ao destino atual. */
   get remainingHours(): number {
     const a = this.activity;
@@ -307,9 +299,8 @@ export class WorldSession {
   /** Planeja e começa a viagem até a casa (x, y). */
   travelTo(x: number, y: number): TravelResult {
     if (!inBounds(x, y)) return { ok: false, reason: 'intransitavel' };
-    if (!this.isUnlocked(this.map.region[idx(x, y)])) return { ok: false, reason: 'bloqueada' };
     if (x === this.tileX && y === this.tileY) return { ok: false, reason: 'aqui' };
-    const path = findPath(this.map, [this.tileX, this.tileY], [x, y], (r) => this.isUnlocked(r));
+    const path = findPath(this.map, [this.tileX, this.tileY], [x, y], () => true);
     if (!path) return { ok: false, reason: 'sem-caminho' };
     // Começa do centro da casa atual.
     this.world.x = this.tileX;
@@ -366,10 +357,9 @@ export class WorldSession {
     return true;
   }
 
-  /** Revela o mapa todo e abre todas as regiões. */
+  /** Revela o mapa todo. */
   revealAll(): void {
     this.fog.bits.fill(255);
-    for (const r of REGIONS) if (!this.isUnlocked(r.id)) this.world.unlockedRegions.push(r.id);
     this.fog.markAllDirty();
     this.fogVersion++;
     this.save();
@@ -477,12 +467,6 @@ export class WorldSession {
     if (!this.world.visitedCities.includes(place.id)) {
       this.world.visitedCities.push(place.id);
       this.say(`Você chegou a ${place.name} pela primeira vez.`);
-    }
-    if (place.unlocks !== null && !this.isUnlocked(place.unlocks)) {
-      this.world.unlockedRegions.push(place.unlocks);
-      this.fog.markAllDirty();
-      this.fogVersion++;
-      this.say(`Nova região liberada: ${REGIONS[place.unlocks].name}.`);
     }
   }
 

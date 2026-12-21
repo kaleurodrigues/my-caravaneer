@@ -35,7 +35,6 @@ export interface WorldZoom {
 
 export interface WorldHover {
   region: string;
-  locked: boolean;
   explored: boolean;
   city: string | null;
 }

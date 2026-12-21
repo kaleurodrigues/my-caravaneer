@@ -88,7 +88,7 @@ export function DevPanel({ session }: { session: WorldSession }) {
         </label>
       )}
       <button className="menu-button small" onClick={() => session.revealAll()}>
-        Revelar e liberar o mapa
+        Revelar o mapa
       </button>
       <small>F2 abre e fecha</small>
     </div>

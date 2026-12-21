@@ -11,7 +11,8 @@ import {
   getWorldMap,
   idx,
   reachable,
-  regionChain,
+  FACTIONS,
+  FACTION_TYPES,
   settlementById,
   type Settlement,
 } from '../src/game/world/worldMap';
@@ -31,11 +32,12 @@ function runUntilIdle(session: WorldSession, maxSeconds = 100_000) {
 /** Localidade comum mais perto do início, na primeira região. */
 function nearestInStart(): Settlement {
   return map.settlements
-    .filter((s) => s.region === 0 && s.id !== START_ID && s.unlocks === null)
+    .filter((s) => s.region === 0 && s.id !== START_ID)
     .sort((a, b) => Math.hypot(a.x - start.x, a.y - start.y) - Math.hypot(b.x - start.x, b.y - start.y))[0];
 }
 
-const gate = (region: number) => map.settlements.find((s) => s.unlocks === region)!;
+/** Uma localidade de outra facção, longe do início. */
+const far = (region: number) => map.settlements.find((s) => s.region === region)!;
 
 describe('mapa do mundo', () => {
   it('é sempre igual', () => {
@@ -56,29 +58,31 @@ describe('mapa do mundo', () => {
     for (const t of SETTLEMENT_TYPES) expect(types.has(t)).toBe(true);
     expect(new Set(map.settlements.map((s) => s.id)).size).toBe(map.settlements.length);
     expect(new Set(map.settlements.map((s) => s.name)).size).toBe(map.settlements.length);
-    expect(map.settlements.length).toBeGreaterThan(60);
+    expect(map.settlements.length).toBe(FACTIONS.length * FACTION_TYPES.length);
   });
 
-  it('cada região fechada tem um forte de passagem na região de onde se parte', () => {
+  it('são cinco facções, com os Xerifes no centro', () => {
+    expect(REGIONS.map((r) => r.faction).sort()).toEqual([...FACTIONS].sort());
+    const xerifes = REGIONS.find((r) => r.faction === 'xerifes')!;
+    expect(map.region[idx(map.width / 2, map.height / 2)]).toBe(xerifes.id);
+    expect(start.faction).toBe('nomades');
+  });
+
+  it('cada facção tem o mesmo número de cada tipo de localidade, no próprio território', () => {
+    const count = (list: Settlement[]) =>
+      Object.fromEntries(SETTLEMENT_TYPES.map((t) => [t, list.filter((s) => s.type === t).length]));
+    const expected = count(FACTION_TYPES.map((type) => ({ type }) as Settlement));
     for (const r of REGIONS) {
-      if (r.parent === null) continue;
-      const g = gate(r.id);
-      expect(g, r.name).toBeDefined();
-      expect(g.type).toBe('forte-medio');
-      expect(g.region).toBe(r.parent);
+      const own = map.settlements.filter((s) => s.region === r.id);
+      expect(count(own), r.name).toEqual(expected);
+      for (const s of own) expect(s.faction).toBe(r.faction);
     }
   });
 
-  it('todas as localidades são alcançáveis assim que a região delas abre', () => {
-    for (const r of REGIONS) {
-      const allowed = new Set(regionChain(r.id));
-      const seen = reachable(map, start.x, start.y, allowed);
-      for (const s of map.settlements.filter((s) => allowed.has(s.region))) {
-        expect(seen[idx(s.x, s.y)], `${s.name} com ${r.name} aberta`).toBe(1);
-      }
-    }
+  it('todas as localidades são alcançáveis desde o início', () => {
+    const seen = reachable(map, start.x, start.y, new Set(REGIONS.map((r) => r.id)));
+    for (const s of map.settlements) expect(seen[idx(s.x, s.y)], s.name).toBe(1);
   });
-
 });
 
 describe('caminho', () => {
@@ -90,13 +94,6 @@ describe('caminho', () => {
     expect(diagonal.hours).toBeCloseTo(5 * Math.SQRT2 * HOURS_PER_TILE, 9);
   });
 
-  it('não entra em região fechada', () => {
-    const dest = map.settlements.find((s) => s.region === 1)!;
-    expect(findPath(map, [start.x, start.y], [dest.x, dest.y], (r) => r === 0)).toBeNull();
-    const path = findPath(map, [start.x, start.y], [dest.x, dest.y], (r) => r <= 1);
-    expect(path).not.toBeNull();
-    for (const [x, y] of path!.tiles) expect([0, 1]).toContain(map.region[idx(x, y)]);
-  });
 });
 
 describe('névoa', () => {
@@ -119,11 +116,10 @@ describe('névoa', () => {
 });
 
 describe('sessão do mapa', () => {
-  it('começa em Poço Velho, de manhã, com só a primeira região aberta', () => {
+  it('começa em Poço Velho, de manhã', () => {
     const s = newSession();
     expect([s.tileX, s.tileY]).toEqual([start.x, start.y]);
     expect(s.world.hour).toBe(8);
-    expect(s.world.unlockedRegions).toEqual([0]);
     expect(s.fog.isExplored(start.x, start.y)).toBe(true);
     expect(s.world.version).toBe(WORLD_VERSION);
   });
@@ -199,29 +195,15 @@ describe('sessão do mapa', () => {
     expect(s.speed).toBe(1);
   });
 
-  it('chegar ao forte de passagem libera a região seguinte', () => {
+  it('pode ir para o território de qualquer facção desde o começo', () => {
     const s = newSession();
-    const messages: string[] = [];
-    s.onMessage((m) => messages.push(m));
-    const fort = gate(1);
-    expect(s.travelTo(fort.x, fort.y).ok).toBe(true);
-    runUntilIdle(s);
-    expect(s.world.unlockedRegions).toContain(1);
-    expect(messages.some((m) => m.includes(REGIONS[1].name))).toBe(true);
-    const inside = map.settlements.find((p) => p.region === 1)!;
-    expect(s.travelTo(inside.x, inside.y).ok).toBe(true);
-  });
-
-  it('recusa destino em região fechada ou fora do mapa', () => {
-    const s = newSession();
-    const locked = map.settlements.find((p) => p.region === 1)!;
-    expect(s.travelTo(locked.x, locked.y)).toEqual({ ok: false, reason: 'bloqueada' });
+    for (const r of REGIONS.slice(1)) expect(s.travelTo(far(r.id).x, far(r.id).y).ok, r.name).toBe(true);
     expect(s.travelTo(-1, 5)).toEqual({ ok: false, reason: 'intransitavel' });
   });
 
   it('parar no meio do caminho deixa a caravana no deserto', () => {
     const s = newSession();
-    const dest = gate(1);
+    const dest = far(1);
     s.travelTo(dest.x, dest.y);
     s.tick(2);
     s.stop();
@@ -273,20 +255,18 @@ describe('sessão do mapa', () => {
 });
 
 describe('atalhos de desenvolvimento', () => {
-  it('teletransporta sem passar tempo e libera a região do forte de destino', () => {
+  it('teletransporta sem passar tempo', () => {
     const s = newSession();
-    const fort = gate(2);
+    const fort = far(2);
     expect(s.teleport(fort.x, fort.y)).toBe(true);
     expect([s.tileX, s.tileY]).toEqual([fort.x, fort.y]);
     expect(s.world.hour).toBe(8);
     expect(s.state.location).toBe(fort.id);
-    expect(s.world.unlockedRegions).toContain(2);
   });
 
-  it('revela o mapa todo e abre todas as regiões', () => {
+  it('revela o mapa todo', () => {
     const s = newSession();
     s.revealAll();
     expect(s.fog.isExplored(map.width - 1, map.height - 1)).toBe(true);
-    expect([...s.world.unlockedRegions].sort()).toEqual(REGIONS.map((r) => r.id));
   });
 });

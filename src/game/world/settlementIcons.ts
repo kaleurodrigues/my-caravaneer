@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { SETTLEMENT_TYPES, type SettlementType } from './worldMap';
+import { FACTIONS, SETTLEMENT_TYPES, type Faction, type SettlementType } from './worldMap';
 
 /** Tamanho, na tela, do quadro dos ícones de localidade (referência; cada tipo usa ICON_TIER_SIZE). */
 export const ICON_SIZE = 64;
@@ -30,7 +30,7 @@ export const ICON_MIN_ZOOM: Record<SettlementType, number> = {
   'vilarejo-pequeno': 1,
 };
 
-/** Quantas imagens diferentes cada tipo tem em public/sprites/localidades/<tipo>-<n>.png (n a partir de 1). */
+/** Quantas imagens diferentes cada tipo tem, por facção, em public/sprites/localidades/<facção>/<tipo>-<n>.png (n a partir de 1). */
 export const ICON_VARIANTS: Record<SettlementType, number> = {
   'vilarejo-pequeno': 4,
   'vilarejo-medio': 4,
@@ -40,10 +40,11 @@ export const ICON_VARIANTS: Record<SettlementType, number> = {
   'forte-medio': 4,
 };
 
-/** Chave da textura de uma variante de um tipo. Sem imagem carregada, vale o ícone provisório. */
-export const iconKey = (type: SettlementType, variant = 0) => `localidade-${type}-${variant}`;
+/** Chave da textura de uma variante de um tipo, no estilo da facção. Sem imagem carregada, vale o ícone provisório. */
+export const iconKey = (faction: Faction, type: SettlementType, variant = 0) => `localidade-${faction}-${type}-${variant}`;
 
-export const iconPath = (type: SettlementType, variant: number) => `sprites/localidades/${type}-${variant + 1}.png`;
+export const iconPath = (faction: Faction, type: SettlementType, variant: number) =>
+  `sprites/localidades/${faction}/${type}-${variant + 1}.png`;
 
 /**
  * Variante fixa de cada localidade, tirada do id. Como não depende do tipo,
@@ -57,8 +58,13 @@ export function iconVariant(id: string, type: SettlementType): number {
 
 /** Todas as imagens a carregar no Boot. */
 export function iconFiles(): { key: string; path: string }[] {
-  return SETTLEMENT_TYPES.flatMap((type) =>
-    Array.from({ length: ICON_VARIANTS[type] }, (_, v) => ({ key: iconKey(type, v), path: iconPath(type, v) })),
+  return FACTIONS.flatMap((faction) =>
+    SETTLEMENT_TYPES.flatMap((type) =>
+      Array.from({ length: ICON_VARIANTS[type] }, (_, v) => ({
+        key: iconKey(faction, type, v),
+        path: iconPath(faction, type, v),
+      })),
+    ),
   );
 }
 
@@ -169,9 +175,9 @@ const DRAW: Record<SettlementType, (g: Phaser.GameObjects.Graphics) => void> = {
 
 /** Cria os ícones provisórios (desenhados em código) das variantes que não têm imagem. */
 export function ensureSettlementIcons(scene: Phaser.Scene): void {
-  for (const type of SETTLEMENT_TYPES) {
+  for (const faction of FACTIONS) for (const type of SETTLEMENT_TYPES) {
     for (let v = 0; v < ICON_VARIANTS[type]; v++) {
-      const key = iconKey(type, v);
+      const key = iconKey(faction, type, v);
       if (scene.textures.exists(key)) continue;
       const g = scene.make.graphics({}, false);
       DRAW[type](g);

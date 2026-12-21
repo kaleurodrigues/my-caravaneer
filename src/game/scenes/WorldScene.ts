@@ -24,7 +24,6 @@ const CHUNK_CACHE = 220;
 const DRAG_THRESHOLD = 6;
 
 const REFUSALS: Record<string, string> = {
-  bloqueada: 'Essa região ainda está fechada. Procure um forte de passagem na fronteira.',
   intransitavel: 'A caravana não consegue passar por aí.',
   'sem-caminho': 'Não há caminho até lá.',
 };
@@ -354,7 +353,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private makeMarker(place: Settlement): Marker {
-    const icon = this.add.image(center(place.x), center(place.y), iconKey(place.type, iconVariant(place.id, place.type))).setDepth(3);
+    const icon = this.add.image(center(place.x), center(place.y), iconKey(place.faction, place.type, iconVariant(place.id, place.type))).setDepth(3);
     const label = this.add
       .text(center(place.x), center(place.y), place.name, {
         fontFamily: 'Georgia, serif',
@@ -374,7 +373,7 @@ export class WorldScene extends Phaser.Scene {
     this.settlementsVersion = this.session.settlementsVersion;
     for (const m of this.markers) {
       const type = this.session.settlementType(m.place);
-      m.icon.setTexture(iconKey(type, iconVariant(m.place.id, type)));
+      m.icon.setTexture(iconKey(m.place.faction, type, iconVariant(m.place.id, type)));
       m.important = type === 'cidade' || type === 'forte-medio';
       m.label.setFontSize(m.important ? 15 : 13);
       m.size = ICON_TIER_SIZE[type];
@@ -397,19 +396,13 @@ export class WorldScene extends Phaser.Scene {
       const y1 = Math.min(map.height - 1, dirty.y1 + 1);
       const data = this.fogImage.data;
       const seen = (x: number, y: number) => s.fog.isExplored(x, y);
-      const open = (x: number, y: number) => inBounds(x, y) && s.isUnlocked(map.region[idx(x, y)]);
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) {
           const o = (y * map.width + x) * 4;
-          let rgb = [26, 15, 10];
+          const rgb = [26, 15, 10];
           let alpha = 0;
           if (!seen(x, y)) {
             alpha = seen(x - 1, y) || seen(x + 1, y) || seen(x, y - 1) || seen(x, y + 1) ? 190 : 248;
-          } else if (!open(x, y)) {
-            // Região fechada: escurecida, com uma faixa cor de ferrugem na fronteira.
-            const border = open(x - 1, y) || open(x + 1, y) || open(x, y - 1) || open(x, y + 1);
-            rgb = border ? [196, 106, 58] : rgb;
-            alpha = border ? 170 : 130;
           }
           data[o] = rgb[0];
           data[o + 1] = rgb[1];
@@ -586,7 +579,6 @@ export class WorldScene extends Phaser.Scene {
     g.strokeRect(x * TILE_PX, y * TILE_PX, TILE_PX, TILE_PX);
     gameEvents.emit('world-hover', {
       region: REGIONS[region].name,
-      locked: !s.isUnlocked(region),
       explored,
       city: place?.name ?? null,
     });
