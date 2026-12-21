@@ -12,8 +12,13 @@ import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS, idx, inBounds, type Settlem
 const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4];
 /** Quanto os ícones crescem com o zoom acima de 1x (1 = junto com o mapa; 4x de zoom dá ~2,8x). */
 const ICON_ZOOM_GROWTH = 0.75;
-/** Escala dos ícones (e dos sinais) na tela para um zoom: menores ao afastar, maiores ao aproximar. */
-const iconZoomFactor = (zoom: number) => (zoom < 0.25 ? 0.5 : zoom < 1 ? 0.75 : zoom ** ICON_ZOOM_GROWTH);
+/** Quanto os ícones encolhem ao afastar abaixo de 1x (0,25x dá ~0,66; 0,125x dá ~0,54). */
+const ICON_ZOOM_SHRINK = 0.3;
+/**
+ * Escala dos ícones (e dos sinais) na tela para um zoom: menores ao afastar, maiores ao
+ * aproximar. É contínua, então o tamanho muda suave durante a animação do zoom.
+ */
+const iconZoomFactor = (zoom: number) => zoom ** (zoom < 1 ? ICON_ZOOM_SHRINK : ICON_ZOOM_GROWTH);
 const DEFAULT_ZOOM = 1;
 /** Abaixo deste zoom o terreno vem da versão reduzida; acima, dos blocos detalhados. */
 const CHUNK_MIN_ZOOM = 0.5;
