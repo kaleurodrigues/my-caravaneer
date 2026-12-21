@@ -9,7 +9,6 @@ interface Props {
   onExit: () => void;
 }
 
-const WAIT_HOURS = 1;
 const CAMP_HOURS = 8;
 const TOAST_MS = 4500;
 
@@ -205,10 +204,12 @@ export function WorldHud({ session, onExit }: Props) {
 
   const { state, world, activity } = session;
   const city = session.cityHere;
-  const busy = activity.kind !== 'idle';
+  // Esperar sem prazo não conta como ocupado: o botão de esperar fica afundado e serve para parar.
+  const busy = activity.kind !== 'idle' && !session.waiting;
 
   let status: string;
   if (activity.kind === 'travel') status = `Viajando · chegada em ${formatDuration(session.remainingHours)}`;
+  else if (session.waiting) status = 'Esperando · o tempo corre';
   else if (activity.kind === 'wait') status = `${activity.label} · ${formatDuration(activity.remaining)}`;
   else status = city ? `Em ${city.name}` : 'Parado no deserto';
 
@@ -263,7 +264,12 @@ export function WorldHud({ session, onExit }: Props) {
             </HudButton>
           ) : (
             <>
-              <HudButton icon="ampulheta" title="Esperar 1 hora" onClick={() => session.wait(WAIT_HOURS, 'Esperando')} />
+              <HudButton
+                icon="ampulheta"
+                title={session.waiting ? 'Parar de esperar' : 'Esperar: o tempo corre com a caravana parada'}
+                pressed={session.waiting}
+                onClick={() => session.toggleWait()}
+              />
               <HudButton icon="tenda" title="Acampar 8 horas" onClick={() => session.wait(CAMP_HOURS, 'Acampando')} />
             </>
           )}

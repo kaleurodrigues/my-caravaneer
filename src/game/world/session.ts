@@ -314,7 +314,18 @@ export class WorldSession {
     return { ok: true, hours: path.hours };
   }
 
-  /** Espera ou acampa: o relógio anda sem a caravana sair do lugar. */
+  /** Esperando sem prazo: o tempo corre com a caravana parada até o jogador mandar parar. */
+  get waiting(): boolean {
+    return this.activity.kind === 'wait' && this.activity.remaining === Infinity;
+  }
+
+  /** Liga ou desliga a espera sem prazo. */
+  toggleWait(): void {
+    if (this.waiting) this.stop();
+    else this.wait(Infinity, 'Esperando');
+  }
+
+  /** Espera ou acampa: o relógio anda sem a caravana sair do lugar (Infinity = até parar). */
   wait(hours: number, label: string): void {
     this.activity = { kind: 'wait', label, remaining: hours };
     this.notify();

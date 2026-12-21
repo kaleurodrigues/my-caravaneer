@@ -79,3 +79,18 @@ describe('planejador de viagem', () => {
     expect(s.addStop(s.tileX, s.tileY)).toEqual({ ok: false, reason: 'aqui' });
   });
 });
+
+describe('esperar', () => {
+  it('corre o tempo com a caravana parada até mandar parar', () => {
+    const s = newSession();
+    const [x, y] = [s.tileX, s.tileY];
+    s.toggleWait();
+    expect(s.waiting).toBe(true);
+    for (let i = 0; i < 20; i++) s.tick(1);
+    expect(s.waiting).toBe(true);
+    expect(s.state.day).toBeGreaterThan(1);
+    expect([s.tileX, s.tileY]).toEqual([x, y]);
+    s.toggleWait();
+    expect(s.activity.kind).toBe('idle');
+  });
+});
