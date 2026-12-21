@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { pixelShadowTexture } from './drawing';
 import { gameEvents } from '../events';
 import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
-import { cityAt, getActiveSession, type WorldSession } from '../world/session';
+import { VISION_RADIUS, cityAt, getActiveSession, type WorldSession } from '../world/session';
 import { bearing, compassPoint } from '../world/bearing';
 import { ICON_MIN_ZOOM, ICON_SIZE, ICON_TIER_SIZE, ensureSettlementIcons, iconKey, iconVariant } from '../world/settlementIcons';
 import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS, idx, inBounds, type Settlement, type SettlementType } from '../world/worldMap';
@@ -20,6 +20,8 @@ const OVERVIEW_PX = 1;
 const FOG_KEY = 'world-fog';
 /** Raio, em casas, do degradê na borda da névoa. */
 const FOG_SOFT = 3;
+/** Escurecimento (0 a 255) do que já foi descoberto mas está fora do raio de visão da caravana. */
+const OUT_OF_SIGHT = 100;
 /** Blocos desenhados por quadro, para não travar a tela. */
 const CHUNKS_PER_FRAME = 2;
 /** Quantos blocos ficam guardados antes de descartar os mais distantes. */
@@ -53,6 +55,8 @@ interface Marker {
 export class WorldScene extends Phaser.Scene {
   private session!: WorldSession;
   private fogTexture!: Phaser.Textures.CanvasTexture;
+  /** Casa da caravana usada no último desenho da névoa (para o raio de visão). */
+  private sightTile: [number, number] = [-999, -999];
   /** Visão política: territórios pintados com a cor da facção, e o nome de cada uma. */
   private political!: Phaser.GameObjects.Image;
   private politicalLabels: Phaser.GameObjects.Text[] = [];
@@ -191,6 +195,7 @@ export class WorldScene extends Phaser.Scene {
     }
 
     const { x, y } = this.session.world;
+    this.followSight(x, y);
     const a = this.session.activity;
     // Parada numa localidade, a caravana fica ao lado do ícone em vez de cobri-lo.
     const here = a.kind !== 'travel' ? this.session.cityHere : undefined;
@@ -473,6 +478,20 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /** Redesenha a parte da névoa que mudou e mostra as localidades já descobertas. */
+  /** Quando a caravana muda de casa, redesenha a névoa em volta do raio de visão antigo e do novo. */
+  private followSight(x: number, y: number): void {
+    const tx = Math.round(x);
+    const ty = Math.round(y);
+    const [ox, oy] = this.sightTile;
+    if (tx === ox && ty === oy) return;
+    this.sightTile = [tx, ty];
+    const r = Math.ceil(VISION_RADIUS * 1.3) + 1;
+    const fog = this.session.fog;
+    if (ox > -999) fog.markDirty(ox - r, oy - r, ox + r, oy + r);
+    fog.markDirty(tx - r, ty - r, tx + r, ty + r);
+    this.refreshFog();
+  }
+
   private refreshFog(): void {
     const s = this.session;
     const map = s.map;
@@ -486,6 +505,7 @@ export class WorldScene extends Phaser.Scene {
       const y1 = Math.min(map.height - 1, dirty.y1 + FOG_SOFT);
       const data = this.fogImage.data;
       const seen = (x: number, y: number) => s.fog.isExplored(x, y);
+      const [sx, sy] = this.sightTile;
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) {
           const o = (y * map.width + x) * 4;
@@ -501,7 +521,11 @@ export class WorldScene extends Phaser.Scene {
             }
           }
           const t = hidden / total;
-          const alpha = Math.round(248 * t * t * (3 - 2 * t));
+          // Fora do raio de visão, o já descoberto fica um pouco escuro; a borda do raio é suave.
+          const d = Math.hypot(x - sx, y - sy) / VISION_RADIUS;
+          const v = Math.min(1, Math.max(0, (d - 0.8) / 0.5));
+          const sight = OUT_OF_SIGHT * v * v * (3 - 2 * v);
+          const alpha = Math.round(Math.max(248 * t * t * (3 - 2 * t), sight));
           data[o] = rgb[0];
           data[o + 1] = rgb[1];
           data[o + 2] = rgb[2];
