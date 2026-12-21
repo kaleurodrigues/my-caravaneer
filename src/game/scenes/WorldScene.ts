@@ -623,7 +623,8 @@ export class WorldScene extends Phaser.Scene {
 
   /** Sinal avistado perto de uma casa, para o texto ao passar o mouse. */
   private signalNear(x: number, y: number): SeenSignal | undefined {
-    const radius = Math.max(1.5, ICON_SIZE / 3 / (TILE_PX * this.cameras.main.zoom));
+    const zoom = this.cameras.main.zoom;
+    const radius = Math.max(1.5, (ICON_SIZE * iconZoomFactor(zoom)) / 3 / (TILE_PX * zoom));
     return this.seen.find((s) => Math.abs(s.x - x) <= radius && Math.abs(s.y - y) <= radius);
   }
 
@@ -897,13 +898,29 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  /** Localidade conhecida sob o cursor; o raio acompanha o tamanho do ícone na tela. */
+  /**
+   * Localidade conhecida sob o cursor. A área de cada uma é o desenho dela na tela: o ícone
+   * (no tamanho do tier e do zoom) ou o ponto, quando está longe demais para o ícone.
+   */
   private placeNear(x: number, y: number): Settlement | undefined {
-    const radius = Math.max(1.5, ICON_SIZE / 3 / (TILE_PX * this.cameras.main.zoom));
-    return (
-      cityAt(x, y) ??
-      this.markers.find((m) => (m.icon.visible || m.dot.visible) && Math.hypot(m.place.x - x, m.place.y - y) <= radius)?.place
-    );
+    const here = cityAt(x, y);
+    if (here) return here;
+    const zoom = this.cameras.main.zoom;
+    const tilePx = TILE_PX * zoom;
+    let best: Settlement | undefined;
+    let bestD = Infinity;
+    for (const m of this.markers) {
+      let radius: number;
+      if (m.icon.visible) radius = (m.size * iconZoomFactor(zoom) * 0.42) / tilePx;
+      else if (m.dot.visible) radius = (m.size / 8 + 4) / tilePx;
+      else continue;
+      const d = Math.hypot(m.place.x + 0.5 - (x + 0.5), m.place.y + 0.5 - (y + 0.5));
+      if (d <= Math.max(1.5, radius) && d < bestD) {
+        best = m.place;
+        bestD = d;
+      }
+    }
+    return best;
   }
 
   private clickTile(x: number, y: number): void {
