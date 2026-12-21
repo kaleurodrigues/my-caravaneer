@@ -84,6 +84,11 @@ export class MainMenuScene extends Phaser.Scene {
   /** Silhuetas projetadas no chão, cada uma copiando o quadro do seu dono. */
   /** Sombras projetadas, num grupo à parte para ficarem por baixo das pegadas. */
   private shadows!: Phaser.GameObjects.Container;
+  /**
+   * Recorte das sombras: só a areia abaixo da linha em que a caravana pisa. A sombra deita no
+   * chão; o que passasse acima dessa linha ficaria "de pé" no ar, atrás dos animais.
+   */
+  private shadowMask!: Phaser.GameObjects.Graphics;
   private casts: { cast: Phaser.GameObjects.Sprite; owner: Phaser.GameObjects.Sprite; dy: number }[] = [];
 
   constructor() {
@@ -97,6 +102,9 @@ export class MainMenuScene extends Phaser.Scene {
     this.back = this.add.image(0, 0, 'menu-fundo').setOrigin(0, 0);
     this.middle = this.add.image(0, 0, 'menu-meio').setOrigin(0, 0).setVisible(false);
     this.shadows = this.add.container(0, 0);
+    this.shadowMask = this.make.graphics({}, false);
+    this.shadows.enableFilters();
+    this.shadows.filters?.external.addMask(this.shadowMask);
     this.marks = this.add.layer();
     // A caravana passa entre as dunas do meio e as da frente, abaixo dos botões.
     this.caravan = this.buildCaravan();
@@ -215,6 +223,7 @@ export class MainMenuScene extends Phaser.Scene {
       this.paintBackdrop(width, height, scale, true);
     } else this.paintBackdrop(width, height, scale);
     this.caravan.setScale(scale);
+    this.drawShadowMask(width, height);
     // Na arte do PixelLab o chão escuro começa mais embaixo.
     this.caravan.y = Math.round(height * 0.85);
     if (this.caravan.x === 0) this.caravan.x = width * 0.35;
@@ -341,5 +350,14 @@ export class MainMenuScene extends Phaser.Scene {
       const w = this.walkers.find((x) => x.sprite === owner);
       cast.y = Math.round(((w?.ground ?? 0) + CAST_Y + dy) * scale) / scale;
     }
+  }
+
+  /** Pinta o recorte das sombras: tudo abaixo da linha do chão da caravana. */
+  private drawShadowMask(width: number, height: number): void {
+    const g = this.shadowMask.clear().fillStyle(0xffffff, 1);
+    const points: Phaser.Math.Vector2[] = [];
+    for (let x = 0; x <= width + 4; x += 4) points.push(new Phaser.Math.Vector2(x, Math.floor(this.groundAt(x))));
+    points.push(new Phaser.Math.Vector2(width + 4, height), new Phaser.Math.Vector2(0, height));
+    g.fillPoints(points, true);
   }
 }
