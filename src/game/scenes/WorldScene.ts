@@ -117,10 +117,17 @@ export class WorldScene extends Phaser.Scene {
       const zoom = this.zoomAt(this.zoomIndex);
       this.zoomTarget = zoom;
       if (zoom > cam.zoom) cam.setZoom(zoom);
+      this.emitZoom();
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
 
     this.setupInput();
+    const offZoom = gameEvents.on('world-zoom-to', (req) => {
+      const middle = { x: cam.width / 2, y: cam.height / 2 };
+      this.zoomTo('step' in req ? this.zoomIndex + req.step : req.level, middle);
+    });
+    const offAsk = gameEvents.on('world-zoom-ask', () => this.emitZoom());
+    this.emitZoom();
     const offCenter = gameEvents.on('world-center', () => {
       this.follow = true;
       this.centerOnCaravan();
@@ -128,6 +135,8 @@ export class WorldScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
       offCenter();
+      offZoom();
+      offAsk();
       gameEvents.emit('world-hover', null);
       for (const key of this.chunks.keys()) this.textures.remove(key);
       this.chunks.clear();
@@ -394,16 +403,35 @@ export class WorldScene extends Phaser.Scene {
     this.input.on(
       Phaser.Input.Events.POINTER_WHEEL,
       (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
-        const next = Phaser.Math.Clamp(this.zoomIndex + (dy > 0 ? -1 : 1), 0, ZOOMS.length - 1);
-        if (next === this.zoomIndex) return;
-        // Afastar além do ponto em que o mapa enche a tela não muda nada.
-        if (next < this.zoomIndex && this.zoomTarget <= this.minZoom() + 1e-6) return;
-        this.zoomIndex = Math.max(next, this.firstUsefulZoom());
-        this.zoomTarget = this.zoomAt(this.zoomIndex);
         // O ponto sob o cursor fica parado enquanto o zoom anda (ver stepZoom).
-        this.zoomAnchor = { x: p.x, y: p.y };
+        this.zoomTo(this.zoomIndex + (dy > 0 ? -1 : 1), { x: p.x, y: p.y });
       },
     );
+  }
+
+  /** Escolhe um nível de zoom; a câmera chega lá aos poucos, com `anchor` parado na tela. */
+  private zoomTo(level: number, anchor: { x: number; y: number }): void {
+    const next = Phaser.Math.Clamp(level, 0, ZOOMS.length - 1);
+    if (next === this.zoomIndex) return;
+    // Afastar além do ponto em que o mapa enche a tela não muda nada.
+    if (next < this.zoomIndex && this.zoomTarget <= this.minZoom() + 1e-6) return;
+    this.zoomIndex = Math.max(next, this.firstUsefulZoom());
+    this.zoomTarget = this.zoomAt(this.zoomIndex);
+    this.zoomAnchor = anchor;
+    this.emitZoom();
+  }
+
+  /** Conta à barra de zoom do HUD onde o zoom está. */
+  private emitZoom(): void {
+    const lo = Math.log(ZOOMS[0]);
+    const span = Math.log(ZOOMS[ZOOMS.length - 1]) - lo;
+    const pos = (z: number) => Phaser.Math.Clamp((Math.log(z) - lo) / span, 0, 1);
+    gameEvents.emit('world-zoom', {
+      t: pos(this.cameras.main.zoom),
+      minT: pos(this.minZoom()),
+      levels: ZOOMS.map(pos),
+      level: this.zoomIndex,
+    });
   }
 
   private updateHover(p: Phaser.Input.Pointer): void {
@@ -476,6 +504,7 @@ export class WorldScene extends Phaser.Scene {
       cam.setScroll(cam.scrollX + before.x - after.x, cam.scrollY + before.y - after.y);
     }
     if (zoom === this.zoomTarget) this.zoomAnchor = null;
+    this.emitZoom();
     this.hoverTile = null;
     const p = this.input.activePointer;
     if (p) this.updateHover(p);

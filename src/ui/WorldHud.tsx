@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState, type ReactNode } from 'react';
-import { gameEvents, type WorldHover } from '../game/events';
+import { gameEvents, type WorldHover, type WorldZoom } from '../game/events';
 import { SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/world/session';
 import { REGIONS } from '../game/world/worldMap';
 import { HUD_PATH } from './hudAssets';
@@ -51,11 +51,52 @@ function HudButton(props: {
   );
 }
 
+/**
+ * Barra de zoom: um trilho de metal com um marco por nível e um cursor de chapa que desliza
+ * junto com a animação do zoom. O trecho que não dá para afastar fica apagado.
+ */
+function ZoomBar({ zoom }: { zoom: WorldZoom }) {
+  // De cima (mais perto) para baixo (mais afastado).
+  const top = (t: number) => `${(1 - t) * 100}%`;
+  return (
+    <div className="hud-plate hud-zoom" role="group" aria-label="Zoom do mapa">
+      <HudButton title="Aproximar" onClick={() => gameEvents.emit('world-zoom-to', { step: 1 })}>
+        +
+      </HudButton>
+      <div className="zoom-track">
+        <div className="zoom-groove" />
+        <div className="zoom-off" style={{ top: top(zoom.minT), bottom: 0 }} />
+        {zoom.levels.map((t, i) => (
+          <button
+            key={i}
+            className={`zoom-notch${t < zoom.minT - 1e-6 ? ' off' : ''}${i === zoom.level ? ' on' : ''}`}
+            style={{ top: top(t) }}
+            title={`Zoom ${i + 1}`}
+            aria-label={`Zoom nível ${i + 1}`}
+            disabled={t < zoom.minT - 1e-6}
+            onClick={() => gameEvents.emit('world-zoom-to', { level: i })}
+          />
+        ))}
+        <div className="zoom-knob" style={{ top: top(zoom.t) }} />
+      </div>
+      <HudButton title="Afastar" onClick={() => gameEvents.emit('world-zoom-to', { step: -1 })}>
+        −
+      </HudButton>
+    </div>
+  );
+}
+
 /** HUD do mapa-múndi: placas de metal nos cantos, com relógio, controles e informações. */
 export function WorldHud({ session, onExit }: Props) {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [hover, setHover] = useState<WorldHover | null>(null);
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
+  const [zoom, setZoom] = useState<WorldZoom | null>(null);
+  useEffect(() => {
+    const off = gameEvents.on('world-zoom', setZoom);
+    gameEvents.emit('world-zoom-ask');
+    return off;
+  }, []);
 
   useEffect(() => session.subscribe(rerender), [session]);
   useEffect(() => gameEvents.on('world-hover', setHover), []);
@@ -69,6 +110,8 @@ export function WorldHud({ session, onExit }: Props) {
         session.setPaused(!session.paused);
         return;
       }
+      if (e.key === '+' || e.key === '=') return gameEvents.emit('world-zoom-to', { step: 1 });
+      if (e.key === '-' || e.key === '_') return gameEvents.emit('world-zoom-to', { step: -1 });
       const n = Number(e.key);
       if (SPEEDS.includes(n as (typeof SPEEDS)[number])) session.setSpeed(n);
     };
@@ -152,6 +195,8 @@ export function WorldHud({ session, onExit }: Props) {
           <HudButton icon="bussola" title="Centralizar na caravana" onClick={() => gameEvents.emit('world-center')} />
         </div>
       </div>
+
+      {zoom && <ZoomBar zoom={zoom} />}
 
       <div className="hud-plate hud-region">
         <div className="hud-name">{REGIONS[session.regionHere].name}</div>
