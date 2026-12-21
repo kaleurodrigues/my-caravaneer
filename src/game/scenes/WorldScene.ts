@@ -54,8 +54,6 @@ export class WorldScene extends Phaser.Scene {
   private markers: Marker[] = [];
   private zoomIndex = ZOOMS.indexOf(DEFAULT_ZOOM);
   private follow = true;
-  /** Altura da barra do topo (HTML); o mapa é desenhado só abaixo dela. */
-  private hudInset = -1;
   private fogVersion = -1;
   private settlementsVersion = -1;
   private hoverTile: [number, number] | null = null;
@@ -106,7 +104,8 @@ export class WorldScene extends Phaser.Scene {
     // Se a janela crescer, o zoom mínimo sobe; só corrige o zoom, sem mexer na posição da câmera
     // (o evento pode vir várias vezes seguidas e recentralizar travaria o arrasto).
     const onResize = () => {
-      this.hudInset = -1; // reaplica o recorte abaixo da barra no próximo quadro
+      const zoom = this.zoomAt(this.zoomIndex);
+      if (zoom !== cam.zoom) cam.setZoom(zoom);
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
 
@@ -128,7 +127,6 @@ export class WorldScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     if (!this.session) return;
-    this.fitBelowHud();
     this.session.tick(Math.min(delta, 100) / 1000);
     if (this.session.fogVersion !== this.fogVersion) this.refreshFog();
     if (this.session.settlementsVersion !== this.settlementsVersion) this.refreshIcons();
@@ -141,7 +139,7 @@ export class WorldScene extends Phaser.Scene {
     this.caravan.setPosition(center(x) + beside, center(y) + beside * 0.3);
     if (a.kind === 'travel') {
       if (!this.caravan.anims.isPlaying) this.caravan.play('camelo-andando-leste');
-      this.caravan.anims.timeScale = this.session.speed;
+      this.caravan.anims.timeScale = this.session.paused ? 0 : this.session.speed;
       const [nx] = a.path.tiles[Math.min(a.seg + 1, a.path.tiles.length - 1)];
       if (Math.abs(nx - x) > 0.01) this.caravan.setFlipX(nx < x);
       if (this.follow) this.centerOnCaravan();
@@ -215,23 +213,6 @@ export class WorldScene extends Phaser.Scene {
       m.label.setY(center(m.place.y) + (m.size / 2 - 6) * iconScale);
       m.label.setVisible(showAll || m.important);
     }
-  }
-
-  /**
-   * A câmera ocupa só a área abaixo da barra do topo, para nada do mapa ficar escondido sob ela.
-   * A barra é HTML e pode mudar de altura (fonte, quebra de linha), então é medida a cada quadro.
-   */
-  private fitBelowHud(): void {
-    const bar = document.querySelector<HTMLElement>('.world-hud');
-    const inset = bar ? Math.ceil(bar.getBoundingClientRect().bottom) : 0;
-    if (inset === this.hudInset) return;
-    this.hudInset = inset;
-    const cam = this.cameras.main;
-    const midX = cam.midPoint.x;
-    const midY = cam.midPoint.y;
-    cam.setViewport(0, inset, this.scale.width, Math.max(1, this.scale.height - inset));
-    cam.setZoom(this.zoomAt(this.zoomIndex));
-    cam.centerOn(midX, midY);
   }
 
   /** Menor zoom em que o mapa ainda cobre a área visível. */

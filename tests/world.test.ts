@@ -173,6 +173,20 @@ describe('sessão do mapa', () => {
     );
   });
 
+  it('pausa congela o tempo, e escolher velocidade tira da pausa', () => {
+    const dest = nearestInStart();
+    const s = newSession();
+    s.travelTo(dest.x, dest.y);
+    s.setPaused(true);
+    s.tick(5);
+    expect(s.world.hour).toBe(8);
+    expect([s.world.x, s.world.y]).toEqual([s.tileX, s.tileY]);
+    s.setSpeed(2);
+    expect(s.paused).toBe(false);
+    s.tick(1);
+    expect(s.world.hour).toBeGreaterThan(8);
+  });
+
   it('a velocidade do tempo fica no save e só aceita 1x a 4x', () => {
     const saved: GameState[] = [];
     const s = newSession((st) => saved.push(structuredClone(st)));

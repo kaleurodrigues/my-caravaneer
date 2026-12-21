@@ -224,15 +224,30 @@ export class WorldSession {
     return this.world.speed ?? 1;
   }
 
+  /** Escolher uma velocidade também tira da pausa. */
   setSpeed(speed: number): void {
     const next = SPEEDS.includes(speed as (typeof SPEEDS)[number]) ? speed : 1;
-    if (next === this.speed) return;
+    if (next === this.speed && !this.paused) return;
     this.world.speed = next;
+    this.paused = false;
+    this.notify();
+  }
+
+  /**
+   * Pausa congela relógio e caravana. Fica só na partida aberta: ao carregar o jogo,
+   * ele volta sem pausa, na última velocidade escolhida.
+   */
+  paused = false;
+
+  setPaused(paused: boolean): void {
+    if (paused === this.paused) return;
+    this.paused = paused;
     this.notify();
   }
 
   /** Avança o jogo; só há passagem de tempo durante viagem ou espera. */
   tick(realSeconds: number): void {
+    if (this.paused) return;
     realSeconds *= this.speed;
     const a = this.activity;
     if (a.kind === 'idle') return;

@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useState, type CSSProperties, type ReactNode } from 'react';
 import { gameEvents, type WorldHover } from '../game/events';
 import { SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/world/session';
 import { REGIONS } from '../game/world/worldMap';
@@ -12,6 +12,13 @@ const WAIT_HOURS = 1;
 const CAMP_HOURS = 8;
 const TOAST_MS = 4500;
 
+/** Peças do HUD (pixel art do PixelLab) em public/sprites/hud. */
+const HUD = `${import.meta.env.BASE_URL}sprites/hud/`;
+const hudVars = {
+  '--hud-placa': `url(${HUD}placa.png)`,
+  '--hud-botao': `url(${HUD}botao.png)`,
+} as CSSProperties;
+
 /** Escuridão da noite sobre o mapa, de 0 (dia) a 0.5 (madrugada). */
 export function nightAlpha(hour: number): number {
   // Dia claro das 7h às 17h; escurece até as 21h e clareia a partir das 4h.
@@ -21,7 +28,34 @@ export function nightAlpha(hour: number): number {
   return 0.5;
 }
 
-/** Barra do mapa-múndi: relógio, situação da caravana e comandos. */
+function Icon({ name, label }: { name: string; label?: string }) {
+  return <img className="hud-icon" src={`${HUD}${name}.png`} alt={label ?? ''} aria-hidden={label ? undefined : true} />;
+}
+
+/** Botão de chapa de metal; `pressed` deixa afundado (opção escolhida). */
+function HudButton(props: {
+  onClick: () => void;
+  icon?: string;
+  title: string;
+  pressed?: boolean;
+  children?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <button
+      className={`hud-button${props.pressed ? ' pressed' : ''}${props.className ? ` ${props.className}` : ''}`}
+      onClick={props.onClick}
+      title={props.title}
+      aria-label={props.children ? undefined : props.title}
+      aria-pressed={props.pressed}
+    >
+      {props.icon && <Icon name={props.icon} />}
+      {props.children && <span>{props.children}</span>}
+    </button>
+  );
+}
+
+/** HUD do mapa-múndi: placas de metal nos cantos, com relógio, controles e informações. */
 export function WorldHud({ session, onExit }: Props) {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [hover, setHover] = useState<WorldHover | null>(null);
@@ -29,11 +63,16 @@ export function WorldHud({ session, onExit }: Props) {
 
   useEffect(() => session.subscribe(rerender), [session]);
   useEffect(() => gameEvents.on('world-hover', setHover), []);
-  // Teclas 1 a 4 escolhem a velocidade do tempo.
+  // Teclas: 1 a 4 escolhem a velocidade, espaço pausa e retoma.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && e.target.closest('input, select, textarea');
       if (e.ctrlKey || e.altKey || e.metaKey || typing) return;
+      if (e.key === ' ') {
+        e.preventDefault();
+        session.setPaused(!session.paused);
+        return;
+      }
       const n = Number(e.key);
       if (SPEEDS.includes(n as (typeof SPEEDS)[number])) session.setSpeed(n);
     };
@@ -60,58 +99,69 @@ export function WorldHud({ session, onExit }: Props) {
   else status = city ? `Em ${city.name}` : 'Parado no deserto';
 
   return (
-    <>
+    <div className="hud" style={hudVars}>
       <div className="world-night" style={{ opacity: nightAlpha(world.hour) }} />
-      <div className="world-hud">
-        <span className="world-hud-info">
-          {state.player?.name ? `${state.player.name} · ` : ''}Dia {state.day}, {formatClock(world.hour)} ·{' '}
-          {state.money} moedas
-        </span>
-        <span className="world-hud-status">{status}</span>
-        <span className="world-speed" role="group" aria-label="Velocidade do tempo">
+
+      <div className="hud-plate hud-clock">
+        {state.player?.name && <div className="hud-name">{state.player.name}</div>}
+        <div className="hud-row">
+          <Icon name="relogio" label="Hora" />
+          <span>
+            Dia {state.day} · {formatClock(world.hour)}
+          </span>
+          <Icon name="moeda" label="Moedas" />
+          <span>{state.money}</span>
+        </div>
+      </div>
+
+      <HudButton className="hud-menu" icon="engrenagem" title="Menu principal (o jogo é salvo)" onClick={onExit} />
+
+      <div className="hud-plate hud-controls">
+        <div className={`hud-status${session.paused ? ' paused' : ''}`}>
+          {session.paused ? `Pausado · ${status}` : status}
+        </div>
+        <div className="hud-speed" role="group" aria-label="Velocidade do tempo">
+          <HudButton
+            icon="pausa"
+            title="Pausar (espaço)"
+            pressed={session.paused}
+            onClick={() => session.setPaused(!session.paused)}
+          />
           {SPEEDS.map((n) => (
-            <button
+            <HudButton
               key={n}
-              className={`menu-button small${session.speed === n ? ' active' : ''}`}
-              aria-pressed={session.speed === n}
               title={`Velocidade ${n}x (tecla ${n})`}
+              pressed={!session.paused && session.speed === n}
               onClick={() => session.setSpeed(n)}
             >
               {n}x
-            </button>
+            </HudButton>
           ))}
-        </span>
-        <span className="world-hud-actions">
+        </div>
+        <div className="hud-actions">
           {busy ? (
-            <button className="menu-button small" onClick={() => session.stop()}>
+            <HudButton icon="parar" title="Parar a caravana" onClick={() => session.stop()}>
               Parar
-            </button>
+            </HudButton>
           ) : (
             <>
-              <button className="menu-button small" onClick={() => session.wait(WAIT_HOURS, 'Esperando')}>
-                Esperar 1 h
-              </button>
-              <button className="menu-button small" onClick={() => session.wait(CAMP_HOURS, 'Acampando')}>
-                Acampar 8 h
-              </button>
+              <HudButton icon="ampulheta" title="Esperar 1 hora" onClick={() => session.wait(WAIT_HOURS, 'Esperando')}>
+                1 h
+              </HudButton>
+              <HudButton icon="tenda" title="Acampar 8 horas" onClick={() => session.wait(CAMP_HOURS, 'Acampando')}>
+                8 h
+              </HudButton>
             </>
           )}
-          <button className="menu-button small" onClick={() => gameEvents.emit('world-center')}>
-            Centralizar
-          </button>
-          <button className="menu-button small" onClick={onExit}>
-            Menu principal
-          </button>
-        </span>
+          <HudButton icon="bussola" title="Centralizar na caravana" onClick={() => gameEvents.emit('world-center')} />
+        </div>
       </div>
 
-      <div className="world-panel">
-        <div>
-          <strong>{REGIONS[session.regionHere].name}</strong>
-        </div>
+      <div className="hud-plate hud-region">
+        <div className="hud-name">{REGIONS[session.regionHere].name}</div>
         {hover && (
-          <div className="world-panel-hover">
-            Cursor: {hover.city ?? (hover.explored ? 'Areia' : 'Desconhecido')}
+          <div className="hud-hover">
+            {hover.city ?? (hover.explored ? 'Areia' : 'Desconhecido')}
             <br />
             {hover.region}
             {hover.locked && ' · região fechada'}
@@ -121,11 +171,11 @@ export function WorldHud({ session, onExit }: Props) {
 
       <div className="world-toasts">
         {toasts.map((t) => (
-          <div key={t.id} className="world-toast">
+          <div key={t.id} className="hud-plate world-toast">
             {t.text}
           </div>
         ))}
       </div>
-    </>
+    </div>
   );
 }
