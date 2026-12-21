@@ -12,6 +12,8 @@ import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS, idx, inBounds, type Settlem
 const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4];
 /** Quanto os ícones crescem com o zoom acima de 1x (1 = junto com o mapa; 4x de zoom dá ~2,8x). */
 const ICON_ZOOM_GROWTH = 0.75;
+/** Escala dos ícones (e dos sinais) na tela para um zoom: menores ao afastar, maiores ao aproximar. */
+const iconZoomFactor = (zoom: number) => (zoom < 0.25 ? 0.5 : zoom < 1 ? 0.75 : zoom ** ICON_ZOOM_GROWTH);
 const DEFAULT_ZOOM = 1;
 /** Abaixo deste zoom o terreno vem da versão reduzida; acima, dos blocos detalhados. */
 const CHUNK_MIN_ZOOM = 0.5;
@@ -27,7 +29,7 @@ const FOG_SOFT = 3;
 /** Escurecimento (0 a 255) do que já foi descoberto mas está fora do raio de visão da caravana. */
 const OUT_OF_SIGHT = 100;
 /** Tamanho na tela (px) dos sinais vistos de longe, com intensidade máxima. */
-const SIGNAL_PX = { luz: 52, fumaca: 72 } as const;
+const SIGNAL_PX = { luz: 64, fumaca: 88 } as const;
 /** Menor raio desenhado do círculo de visão, em casas. */
 const MIN_SIGHT_DRAW = 0.6;
 /** Tamanho da imagem do raio de visão, em múltiplos do raio (inclui o degradê da borda). */
@@ -374,7 +376,7 @@ export class WorldScene extends Phaser.Scene {
     this.caravanShadow.setScale(caravanScale);
     // Afastando, os ícones encolhem em degraus; aproximando além de 1x, crescem junto com o
     // mapa (um pouco menos que ele), para a arte aparecer bem de perto.
-    const iconScale = (zoom < 0.25 ? 0.5 : zoom < 1 ? 0.75 : zoom ** ICON_ZOOM_GROWTH) * inv;
+    const iconScale = iconZoomFactor(zoom) * inv;
     const showAll = zoom >= LABEL_MIN_ZOOM;
     for (const m of this.markers) {
       const shown = m.known && zoom >= ICON_MIN_ZOOM[m.type];
@@ -561,12 +563,12 @@ export class WorldScene extends Phaser.Scene {
       t.setFilter(Phaser.Textures.FilterMode.LINEAR);
     }
     if (!this.textures.exists('sinal-fumaca')) {
-      const t = this.textures.createCanvas('sinal-fumaca', 48, 96)!;
+      const t = this.textures.createCanvas('sinal-fumaca', 64, 96)!;
       const c = t.getContext();
       // Bolhas cada vez maiores e mais claras subindo e se inclinando com o vento.
       for (let i = 0; i < 9; i++) {
         const f = i / 8;
-        const cx = 24 + Math.sin(f * 2.4) * 6 + f * 8;
+        const cx = 26 + Math.sin(f * 2.4) * 6 + f * 8;
         const cy = 90 - f * 76;
         const r = 5 + f * 13;
         const g = c.createRadialGradient(cx, cy, 0, cx, cy, r);
@@ -587,7 +589,9 @@ export class WorldScene extends Phaser.Scene {
   private updateSignals(time: number): void {
     this.nightLayer.setFillStyle(0x1c1030, this.session.sky.darkness);
     this.seen = this.session.signals;
-    const inv = 1 / this.cameras.main.zoom;
+    const zoom = this.cameras.main.zoom;
+    // Mesma regra dos ícones: luz e fumaça acompanham o tamanho das construções em cada zoom.
+    const inv = iconZoomFactor(zoom) / zoom;
     const alive = new Set<string>();
     for (const s of this.seen) {
       const look = SIGNAL_KINDS[s.kind].look;
@@ -607,7 +611,7 @@ export class WorldScene extends Phaser.Scene {
         const flicker = 0.85 + 0.15 * Math.sin(time / 260 + s.x * 1.7 + s.y);
         img.setPosition(center(s.x), center(s.y)).setDisplaySize(size, size).setAlpha(fade * flicker);
       } else {
-        img.setPosition(center(s.x), center(s.y)).setDisplaySize(size * 0.5, size).setAlpha(fade * 0.9);
+        img.setPosition(center(s.x), center(s.y)).setDisplaySize((size * 2) / 3, size).setAlpha(fade * 0.9);
       }
     }
     for (const [id, img] of this.signalImages) {
