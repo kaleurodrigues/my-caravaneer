@@ -1,9 +1,21 @@
 import Phaser from 'phaser';
 import { gameEvents } from '../events';
-import { paintBackdrop } from './menuBackdrop';
+import { paintBackdrop, trailY } from './menuBackdrop';
 
-/** Velocidade da caravana em pixels do sprite por segundo (combina com o passo da animação). */
-const CARAVAN_SPEED = 18;
+/**
+ * Velocidade da caravana em pixels do sprite por segundo. Cada animação roda no ritmo
+ * do próprio passo, para o pé apoiado ficar parado na areia em vez de escorregar:
+ * o pé do camelo recua ~9 pixels por quadro e o do caravaneiro ~4,5 (medido nos quadros).
+ */
+const CARAVAN_SPEED = 54;
+const STRIDE: Record<string, number> = {
+  'caravaneiro-andando-leste': 4.5,
+  'camelo-andando-leste': 9,
+};
+/** Quadros por segundo com que as animações foram criadas (BootScene). */
+const ANIM_FPS = 8;
+/** Deslocamento vertical da sombra projetada (o desfoque a empurra um pouco para baixo). */
+const CAST_Y = -12;
 /** Distância entre os camelos, em pixels do sprite. */
 const CAMEL_SPACING = 104;
 
@@ -36,6 +48,8 @@ interface Grain {
   vx: number;
   vy: number;
   life: number;
+  /** Altura do chão onde o grão caiu. */
+  floor: number;
 }
 
 /**
@@ -109,6 +123,7 @@ export class MainMenuScene extends Phaser.Scene {
       this.caravan.x = -80 * scale;
     }
 
+    this.followGround();
     this.checkSteps();
     for (let i = this.grains.length - 1; i >= 0; i--) {
       const g = this.grains[i];
@@ -117,7 +132,7 @@ export class MainMenuScene extends Phaser.Scene {
       g.dot.x += g.vx * dt;
       g.dot.y += g.vy * dt;
       g.dot.setAlpha(Math.max(0, Math.min(1, g.life / 0.25)));
-      if (g.life <= 0 || g.dot.y > this.caravan.y + 2 * scale) {
+      if (g.life <= 0 || g.dot.y > g.floor) {
         g.dot.destroy();
         this.grains.splice(i, 1);
       }
@@ -138,7 +153,7 @@ export class MainMenuScene extends Phaser.Scene {
     // O sol está à direita, perto do horizonte: a sombra cai para a esquerda, comprida e achatada.
     const cast = (owner: Phaser.GameObjects.Sprite) => {
       const c = this.add
-        .sprite(owner.x - 10, -9, owner.texture.key)
+        .sprite(owner.x - 10, CAST_Y, owner.texture.key)
         .setOrigin(owner.originX, owner.originY)
         // Espelhada para baixo e achatada: a silhueta deitada no chão.
         .setScale(1.25, -0.28)
@@ -154,6 +169,7 @@ export class MainMenuScene extends Phaser.Scene {
     // Âncoras no ponto em que os pés tocam o chão em cada quadro.
     const walker = this.add.sprite(60, 0, 'caravaneiro-andando-leste-0').setOrigin(0.5, 73 / 88);
     walker.play('caravaneiro-andando-leste');
+    walker.anims.timeScale = CARAVAN_SPEED / STRIDE['caravaneiro-andando-leste'] / ANIM_FPS;
     this.leaveTracks(walker, 'caravaneiro-andando-leste');
     this.shadows.add(cast(walker));
     container.add(walker);
@@ -163,6 +179,7 @@ export class MainMenuScene extends Phaser.Scene {
       const camel = this.add.sprite(x, 0, 'camelo-andando-leste-0').setOrigin(0.5, 110 / 136);
       // Cada camelo começa num quadro diferente, para não andarem em sincronia.
       camel.play({ key: 'camelo-andando-leste', startFrame: (i * 3) % 8 });
+      camel.anims.timeScale = CARAVAN_SPEED / STRIDE['camelo-andando-leste'] / ANIM_FPS;
       this.leaveTracks(camel, 'camelo-andando-leste');
       this.shadows.add(cast(camel));
       container.add(camel);
@@ -242,7 +259,7 @@ export class MainMenuScene extends Phaser.Scene {
   private step(sprite: Phaser.GameObjects.Sprite, offset: number, [pw, ph]: [number, number]): void {
     const scale = this.caravan.scaleX;
     const x = Math.round(this.caravan.x + (sprite.x + offset) * scale);
-    const y = Math.round(this.caravan.y + Phaser.Math.Between(0, 1) * scale);
+    const y = Math.round(this.caravan.y + sprite.y * scale);
     const purple = MENU_ART === 'pixellab';
     // Pegada: um rebaixo escuro com a borda de trás clara (a areia empurrada).
     // Pegada: só um rebaixo escuro e arredondado, sem borda clara (que emendava numa linha).
@@ -275,7 +292,25 @@ export class MainMenuScene extends Phaser.Scene {
         vx: Phaser.Math.FloatBetween(-55, -10) * scale,
         vy: Phaser.Math.FloatBetween(-70, -30) * scale,
         life: Phaser.Math.FloatBetween(0.35, 0.6),
+        floor: y + 2 * scale,
       });
     }
+  }
+
+  /** Altura do chão na tela, na posição x da tela (a mesma curva pintada no fundo). */
+  private groundAt(x: number): number {
+    const scale = this.caravan.scaleX;
+    const { width, height } = this.scale;
+    return trailY(x / scale, Math.ceil(width / scale), Math.ceil(height / scale)) * scale;
+  }
+
+  /** Põe os pés de cada animal (e a sombra dele) em cima da areia. */
+  private followGround(): void {
+    const scale = this.caravan.scaleX;
+    for (const { sprite } of this.walkers) {
+      const sx = this.caravan.x + sprite.x * scale;
+      sprite.y = Math.round((this.groundAt(sx) - this.caravan.y) / scale);
+    }
+    for (const { cast, owner } of this.casts) cast.y = owner.y + CAST_Y;
   }
 }

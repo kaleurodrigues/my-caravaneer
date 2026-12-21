@@ -37,6 +37,19 @@ interface DuneStyle {
 }
 const FAR: DuneStyle = { body: hex(0xb8643a), light: hex(0xd98a52), shade: hex(0x9a5034) };
 const MID: DuneStyle = { body: hex(0x8a4128), light: hex(0xb05a32), shade: hex(0x6e3220) };
+/** Chão em que a caravana pisa: entre as dunas do meio e as da frente. */
+const TRAIL: DuneStyle = { body: hex(0x74361f), light: hex(0xa45a30), shade: hex(0x5e2a1c) };
+const TRAIL_ROXO: DuneStyle = { body: hex(0x4c1440), light: hex(0xc8486a), shade: hex(0x3a0f33) };
+
+/**
+ * Altura do chão da caravana (a crista da faixa de areia em que ela pisa), em pixels da arte.
+ * Exportada para a cena pôr cada animal exatamente em cima da areia.
+ */
+export function trailY(x: number, width: number, height: number): number {
+  const t = x / width;
+  return height * 0.85 + Math.sin(t * Math.PI * 2 * 0.9 + 0.6) * height * 0.012 + Math.sin(t * Math.PI * 2 * 2.3 + 1.9) * height * 0.005;
+}
+
 const NEAR: DuneStyle = { body: hex(0x5e2a1c), light: hex(0x7c3a22), shade: hex(0x461e15) };
 /** Dunas roxas, para combinar com o cenário de dunas do PixelLab. */
 const MID_ROXO: DuneStyle = { body: hex(0x5c1a4c), light: hex(0xd8506e), shade: hex(0x45133a) };
@@ -240,13 +253,13 @@ export function paintBackdrop(width: number, height: number, onlyDunes = false):
   }
 
   // Dunas: crista clara do lado do sol (à direita) e sombra pontilhada do lado oposto.
-  const dune = (buf: Uint8ClampedArray, base: number, amp: number, seed: number, style: DuneStyle) => {
+  const dune = (buf: Uint8ClampedArray, base: number, amp: number, seed: number, style: DuneStyle, ground?: (x: number) => number) => {
+    const surface = ground ?? ((x: number) => duneY(x, w, base, amp, seed));
     const depthLight = Math.max(3, Math.round(h / 90));
     const depthShade = Math.max(6, Math.round(h / 45));
     for (let x = 0; x < w; x++) {
-      const yTop = duneY(x, w, base, amp, seed);
-      const top = Math.round(yTop);
-      const slope = (duneY(x + 1, w, base, amp, seed) - duneY(x - 1, w, base, amp, seed)) / 2;
+      const top = Math.round(surface(x));
+      const slope = (surface(x + 1) - surface(x - 1)) / 2;
       const facing = Math.max(-1, Math.min(1, slope * 3));
       for (let y = Math.max(0, top); y < h; y++) {
         const depth = y - top;
@@ -263,6 +276,7 @@ export function paintBackdrop(width: number, height: number, onlyDunes = false):
   };
   if (!onlyDunes) dune(back, farBase, farAmp, farSeed, FAR);
   dune(back, h * 0.78, h * 0.04, 0.4, onlyDunes ? MID_ROXO : MID);
+  dune(back, 0, 0, 0, onlyDunes ? TRAIL_ROXO : TRAIL, (x) => trailY(x, w, h));
   dune(front, h * 0.9, h * 0.03, 2.9, onlyDunes ? NEAR_ROXO : NEAR);
 
   return { width: w, height: h, back, front };
