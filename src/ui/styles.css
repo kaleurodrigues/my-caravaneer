@@ -300,21 +300,50 @@ body,
   transition: opacity 0.4s linear;
 }
 
-/* Placa de metal rebitada (PixelLab), esticada em 9 partes. A moldura tem 16 px no desenho. */
+/* Placa de metal rebitada (PixelLab): a chapa fica só na moldura, esticada em 9 partes.
+   O miolo é um couro escuro liso (sem a textura repetida), para o texto ler calmo. */
 .hud-plate {
   position: absolute;
-  color: #fff3d6;
+  color: #f1e2c4;
   border-style: solid;
-  border-width: 16px;
-  border-image: var(--hud-placa) 16 fill / 16px round;
+  border-width: 14px;
+  border-image: var(--hud-placa) 16 / 14px stretch;
+  background:
+    linear-gradient(180deg, rgba(255, 214, 160, 0.07), transparent 40%),
+    linear-gradient(180deg, #4a2b1b, #36200f);
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px rgba(20, 10, 6, 0.6), inset 0 3px 6px rgba(0, 0, 0, 0.35);
   image-rendering: pixelated;
-  padding: 0.15rem 0.45rem;
-  font-size: 1.1rem;
-  font-weight: bold;
-  line-height: 1.35;
-  letter-spacing: 0.02em;
-  text-shadow: -1px -1px 0 #2a1a14, 1px -1px 0 #2a1a14, -1px 1px 0 #2a1a14, 1px 1px 0 #2a1a14, 0 2px 0 #2a1a14, 0 0 4px rgba(20, 10, 6, 0.8);
+  padding: 0.35rem 0.65rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.75);
   filter: drop-shadow(0 4px 0 rgba(20, 10, 6, 0.55));
+}
+.hud-plate .num {
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.hud-plate .short {
+  color: #ff7a5c;
+  font-weight: bold;
+}
+/* Título da placa: versalete dourado. */
+.hud-title {
+  font-weight: bold;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  font-size: 1.15rem;
+  color: #ffd27a;
+  margin-bottom: 0.15rem;
+}
+/* Divisória rebitada fina, como a da criação de personagem. */
+.hud-divider {
+  height: 2px;
+  margin: 0.35rem -0.2rem;
+  background: linear-gradient(90deg, transparent, rgba(217, 185, 138, 0.45) 15%, rgba(217, 185, 138, 0.45) 85%, transparent);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
 }
 .hud-name {
   font-weight: bold;
@@ -399,20 +428,27 @@ body,
 .hud-clock {
   left: 0.6rem;
   top: 0.6rem;
-  width: 21rem;
-  font-variant-numeric: tabular-nums;
+  width: 17rem;
 }
-.hud-time {
-  display: inline-block;
-  width: 9.6rem;
+.clock-grid {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  column-gap: 0.45rem;
 }
-.hud-money {
-  display: inline-block;
-  min-width: 4.5ch;
+.clock-grid > .num:nth-child(2) {
+  text-align: left;
 }
-.hud-supplies span {
-  display: inline-block;
-  width: 8.6rem;
+.clock-supplies {
+  grid-template-columns: auto 1fr auto auto;
+  font-size: 0.95rem;
+}
+.clock-supplies .num {
+  text-align: right;
+  padding-right: 0.6rem;
+}
+.supply-label {
+  color: #d9b98a;
 }
 
 .hud-menu {
@@ -442,6 +478,10 @@ body,
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
+.hud-status {
+  color: #ffd27a;
+  font-weight: bold;
+}
 .hud-status.paused {
   color: #ffb06a;
 }
@@ -457,43 +497,40 @@ body,
   padding: 0 0.45rem;
 }
 
-/* Suprimentos no relógio. */
-.hud-supplies {
-  font-size: 1rem;
-  color: #f2d29b;
-  gap: 0.9rem;
-}
-.hud-supplies .short,
-.planner-supplies tr.short td {
-  color: #ff8a6a;
-}
-
-/* Planejador de viagem: placa à esquerda, acima da região. */
+/* Planejador de viagem: placa à esquerda, abaixo do relógio. */
 .hud-planner {
   left: 0.6rem;
-  top: 8.5rem;
-  width: 19rem;
-  font-size: 1rem;
+  top: 9.2rem;
+  width: 21rem;
 }
 .planner-hint {
-  margin: 0.3rem 0;
-  color: #f2d29b;
-  font-weight: normal;
+  margin: 0.4rem 0 0.6rem;
+  color: #d9b98a;
 }
-.planner-legs {
-  margin: 0.3rem 0;
-  padding-left: 1.4rem;
-  max-height: 9rem;
+.planner-grid {
+  margin: 0.35rem 0 0.2rem;
+  max-height: 10.5rem;
   overflow-y: auto;
 }
-.planner-legs li,
-.planner-total {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.6rem;
+.planner-row {
+  display: grid;
+  grid-template-columns: 1.3rem 1fr 4.6rem 4.2rem;
+  align-items: center;
+  column-gap: 0.4rem;
+  padding: 0.12rem 0;
 }
-.planner-legs li::marker {
-  color: #f2914a;
+.planner-num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: #f2914a;
+  color: #2a1a14;
+  text-shadow: none;
+  font-size: 0.75rem;
+  font-weight: bold;
+  box-shadow: 0 0 0 2px #2a1a14;
 }
 .planner-stop {
   overflow: hidden;
@@ -501,34 +538,36 @@ body,
   white-space: nowrap;
 }
 .planner-total {
-  border-top: 2px solid rgba(42, 26, 20, 0.6);
-  padding-top: 0.2rem;
+  margin-top: 0.2rem;
+  border-top: 1px solid rgba(217, 185, 138, 0.35);
+  padding-top: 0.3rem;
   color: #ffd27a;
+  font-weight: bold;
 }
 .planner-arrival {
-  color: #f2d29b;
-  margin-bottom: 0.3rem;
+  color: #d9b98a;
+  margin: 0.15rem 0 0.1rem;
+}
+.planner-arrival strong {
+  color: #f1e2c4;
 }
 .planner-supplies {
-  width: 100%;
-  border-collapse: collapse;
-  margin-bottom: 0.4rem;
+  display: grid;
+  grid-template-columns: 1fr 4.6rem 4.6rem;
+  column-gap: 0.4rem;
+  row-gap: 0.1rem;
+  margin-bottom: 0.55rem;
 }
-.planner-supplies th,
-.planner-supplies td {
+.planner-head {
   text-align: right;
-  padding: 0 0.2rem;
-}
-.planner-supplies tbody th {
-  text-align: left;
-}
-.planner-supplies thead th {
-  color: #f2d29b;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #b8946a;
 }
 .planner-buttons {
   display: flex;
-  gap: 0.25rem;
+  gap: 0.3rem;
 }
 .planner-buttons .hud-button {
   flex: 1;

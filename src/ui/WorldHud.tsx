@@ -98,51 +98,42 @@ function PlannerPanel({ session }: { session: WorldSession }) {
   const short = (need: number, have: number) => (need > have ? ' short' : '');
   return (
     <div className="hud-plate hud-planner" role="region" aria-label="Planejador de viagem">
-      <div className="hud-name">Planejador de viagem</div>
+      <div className="hud-title">Planejador de viagem</div>
       {plan.legs.length === 0 ? (
         <div className="planner-hint">Clique no mapa para marcar as paradas.</div>
       ) : (
         <>
-          <ol className="planner-legs">
+          <div className="planner-grid planner-legs">
             {plan.legs.map((leg, i) => (
-              <li key={i}>
+              <div className="planner-row" key={i}>
+                <span className="planner-num">{i + 1}</span>
                 <span className="planner-stop">{leg.place ?? `Parada ${i + 1}`}</span>
-                <span>
-                  {km(leg.km)} · {formatDuration(leg.hours)}
-                </span>
-              </li>
+                <span className="num">{km(leg.km)}</span>
+                <span className="num">{formatDuration(leg.hours)}</span>
+              </div>
             ))}
-          </ol>
-          <div className="planner-total">
-            <span>Total</span>
-            <span>
-              {km(plan.km)} · {formatDuration(plan.hours)}
-            </span>
+            <div className="planner-row planner-total">
+              <span />
+              <span>Total</span>
+              <span className="num">{km(plan.km)}</span>
+              <span className="num">{formatDuration(plan.hours)}</span>
+            </div>
           </div>
           <div className="planner-arrival">
-            Chegada: dia {plan.arrivalDay}, {formatClock(plan.arrivalHour)}
+            Chegada <strong>dia {plan.arrivalDay}, {formatClock(plan.arrivalHour)}</strong>
           </div>
-          <table className="planner-supplies">
-            <thead>
-              <tr>
-                <th />
-                <th>Precisa</th>
-                <th>Tem</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className={short(plan.need.food, plan.have.food)}>
-                <th>Comida</th>
-                <td>{kg(plan.need.food)}</td>
-                <td>{kg(plan.have.food)}</td>
-              </tr>
-              <tr className={short(plan.need.water, plan.have.water)}>
-                <th>Água</th>
-                <td>{litros(plan.need.water)}</td>
-                <td>{litros(plan.have.water)}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div className="hud-divider" />
+          <div className="planner-supplies">
+            <span />
+            <span className="planner-head">Precisa</span>
+            <span className="planner-head">Tem</span>
+            <span>Comida</span>
+            <span className={`num${short(plan.need.food, plan.have.food)}`}>{kg(plan.need.food)}</span>
+            <span className={`num${short(plan.need.food, plan.have.food)}`}>{kg(plan.have.food)}</span>
+            <span>Água</span>
+            <span className={`num${short(plan.need.water, plan.have.water)}`}>{litros(plan.need.water)}</span>
+            <span className={`num${short(plan.need.water, plan.have.water)}`}>{litros(plan.have.water)}</span>
+          </div>
         </>
       )}
       <div className="planner-buttons">
@@ -218,18 +209,21 @@ export function WorldHud({ session, onExit }: Props) {
       <div className="world-night" style={{ opacity: nightAlpha(world.hour) }} />
 
       <div className="hud-plate hud-clock">
-        {state.player?.name && <div className="hud-name">{state.player.name}</div>}
-        <div className="hud-row">
+        {state.player?.name && <div className="hud-title">{state.player.name}</div>}
+        <div className="clock-grid">
           <Icon name="relogio" label="Hora" />
-          <span className="hud-time">
+          <span className="num">
             Dia {state.day} · {formatClock(world.hour)}
           </span>
           <Icon name="moeda" label="Moedas" />
-          <span className="hud-money">{state.money}</span>
+          <span className="num">{state.money}</span>
         </div>
-        <div className="hud-row hud-supplies">
-          <span className={session.supplies.food <= 0 ? 'short' : undefined}>Comida {kg(session.supplies.food)}</span>
-          <span className={session.supplies.water <= 0 ? 'short' : undefined}>Água {litros(session.supplies.water)}</span>
+        <div className="hud-divider" />
+        <div className="clock-grid clock-supplies">
+          <span className="supply-label">Comida</span>
+          <span className={`num${session.supplies.food <= 0 ? ' short' : ''}`}>{kg(session.supplies.food)}</span>
+          <span className="supply-label">Água</span>
+          <span className={`num${session.supplies.water <= 0 ? ' short' : ''}`}>{litros(session.supplies.water)}</span>
         </div>
       </div>
 
@@ -287,7 +281,7 @@ export function WorldHud({ session, onExit }: Props) {
       {session.planning && <PlannerPanel session={session} />}
 
       <div className="hud-plate hud-region">
-        <div className="hud-name">{REGIONS[session.regionHere].name}</div>
+        <div className="hud-title">{REGIONS[session.regionHere].name}</div>
         {hover && (
           <div className="hud-hover">
             {hover.city ?? (hover.explored ? 'Areia' : 'Desconhecido')}
