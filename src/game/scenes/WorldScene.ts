@@ -101,9 +101,11 @@ export class WorldScene extends Phaser.Scene {
     cam.setBounds(0, 0, worldW, worldH);
     cam.setZoom(this.zoomAt(this.zoomIndex));
     this.centerOnCaravan();
+    // Se a janela crescer, o zoom mínimo sobe; só corrige o zoom, sem mexer na posição da câmera
+    // (o evento pode vir várias vezes seguidas e recentralizar travaria o arrasto).
     const onResize = () => {
-      cam.setZoom(this.zoomAt(this.zoomIndex));
-      this.centerOnCaravan();
+      const zoom = this.zoomAt(this.zoomIndex);
+      if (zoom !== cam.zoom) cam.setZoom(zoom);
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
 
