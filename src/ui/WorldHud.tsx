@@ -220,11 +220,11 @@ export function WorldHud({ session, onExit }: Props) {
         {state.player?.name && <div className="hud-name">{state.player.name}</div>}
         <div className="hud-row">
           <Icon name="relogio" label="Hora" />
-          <span>
+          <span className="hud-time">
             Dia {state.day} · {formatClock(world.hour)}
           </span>
           <Icon name="moeda" label="Moedas" />
-          <span>{state.money}</span>
+          <span className="hud-money">{state.money}</span>
         </div>
         <div className="hud-row hud-supplies">
           <span className={session.supplies.food <= 0 ? 'short' : undefined}>Comida {kg(session.supplies.food)}</span>
@@ -263,22 +263,17 @@ export function WorldHud({ session, onExit }: Props) {
             </HudButton>
           ) : (
             <>
-              <HudButton icon="ampulheta" title="Esperar 1 hora" onClick={() => session.wait(WAIT_HOURS, 'Esperando')}>
-                1 h
-              </HudButton>
-              <HudButton icon="tenda" title="Acampar 8 horas" onClick={() => session.wait(CAMP_HOURS, 'Acampando')}>
-                8 h
-              </HudButton>
+              <HudButton icon="ampulheta" title="Esperar 1 hora" onClick={() => session.wait(WAIT_HOURS, 'Esperando')} />
+              <HudButton icon="tenda" title="Acampar 8 horas" onClick={() => session.wait(CAMP_HOURS, 'Acampando')} />
             </>
           )}
           <HudButton
+            icon="bussola"
             title="Planejador de viagem: clique no mapa para marcar paradas"
             pressed={session.planning}
             onClick={() => session.setPlanning(!session.planning)}
-          >
-            Rota
-          </HudButton>
-          <HudButton icon="bussola" title="Centralizar na caravana" onClick={() => gameEvents.emit('world-center')} />
+          />
+          <HudButton icon="mira" title="Centralizar na caravana" onClick={() => gameEvents.emit('world-center')} />
         </div>
       </div>
 

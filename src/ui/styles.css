@@ -395,9 +395,24 @@ body,
   height: 22px;
 }
 
+/* Larguras fixas: os números mudam o tempo todo e as placas não podem tremer. */
 .hud-clock {
   left: 0.6rem;
   top: 0.6rem;
+  width: 21rem;
+  font-variant-numeric: tabular-nums;
+}
+.hud-time {
+  display: inline-block;
+  width: 9.6rem;
+}
+.hud-money {
+  display: inline-block;
+  min-width: 4.5ch;
+}
+.hud-supplies span {
+  display: inline-block;
+  width: 8.6rem;
 }
 
 .hud-menu {
@@ -421,7 +436,11 @@ body,
 }
 .hud-status {
   text-align: center;
-  min-width: 16rem;
+  width: 21rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 .hud-status.paused {
   color: #ffb06a;
