@@ -6,6 +6,10 @@
   --light: #fff3d6;
   --gold: #ffd27a;
   /* Contorno escuro em volta de letras claras: lê bem sobre a chapa e sobre o mapa. */
+  --plate-bg: #3b2418;
+  --plate-bg-2: #2c1a11;
+  --button-bg: linear-gradient(#a8643c, #7e4529);
+  --text-soft: 0 1px 0 rgba(0, 0, 0, 0.65);
   --text-outline: -1px -1px 0 #2a1a14, 1px -1px 0 #2a1a14, -1px 1px 0 #2a1a14, 1px 1px 0 #2a1a14, 0 2px 0 #2a1a14, 0 0 4px rgba(20, 10, 6, 0.8);
   font-family: Georgia, 'Times New Roman', serif;
   color: var(--sand);
@@ -87,8 +91,8 @@ body,
   font-weight: bold;
   font-size: 1.25rem;
   padding: 0.65em 1.2em;
-  color: var(--light);
-  text-shadow: var(--text-outline);
+  color: #fff6e2;
+  text-shadow: var(--text-soft);
   background: none;
   border: none;
   cursor: pointer;
@@ -103,7 +107,8 @@ body,
   z-index: -1;
   border-style: solid;
   border-width: 8px;
-  border-image: var(--hud-botao) 8 fill / 8px stretch;
+  background: var(--button-bg) padding-box;
+  border-image: var(--hud-botao) 8 / 8px stretch;
   image-rendering: pixelated;
   transition: filter 60ms;
 }
@@ -119,8 +124,11 @@ body,
   filter: drop-shadow(0 1px 0 rgba(20, 10, 6, 0.65));
 }
 .menu-button:disabled {
-  opacity: 0.5;
+  color: #b9a48a;
   cursor: not-allowed;
+}
+.menu-button:disabled::before {
+  filter: grayscale(0.7) brightness(0.6);
 }
 /* Perigo (apagar): chapa avermelhada. */
 .menu-button.danger::before {
@@ -137,12 +145,13 @@ body,
 .panel {
   width: min(440px, 90vw);
   padding: 0.6rem 0.9rem;
-  color: var(--light);
-  font-weight: bold;
-  text-shadow: var(--text-outline);
+  color: #f1e2c4;
+  font-size: 1.05rem;
+  text-shadow: var(--text-soft);
+  background: radial-gradient(ellipse at 50% 0%, var(--plate-bg), var(--plate-bg-2)) padding-box;
   border-style: solid;
   border-width: 24px;
-  border-image: var(--hud-placa) 16 fill / 24px round;
+  border-image: var(--hud-placa) 16 / 24px round;
   image-rendering: pixelated;
   filter: drop-shadow(0 8px 0 rgba(20, 10, 6, 0.55));
 }
@@ -210,9 +219,10 @@ body,
 .hud-plate {
   position: absolute;
   color: #fff3d6;
+  background: var(--plate-bg) padding-box;
   border-style: solid;
   border-width: 16px;
-  border-image: var(--hud-placa) 16 fill / 16px round;
+  border-image: var(--hud-placa) 16 / 16px round;
   image-rendering: pixelated;
   padding: 0.15rem 0.45rem;
   font-size: 1.1rem;
@@ -275,7 +285,8 @@ body,
   z-index: -1;
   border-style: solid;
   border-width: 8px;
-  border-image: var(--hud-botao) 8 fill / 8px stretch;
+  background: var(--button-bg) padding-box;
+  border-image: var(--hud-botao) 8 / 8px stretch;
   image-rendering: pixelated;
   transition: filter 60ms;
 }
@@ -392,6 +403,7 @@ body,
   gap: 0.5rem;
 }
 .preview-canvas {
+  /* fica claro, para o personagem se destacar no painel escuro */
   /* A borda fica por fora, para o canvas não ser encolhido alguns pixels (borrava a arte). */
   box-sizing: content-box;
   image-rendering: pixelated;
@@ -427,6 +439,7 @@ body,
 }
 .creator-label {
   font-weight: bold;
+  color: var(--gold);
 }
 .cycler {
   display: flex;
@@ -518,14 +531,12 @@ body,
 .attribute-hint {
   margin: 0.5rem 0 0;
   min-height: 1.3em;
-  font-size: 0.9rem;
-  font-style: italic;
-  opacity: 0.8;
+  font-size: 0.95rem;
+  color: #d9c4a0;
 }
 .creator .blocker {
-  font-size: 0.9rem;
-  font-style: italic;
-  opacity: 0.8;
+  font-size: 0.95rem;
+  color: #d9c4a0;
   align-self: center;
 }
 
