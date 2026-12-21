@@ -46,6 +46,12 @@ PIECES = {
     "icone-engrenagem": ("UI icon of a rusty metal gear cog, front view, centered", 32, 32, True),
     "icone-pausa": ("UI icon of a pause symbol, two thick vertical rusty metal bars, centered", 32, 32, True),
     "icone-parar": ("UI icon of a red octagonal stop sign, rusty and dented, centered", 32, 32, True),
+    "icone-agua": ("UI icon of a dented metal water canteen with a cork, a drop of blue water, centered", 32, 32, True),
+    "icone-comida": ("UI icon of a burlap food sack tied with rope with a loaf of bread, centered", 32, 32, True),
+    "icone-remedio": ("UI icon of a small rusty first aid tin box with a red cross, centered", 32, 32, True),
+    "icone-feno": ("UI icon of a small bale of golden hay tied with twine, centered", 32, 32, True),
+    "icone-combustivel": ("UI icon of a dented red metal fuel jerrycan, centered", 32, 32, True),
+    "icone-eletricidade": ("UI icon of a yellow lightning bolt over a small rusty car battery, centered", 32, 32, True),
 }
 
 

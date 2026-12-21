@@ -9,8 +9,19 @@ const newSession = () => new WorldSession(createNewGameState(), () => {});
 describe('suprimentos', () => {
   it('calcula o consumo por dia de pessoas e camelos', () => {
     const c = consumption(48, 1, 3);
-    expect(c.food).toBeCloseTo(2 * (PERSON_PER_DAY.food + 3 * CAMEL_PER_DAY.food));
+    expect(c.food).toBeCloseTo(2 * PERSON_PER_DAY.food);
+    expect(c.hay).toBeCloseTo(2 * 3 * CAMEL_PER_DAY.hay);
     expect(c.water).toBeCloseTo(2 * (PERSON_PER_DAY.water + 3 * CAMEL_PER_DAY.water));
+    expect(c.fuel).toBe(0);
+  });
+
+  it('completa saves antigos sem os recursos novos', () => {
+    const state = createNewGameState();
+    state.supplies = { food: 5, water: 7 } as never;
+    const s = new WorldSession(state, () => {});
+    expect(s.supplies.food).toBe(5);
+    expect(s.supplies.hay).toBe(START_SUPPLIES.hay);
+    expect(s.supplies.fuel).toBe(0);
   });
 
   it('cada jogo novo tem os seus próprios suprimentos', () => {
@@ -28,6 +39,7 @@ describe('suprimentos', () => {
     for (let i = 0; i < 100 && s.activity.kind !== 'idle'; i++) s.tick(1);
     const day = consumption(24, s.crew, s.camels);
     expect(s.supplies.food).toBeCloseTo(START_SUPPLIES.food - day.food);
+    expect(s.supplies.hay).toBeCloseTo(START_SUPPLIES.hay - day.hay);
     expect(s.supplies.water).toBeCloseTo(START_SUPPLIES.water - day.water);
 
     s.supplies.water = 1;

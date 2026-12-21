@@ -1,7 +1,7 @@
 import type { GameState } from '../../save/saveManager';
 import { Fog } from './fog';
 import { findPath, stepHours, type Path } from './pathfinding';
-import { START_CAMELS, START_SUPPLIES, consumption, type Supplies } from './supplies';
+import { CONSUMED, START_CAMELS, consumption, withDefaults, type Supplies } from './supplies';
 import { BASE_KMH } from './terrain';
 import {
   REGIONS,
@@ -67,6 +67,12 @@ export type Activity =
   | { kind: 'travel'; path: Path; seg: number; progress: number }
   | { kind: 'wait'; label: string; remaining: number };
 
+const RAN_OUT: Partial<Record<keyof Supplies, string>> = {
+  food: 'A comida acabou!',
+  water: 'A água acabou!',
+  hay: 'O feno dos camelos acabou!',
+};
+
 /** Um trecho do plano de viagem: de uma parada (ou da caravana) até a seguinte. */
 export interface PlanLeg {
   /** Parada de chegada (casa do mapa). */
@@ -121,7 +127,7 @@ export class WorldSession {
     this.fog = Fog.decode(this.map.width, this.map.height, this.world.explored);
     this.fog.reveal(this.tileX, this.tileY, VISION_RADIUS);
     // Cópia própria: o objeto inicial não pode ser compartilhado entre jogos.
-    state.supplies ??= { ...START_SUPPLIES };
+    state.supplies = withDefaults(state.supplies);
     state.camels ??= START_CAMELS;
   }
 
@@ -481,18 +487,17 @@ export class WorldSession {
   }
 
   /**
-   * Gasta comida e água pelo tempo que passou. Por enquanto, acabar só gera um aviso:
+   * Gasta comida, água e feno pelo tempo que passou. Por enquanto, acabar só gera um aviso:
    * a punição vem junto com os mercados para comprar mais.
    */
   private consume(hours: number): void {
     const s = this.supplies;
     const use = consumption(hours, this.crew, this.camels);
-    const hadFood = s.food > 0;
-    const hadWater = s.water > 0;
-    s.food = Math.max(0, s.food - use.food);
-    s.water = Math.max(0, s.water - use.water);
-    if (hadFood && s.food <= 0) this.say('A comida acabou!');
-    if (hadWater && s.water <= 0) this.say('A água acabou!');
+    for (const k of CONSUMED) {
+      const had = s[k] > 0;
+      s[k] = Math.max(0, s[k] - use[k]);
+      if (had && s[k] <= 0) this.say(RAN_OUT[k] ?? "Um suprimento acabou!");
+    }
   }
 
   /** Mostra um aviso na tela (o HUD escuta). */

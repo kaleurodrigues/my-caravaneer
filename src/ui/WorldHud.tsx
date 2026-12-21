@@ -1,8 +1,9 @@
-import { useEffect, useReducer, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useReducer, useState, type ReactNode } from 'react';
 import { gameEvents, type WorldHover, type WorldZoom } from '../game/events';
 import { SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/world/session';
 import { REGIONS } from '../game/world/worldMap';
 import { HUD_PATH } from './hudAssets';
+import type { SupplyKey } from '../game/world/supplies';
 
 interface Props {
   session: WorldSession;
@@ -87,6 +88,17 @@ function ZoomBar({ zoom }: { zoom: WorldZoom }) {
 
 const kg = (n: number) => `${Math.ceil(n)} kg`;
 const litros = (n: number) => `${Math.ceil(n)} L`;
+
+/** Recursos do painel: ícone, nome e unidade. */
+const RESOURCES: { key: SupplyKey; icon: string; name: string; fmt: (n: number) => string }[] = [
+  { key: 'water', icon: 'agua', name: 'Água', fmt: litros },
+  { key: 'food', icon: 'comida', name: 'Comida', fmt: kg },
+  { key: 'hay', icon: 'feno', name: 'Feno', fmt: kg },
+  { key: 'medicine', icon: 'remedio', name: 'Remédios', fmt: (n) => `${Math.floor(n)}` },
+  { key: 'fuel', icon: 'combustivel', name: 'Combustível', fmt: litros },
+  { key: 'electricity', icon: 'eletricidade', name: 'Eletricidade', fmt: (n) => `${Math.floor(n)} kWh` },
+];
+const CONSUMED_ROWS = RESOURCES.filter((r) => ['water', 'food', 'hay'].includes(r.key));
 const km = (n: number) => `${Math.round(n).toLocaleString('pt-BR')} km`;
 
 /**
@@ -127,12 +139,19 @@ function PlannerPanel({ session }: { session: WorldSession }) {
             <span />
             <span className="planner-head">Precisa</span>
             <span className="planner-head">Tem</span>
-            <span>Comida</span>
-            <span className={`num${short(plan.need.food, plan.have.food)}`}>{kg(plan.need.food)}</span>
-            <span className={`num${short(plan.need.food, plan.have.food)}`}>{kg(plan.have.food)}</span>
-            <span>Água</span>
-            <span className={`num${short(plan.need.water, plan.have.water)}`}>{litros(plan.need.water)}</span>
-            <span className={`num${short(plan.need.water, plan.have.water)}`}>{litros(plan.have.water)}</span>
+            {CONSUMED_ROWS.map((r) => {
+              const cls = `num${short(plan.need[r.key], plan.have[r.key])}`;
+              return (
+                <Fragment key={r.key}>
+                  <span className="supply-name">
+                    <Icon name={r.icon} />
+                    {r.name}
+                  </span>
+                  <span className={cls}>{r.fmt(plan.need[r.key])}</span>
+                  <span className={cls}>{r.fmt(plan.have[r.key])}</span>
+                </Fragment>
+              );
+            })}
           </div>
         </>
       )}
@@ -215,15 +234,23 @@ export function WorldHud({ session, onExit }: Props) {
           <span className="num">
             Dia {state.day} · {formatClock(world.hour)}
           </span>
-          <Icon name="moeda" label="Moedas" />
-          <span className="num">{state.money}</span>
         </div>
         <div className="hud-divider" />
-        <div className="clock-grid clock-supplies">
-          <span className="supply-label">Comida</span>
-          <span className={`num${session.supplies.food <= 0 ? ' short' : ''}`}>{kg(session.supplies.food)}</span>
-          <span className="supply-label">Água</span>
-          <span className={`num${session.supplies.water <= 0 ? ' short' : ''}`}>{litros(session.supplies.water)}</span>
+        <div className="resources">
+          <span className="resource" title="Dinheiro">
+            <Icon name="moeda" label="Dinheiro" />
+            <span className="num">{state.money}</span>
+          </span>
+          {RESOURCES.map((r) => (
+            <span
+              key={r.key}
+              className={`resource${CONSUMED_ROWS.includes(r) && session.supplies[r.key] <= 0 ? ' short' : ''}`}
+              title={r.name}
+            >
+              <Icon name={r.icon} label={r.name} />
+              <span className="num">{r.fmt(session.supplies[r.key])}</span>
+            </span>
+          ))}
         </div>
       </div>
 
