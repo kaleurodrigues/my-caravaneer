@@ -28,14 +28,14 @@ export interface SignalKind {
 
 /** Tipos de sinal conhecidos. Novos tipos entram aqui. */
 export const SIGNAL_KINDS = {
-  // Sem itens, numa noite sem lua (4 km) e num dia claro (25 km), dá: cidade 40 e 60 km,
-  // forte 30 e 45 km, vilarejo 18 e 35 km.
-  'luzes-cidade': { look: 'luz', label: 'Luzes ao longe', dayKm: 0, nightKm: 36 },
-  'luzes-forte': { look: 'luz', label: 'Luzes ao longe', dayKm: 0, nightKm: 26 },
-  'luzes-vilarejo': { look: 'luz', label: 'Luzes ao longe', dayKm: 0, nightKm: 14 },
-  'fumaca-cidade': { look: 'fumaca', label: 'Fumaça ao longe', dayKm: 35, nightKm: 0 },
-  'fumaca-forte': { look: 'fumaca', label: 'Fumaça ao longe', dayKm: 20, nightKm: 0 },
-  'fumaca-vilarejo': { look: 'fumaca', label: 'Fumaça ao longe', dayKm: 10, nightKm: 0 },
+  // Sem itens, numa noite sem lua (4 km) e num dia claro (25 km), dá: cidade 44 e 75 km,
+  // forte 34 e 65 km, vilarejo grande 24 e 55 km.
+  'luzes-cidade': { look: 'luz', label: 'Luzes ao longe', dayKm: 0, nightKm: 40 },
+  'luzes-forte': { look: 'luz', label: 'Luzes ao longe', dayKm: 0, nightKm: 30 },
+  'luzes-vilarejo': { look: 'luz', label: 'Luzes ao longe', dayKm: 0, nightKm: 20 },
+  'fumaca-cidade': { look: 'fumaca', label: 'Fumaça ao longe', dayKm: 50, nightKm: 0 },
+  'fumaca-forte': { look: 'fumaca', label: 'Fumaça ao longe', dayKm: 40, nightKm: 0 },
+  'fumaca-vilarejo': { look: 'fumaca', label: 'Fumaça ao longe', dayKm: 30, nightKm: 0 },
   // Ainda sem fonte no jogo; ficam prontos para caravanas e acampamentos (15 e 20 km sem lua).
   lanterna: { look: 'luz', label: 'Uma luz ao longe', dayKm: 0, nightKm: 11 },
   fogueira: { look: 'luz', label: 'Uma fogueira ao longe', dayKm: 0, nightKm: 16 },
