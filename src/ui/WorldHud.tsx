@@ -45,14 +45,14 @@ function HudButton(props: {
 }
 
 /**
- * Barra de zoom: um trilho de metal com um marco por nível e um cursor de chapa que desliza
+ * Barra de zoom, discreta: um trilho fino com um ponto por nível e um cursor que desliza
  * junto com a animação do zoom. O trecho que não dá para afastar fica apagado.
  */
 function ZoomBar({ zoom }: { zoom: WorldZoom }) {
   // De cima (mais perto) para baixo (mais afastado).
   const top = (t: number) => `${(1 - t) * 100}%`;
   return (
-    <div className="hud-plate hud-zoom" role="group" aria-label="Zoom do mapa">
+    <div className="hud-zoom" role="group" aria-label="Zoom do mapa">
       <HudButton title="Aproximar" onClick={() => gameEvents.emit('world-zoom-to', { step: 1 })}>
         +
       </HudButton>

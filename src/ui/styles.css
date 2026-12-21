@@ -718,87 +718,94 @@ body,
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
-/* Barra de zoom: placa vertical na lateral direita, com trilho, marcos e cursor de chapa. */
+/* Barra de zoom: coluna fina e translúcida na lateral direita, sem moldura. */
 .hud-zoom {
+  position: absolute;
+  pointer-events: auto;
   right: 0.6rem;
   top: 50%;
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.1rem 0.15rem;
+  gap: 0.2rem;
+  padding: 0.25rem 0.2rem;
+  background: rgba(26, 15, 10, 0.55);
+  border: 1px solid rgba(168, 120, 74, 0.45);
+  border-radius: 6px;
 }
 .hud-zoom .hud-button {
-  min-width: 2.4rem;
-  height: 2.2rem;
+  min-width: 1.6rem;
+  width: 1.6rem;
+  height: 1.6rem;
   padding: 0;
-  font-size: 1.5rem;
+  font-size: 1.05rem;
   line-height: 1;
 }
 .zoom-track {
   position: relative;
-  width: 2.4rem;
-  height: 9.5rem;
-  margin: 0.4rem 0;
+  width: 1.6rem;
+  height: 6.5rem;
+  margin: 0.25rem 0;
 }
-/* Trilho: um sulco escuro com brilho de metal na borda. */
+/* Trilho: uma linha fina. */
 .zoom-groove {
   position: absolute;
   left: 50%;
   top: 0;
   bottom: 0;
-  width: 8px;
+  width: 2px;
   transform: translateX(-50%);
-  background: linear-gradient(90deg, #1a0f0a, #3a2416 45%, #1a0f0a);
-  border: 2px solid #120a06;
-  box-shadow: 1px 0 0 #a8784a, -1px 0 0 #a8784a;
-  image-rendering: pixelated;
+  background: rgba(243, 217, 164, 0.45);
 }
 /* Trecho que não dá para afastar (o mapa já enche a tela). */
 .zoom-off {
   position: absolute;
   left: 50%;
-  width: 8px;
+  width: 2px;
   transform: translateX(-50%);
-  background: repeating-linear-gradient(0deg, rgba(20, 10, 6, 0.85) 0 3px, rgba(60, 36, 22, 0.85) 3px 6px);
+  background: rgba(20, 10, 6, 0.9);
 }
-/* Marco de cada nível: um rebite clicável. */
+/* Marco de cada nível: um ponto clicável. */
 .zoom-notch {
   position: absolute;
   left: 50%;
-  width: 18px;
+  width: 6px;
   height: 6px;
   transform: translate(-50%, -50%);
   padding: 0;
-  border: 1px solid #120a06;
-  background: #8a5a34;
-  box-shadow: inset 0 1px 0 #d9a066;
+  border: none;
+  border-radius: 50%;
+  background: rgba(243, 217, 164, 0.7);
   cursor: pointer;
 }
+/* Área de clique maior que o ponto. */
+.zoom-notch::after {
+  content: '';
+  position: absolute;
+  inset: -5px -8px;
+}
 .zoom-notch:hover {
-  background: #b87a44;
+  background: #ffd27a;
 }
 .zoom-notch.on {
   background: #f2914a;
-  box-shadow: inset 0 1px 0 #ffd27a, 0 0 6px rgba(242, 145, 74, 0.9);
 }
 .zoom-notch.off {
-  background: #3a2416;
-  box-shadow: none;
+  background: rgba(60, 36, 22, 0.9);
   cursor: default;
 }
-/* Cursor: chapa de botão que desliza pelo trilho. */
+/* Cursor: um traço laranja que desliza pelo trilho. */
 .zoom-knob {
   position: absolute;
   left: 50%;
-  width: 30px;
-  height: 14px;
+  width: 14px;
+  height: 4px;
   transform: translate(-50%, -50%);
-  background: var(--hud-botao) center / 100% 100%;
-  image-rendering: pixelated;
+  border-radius: 2px;
+  background: #f2914a;
+  box-shadow: 0 0 4px rgba(242, 145, 74, 0.8);
   pointer-events: none;
-  filter: drop-shadow(0 2px 0 rgba(20, 10, 6, 0.7));
 }
 
 .hud-region {
