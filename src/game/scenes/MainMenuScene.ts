@@ -84,7 +84,7 @@ export class MainMenuScene extends Phaser.Scene {
   /** Silhuetas projetadas no chão, cada uma copiando o quadro do seu dono. */
   /** Sombras projetadas, num grupo à parte para ficarem por baixo das pegadas. */
   private shadows!: Phaser.GameObjects.Container;
-  private casts: { cast: Phaser.GameObjects.Sprite; owner: Phaser.GameObjects.Sprite }[] = [];
+  private casts: { cast: Phaser.GameObjects.Sprite; owner: Phaser.GameObjects.Sprite; dy: number }[] = [];
 
   constructor() {
     super('MainMenu');
@@ -164,7 +164,8 @@ export class MainMenuScene extends Phaser.Scene {
     // flat: quanto a silhueta é achatada. lean: quanto ela tomba para a esquerda, em graus.
     // Uma pessoa é fina: em pé, achatada como o camelo, a sombra dela virava um borrão
     // ou um risco reto para baixo; por isso a dela tomba e fica deitada na areia.
-    const cast = (owner: Phaser.GameObjects.Sprite, flat = 0.28, lean = 0, wide = 1) => {
+    // dy: quanto descer a sombra, em pixels da arte, para ela começar bem rente aos pés.
+    const cast = (owner: Phaser.GameObjects.Sprite, dy = 0, flat = 0.28, lean = 0, wide = 1) => {
       const c = this.add
         .sprite(owner.x, CAST_Y, owner.texture.key)
         .setOrigin(owner.originX, owner.originY)
@@ -177,7 +178,7 @@ export class MainMenuScene extends Phaser.Scene {
       // Bordas esfumaçadas: desfoque leve, só na sombra (o sprite continua nítido).
       c.enableFilters();
       c.filters?.internal.addBlur(1, 1.5, 1.5, 1);
-      this.casts.push({ cast: c, owner });
+      this.casts.push({ cast: c, owner, dy });
       return c;
     };
 
@@ -186,7 +187,7 @@ export class MainMenuScene extends Phaser.Scene {
     walker.play('caravaneiro-andando-leste');
     walker.anims.timeScale = CARAVAN_SPEED / STRIDE['caravaneiro-andando-leste'] / ANIM_FPS;
     this.leaveTracks(walker, 'caravaneiro-andando-leste');
-    this.shadows.add(cast(walker));
+    this.shadows.add(cast(walker, 5));
     container.add(walker);
 
     for (let i = 0; i < 3; i++) {
@@ -336,9 +337,9 @@ export class MainMenuScene extends Phaser.Scene {
       w.ground = (this.groundAt(sx) - this.caravan.y) / scale;
       sprite.y = Math.round((w.ground + w.drop) * scale) / scale;
     }
-    for (const { cast, owner } of this.casts) {
+    for (const { cast, owner, dy } of this.casts) {
       const w = this.walkers.find((x) => x.sprite === owner);
-      cast.y = Math.round(((w?.ground ?? 0) + CAST_Y) * scale) / scale;
+      cast.y = Math.round(((w?.ground ?? 0) + CAST_Y + dy) * scale) / scale;
     }
   }
 }
