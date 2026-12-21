@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { pixelShadowTexture } from './drawing';
 import { gameEvents } from '../events';
 import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
 import { cityAt, getActiveSession, type WorldSession } from '../world/session';
@@ -51,6 +52,7 @@ export class WorldScene extends Phaser.Scene {
   private pathGfx!: Phaser.GameObjects.Graphics;
   private hoverGfx!: Phaser.GameObjects.Graphics;
   private caravan!: Phaser.GameObjects.Sprite;
+  private caravanShadow!: Phaser.GameObjects.Image;
   private markers: Marker[] = [];
   private zoomIndex = ZOOMS.indexOf(DEFAULT_ZOOM);
   private follow = true;
@@ -94,6 +96,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.pathGfx = this.add.graphics().setDepth(4);
     this.hoverGfx = this.add.graphics().setDepth(4);
+    this.caravanShadow = this.add.image(0, 0, pixelShadowTexture(this, 64, 14)).setDepth(4.9);
     this.caravan = this.add.sprite(0, 0, 'camelo-andando-leste-0').setOrigin(0.5, 0.8).setDepth(5);
 
     const cam = this.cameras.main;
@@ -137,6 +140,9 @@ export class WorldScene extends Phaser.Scene {
     const here = a.kind !== 'travel' ? this.session.cityHere : undefined;
     const beside = here ? (ICON_TIER_SIZE[this.session.settlementType(here)] * 0.55) / this.cameras.main.zoom : 0;
     this.caravan.setPosition(center(x) + beside, center(y) + beside * 0.3);
+    // A sombra fica sob os pés, um pouco para baixo e à direita.
+    const s = this.caravan.scaleX;
+    this.caravanShadow.setPosition(this.caravan.x + 4 * s, this.caravan.y + 1 * s);
     if (a.kind === 'travel') {
       if (!this.caravan.anims.isPlaying) this.caravan.play('camelo-andando-leste');
       this.caravan.anims.timeScale = this.session.paused ? 0 : this.session.speed;
@@ -201,6 +207,7 @@ export class WorldScene extends Phaser.Scene {
     const zoom = this.cameras.main.zoom;
     const inv = 1 / zoom;
     this.caravan.setScale(0.45 * inv);
+    this.caravanShadow.setScale(0.45 * inv);
     const iconScale = (zoom < 0.25 ? 0.5 : zoom < 1 ? 0.75 : 1) * inv;
     const showAll = zoom >= LABEL_MIN_ZOOM;
     for (const m of this.markers) {

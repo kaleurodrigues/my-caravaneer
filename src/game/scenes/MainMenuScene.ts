@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { gameEvents } from '../events';
-import { drawDunes } from './drawing';
+import { drawDunes, pixelShadowTexture } from './drawing';
 
 /** Velocidade da caravana em pixels do sprite por segundo (combina com o passo da animação). */
 const CARAVAN_SPEED = 18;
@@ -19,6 +19,8 @@ export class MainMenuScene extends Phaser.Scene {
   private sun!: Phaser.GameObjects.Arc;
   private caravan!: Phaser.GameObjects.Container;
   private dust: Phaser.GameObjects.Arc[] = [];
+  /** Silhuetas projetadas no chão, cada uma copiando o quadro do seu dono. */
+  private casts: { cast: Phaser.GameObjects.Sprite; owner: Phaser.GameObjects.Sprite }[] = [];
 
   constructor() {
     super('MainMenu');
@@ -51,6 +53,11 @@ export class MainMenuScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const dt = delta / 1000;
 
+    for (const { cast, owner } of this.casts) {
+      if (cast.texture !== owner.texture) cast.setTexture(owner.texture.key, owner.frame.name);
+      else if (cast.frame !== owner.frame) cast.setFrame(owner.frame.name);
+    }
+
     const scale = this.caravan.scaleX;
     this.caravan.x += CARAVAN_SPEED * scale * dt;
     // Recomeça pela esquerda quando o último camelo sai da tela.
@@ -70,20 +77,32 @@ export class MainMenuScene extends Phaser.Scene {
 
   private buildCaravan(): Phaser.GameObjects.Container {
     const container = this.add.container(0, 0);
-    // Sombra no chão, deslocada para a direita (luz vindo de cima à esquerda).
-    const shadow = (x: number, w: number) => this.add.ellipse(x + 4, 0, w, 6, 0x2a1a14, 0.35);
+    // O sol está à direita, perto do horizonte: a sombra cai para a esquerda, comprida e achatada.
+    const contact = (x: number, w: number, h: number) =>
+      this.add.image(x - 3, 0, pixelShadowTexture(this, w, h)).setOrigin(0.5, 0.5);
+    const cast = (owner: Phaser.GameObjects.Sprite) => {
+      const c = this.add
+        .sprite(owner.x - 12, 1, owner.texture.key)
+        .setOrigin(owner.originX, owner.originY)
+        // Espelhada para baixo e achatada: a silhueta deitada no chão.
+        .setScale(1.25, -0.28)
+        .setTint(0x2a1a14)
+        .setAlpha(0.42);
+      this.casts.push({ cast: c, owner });
+      return c;
+    };
 
     // Âncoras no ponto em que os pés tocam o chão em cada quadro.
     const walker = this.add.sprite(60, 0, 'caravaneiro-andando-leste-0').setOrigin(0.5, 73 / 88);
     walker.play('caravaneiro-andando-leste');
-    container.add([shadow(60, 30), walker]);
+    container.add([cast(walker), contact(60, 24, 6), walker]);
 
     for (let i = 0; i < 3; i++) {
       const x = -18 - i * CAMEL_SPACING;
       const camel = this.add.sprite(x, 0, 'camelo-andando-leste-0').setOrigin(0.5, 110 / 136);
       // Cada camelo começa num quadro diferente, para não andarem em sincronia.
       camel.play({ key: 'camelo-andando-leste', startFrame: (i * 3) % 8 });
-      container.add([shadow(x, 72), camel]);
+      container.add([cast(camel), contact(x, 64, 10), camel]);
     }
     return container;
   }

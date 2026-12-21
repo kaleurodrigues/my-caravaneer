@@ -1,4 +1,22 @@
 import type Phaser from 'phaser';
+import { SHADOW_COLOR, SHADOW_INNER_ALPHA, SHADOW_OUTER_ALPHA, ellipseSpans, innerSpans } from '../shadow';
+
+/**
+ * Cria (uma vez) a textura da sombra de contato em pixel art, de `w` por `h` pixels do sprite.
+ * Devolve a chave da textura.
+ */
+export function pixelShadowTexture(scene: Phaser.Scene, w: number, h: number): string {
+  const key = `sombra-${w}x${h}`;
+  if (scene.textures.exists(key)) return key;
+  const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  g.fillStyle(SHADOW_COLOR, SHADOW_OUTER_ALPHA);
+  for (const r of ellipseSpans(w, h)) g.fillRect(r.x, r.y, r.w, 1);
+  g.fillStyle(SHADOW_COLOR, SHADOW_INNER_ALPHA);
+  for (const r of innerSpans(w, h)) g.fillRect(r.x, r.y, r.w, 1);
+  g.generateTexture(key, w, h);
+  g.destroy();
+  return key;
+}
 
 /** Desenha uma faixa de dunas como uma soma de ondas, do topo `baseY` até o fim da tela. */
 export function drawDunes(

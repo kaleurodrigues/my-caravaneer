@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { SHADOW_INNER_ALPHA, SHADOW_OUTER_ALPHA, ellipseSpans, innerSpans } from '../game/shadow';
 import {
   CLOTH_COLORS,
   HAIR_COLORS,
@@ -123,6 +124,18 @@ function Cycler({
   );
 }
 
+/** Sombra de contato em pixels do sprite (cada um vira um quadrado de `scale` pixels). */
+function drawPixelShadow(ctx: CanvasRenderingContext2D, cx: number, cy: number, w: number, h: number, scale: number) {
+  const x0 = cx - Math.round(w / 2) * scale;
+  const y0 = cy - Math.round(h / 2) * scale;
+  const paint = (alpha: number, spans: ReturnType<typeof ellipseSpans>) => {
+    ctx.fillStyle = `rgba(42, 26, 20, ${alpha})`;
+    for (const r of spans) ctx.fillRect(x0 + r.x * scale, y0 + r.y * scale, r.w * scale, scale);
+  };
+  paint(SHADOW_OUTER_ALPHA, ellipseSpans(w, h));
+  paint(SHADOW_INNER_ALPHA, innerSpans(w, h));
+}
+
 export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => CharacterSprites.load() }: Props) {
   const [sprites, setSprites] = useState<CharacterSprites | null>(null);
   const [error, setError] = useState(false);
@@ -179,10 +192,7 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
     const scale = Math.max(1, Math.round(PREVIEW_SCALE * dpr));
     const footY = h - Math.round(34 * dpr);
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(42, 26, 20, 0.35)';
-    ctx.beginPath();
-    ctx.ellipse(w / 2 + 2 * scale, footY, 12 * scale, 3 * scale, 0, 0, Math.PI * 2);
-    ctx.fill();
+    drawPixelShadow(ctx, Math.round(w / 2) + 2 * scale, footY, 26, 7, scale);
     sprites?.draw(ctx, appearance, anim, dir, frame, Math.round(w / 2), footY, scale);
   });
 
