@@ -426,16 +426,30 @@ def tronco():
     return m
 
 
-def esteira():
-    """Saco de dormir com travesseiro enrolado."""
+def barraca():
+    """Barraca de dormir, para até 5 membros: baixa, de lona verde, com estacas e cordas."""
     m = Model()
-    m.box(-9, -21, 0, 18, 42, 3, "verde")
-    m.box(-8, -10, 3, 16, 30, 1, "vermelho")
-    for x in range(-8, 9):
-        for y in range(-4, 5):
-            for z in range(-4, 5):
-                if y * y + z * z <= 14:
-                    m.put(x, -16 + y, 5 + z, "lona")
+    W, D, H = 27, 27, 42
+    for x in range(-W, W + 1):
+        top = 2 + (H - 2) * (1 - abs(x) / W)
+        low = 2 + (H - 2) * (1 - min(W, abs(x) + 1) / W)
+        for y in range(-D, D + 1):
+            for z in range(max(0, int(min(low, top - 2)) - 1), int(top) + 1):
+                m.put(x, y, z, "lona2" if abs(y) > D - 4 else "verde")
+        for z in range(0, int(top)):
+            if abs(x) < 11 * (1 - z / 32):
+                m.put(x, D - 7, z, "escuro")
+            else:
+                m.box(x, D - 2, z, 1, 2, 1, "lona2")
+    for z in range(0, 28):  # abas da porta
+        e = int(11 * (1 - z / 32))
+        for s in (-1, 1):
+            m.box(s * (e + 1) - 1, D, z, 3, 2, 1, "lona")
+    m.rod((0, D + 1, 0), (0, D + 1, H + 3), 1, "madeira2")
+    for y in (-D + 2, 0, D - 2):  # estacas e cordas
+        for s in (-1, 1):
+            m.rod((s * (W + 7), y, 0), (s * (W + 7), y, 4), 1, "madeira2")
+            m.rod((s * (W + 7), y, 4), (s * (W - 6), y, 12), 0.5, "palha")
     return m
 
 
@@ -493,7 +507,7 @@ if __name__ == "__main__":
         "fardo": fardo(),
         "fogueira": fogueira(),
         "tronco": tronco(),
-        "esteira": esteira(),
+        "barraca": barraca(),
         "pedra-0": pedra(0, 1),
         "pedra-1": pedra(1, 0.6),
         "arbusto": arbusto(),

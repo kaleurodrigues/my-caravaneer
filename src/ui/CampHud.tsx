@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CAMP_STATIONS, type CampStationId } from '../game/camp/layout';
+import { campLayout, type CampStationId } from '../game/camp/layout';
+import { MAX_MEMBERS, MAX_TRANSPORTS, tentsFor } from '../game/camp/limits';
 import { ATTRIBUTES } from '../game/characters/attributes';
 import { gameEvents } from '../game/events';
 import type { WorldSession } from '../game/world/session';
@@ -18,6 +19,16 @@ function Members({ session }: { session: WorldSession }) {
   const player = session.state.player;
   return (
     <>
+      <div className="camp-row">
+        <span>Membros</span>
+        <span className="num">
+          {session.crew} de {MAX_MEMBERS}
+        </span>
+      </div>
+      <div className="camp-row">
+        <span>Barracas</span>
+        <span className="num">{tentsFor(session.crew)}</span>
+      </div>
       <div className="camp-row camp-head">
         <span>{player?.name ?? 'Caravaneiro'}</span>
       </div>
@@ -52,6 +63,12 @@ function Transports({ session }: { session: WorldSession }) {
   const n = session.camels;
   return (
     <>
+      <div className="camp-row">
+        <span>Transportes</span>
+        <span className="num">
+          {n} de {MAX_TRANSPORTS}
+        </span>
+      </div>
       <div className="camp-row camp-head">
         <span>Camelos</span>
         <span className="num">{n}</span>
@@ -95,7 +112,7 @@ export function CampHud({ session, onLeave }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const station = CAMP_STATIONS.find((s) => s.id === open);
+  const station = campLayout(1, 0).stations.find((s) => s.id === open);
   const Content = open ? CONTENT[open] : null;
   return (
     <div className="hud">

@@ -1,6 +1,11 @@
+import { hash2 } from '../world/noise';
+import { MAX_MEMBERS, MAX_TRANSPORTS, tentsFor } from './limits';
+
 /**
  * O acampamento da caravana: cada função da gestão é um objeto no chão, clicado para abrir.
  * As posições são em casas isométricas (losango de 64 x 32 px), com (0, 0) no meio do acampamento.
+ * O acampamento tem três setores: a área comum no centro (gerenciamento, equipamento, oficina,
+ * cargas e fogueira), as barracas dos membros a oeste e os transportes a leste.
  */
 
 export type CampStationId = 'gerenciamento' | 'oficina' | 'equipamento' | 'membros' | 'cargas' | 'transportes';
@@ -18,57 +23,182 @@ export interface CampStation {
   objects: CampObject[];
 }
 
-export const CAMP_STATIONS: CampStation[] = [
-  { id: 'gerenciamento', label: 'Gerenciamento', objects: [{ art: 'tenda', tx: -2.35, ty: -1.85 }] },
-  { id: 'oficina', label: 'Oficina', objects: [{ art: 'oficina', tx: 0.7, ty: -4.9 }] },
-  { id: 'equipamento', label: 'Equipamento', objects: [{ art: 'equipamento', tx: -4.6, ty: 1.6 }] },
-  { id: 'membros', label: 'Membros', objects: [{ art: 'fogueira', tx: 1, ty: 1 }] },
-  { id: 'cargas', label: 'Cargas', objects: [{ art: 'cargas', tx: -0.6, ty: 5 }] },
-  {
-    id: 'transportes',
-    label: 'Transportes',
-    objects: [
-      { art: 'transportes', tx: 4.1, ty: -2.3 },
-      { art: 'fardo', tx: 5.9, ty: -3.1 },
-      { art: 'cocho', tx: 8.1, ty: 0.5 },
-    ],
-  },
-];
+export interface CampCamel {
+  tx: number;
+  ty: number;
+  flip: boolean;
+}
 
-/** Enfeites em volta: não abrem nada. */
-export const CAMP_DECOR: CampObject[] = [
-  { art: 'tronco', tx: 1.1, ty: -0.35 },
-  { art: 'esteira', tx: -0.6, ty: 1.9 },
-  { art: 'pedra-0', tx: -5.1, ty: 3.9 },
-  { art: 'pedra-1', tx: 2.6, ty: 4 },
-  { art: 'pedra-1', tx: 5.6, ty: -5.2 },
-  { art: 'arbusto', tx: 3.7, ty: 5.6 },
-  { art: 'arbusto', tx: 4.2, ty: -6.4 },
-  { art: 'arbusto', tx: -5.6, ty: -3.4 },
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface Trodden {
+  /** Elipses, pelo centro e pelos raios. */
+  areas: { x: number; y: number; rx: number; ry: number }[];
+  /** Caminhos retos, de um ponto a outro. */
+  paths: { from: { x: number; y: number }; to: { x: number; y: number } }[];
+}
+
+export interface CampLayout {
+  stations: CampStation[];
+  camels: CampCamel[];
+  /** Enfeites em volta: não abrem nada. */
+  decor: CampObject[];
+  /** Tudo por onde a câmera pode andar, em pixels da arte. */
+  bounds: Rect;
+  /** Onde a areia é pisada: os setores em uso e os caminhos entre eles. */
+  trodden: Trodden;
+}
+
+/** Artes que o acampamento usa, para carregar uma vez cada. */
+export const CAMP_ART = [
+  'tenda', 'oficina', 'equipamento', 'fogueira', 'cargas', 'transportes', 'cocho', 'fardo',
+  'tronco', 'barraca', 'pedra-0', 'pedra-1', 'arbusto',
 ];
 
 /** Onde o personagem do jogador fica, junto da fogueira. */
-export const CAMP_PLAYER = { tx: 2.1, ty: 0.5 };
+export const CAMP_PLAYER = { tx: 2.3, ty: 0.7 };
 
-/** Lugares dos camelos, presos na trave. Com mais camelos que lugares, só estes aparecem. */
-export const CAMP_CAMELS = [
+/** A fogueira, no meio da área comum. */
+export const CAMP_FIRE: CampObject = { art: 'fogueira', tx: 1.2, ty: 1.2 };
+
+/** Um curral: trave, fardo e cocho, com lugar para três animais. */
+const PEN_OBJECTS: CampObject[] = [
+  { art: 'transportes', tx: 4.1, ty: -2.3 },
+  { art: 'fardo', tx: 5.9, ty: -3.1 },
+  { art: 'cocho', tx: 8.1, ty: 0.5 },
+];
+const PEN_CAMELS: CampCamel[] = [
   { tx: 3.5, ty: -0.4, flip: false },
   { tx: 6.1, ty: -0.8, flip: true },
   { tx: 6.1, ty: 1.9, flip: false },
 ];
+/** Onde fica cada curral, em pixels da arte: os mais perto da área comum enchem primeiro. */
+const PENS = [
+  { x: 340, y: -110 },
+  { x: 340, y: 94 },
+  { x: 576, y: -110 },
+  { x: 576, y: 94 },
+];
+/** Onde fica cada barraca, em pixels da arte, na ordem em que são montadas. */
+const TENTS = [
+  { x: -460, y: 20 },
+  { x: -460, y: -110 },
+  { x: -460, y: 150 },
+  { x: -610, y: -15 },
+  { x: -610, y: -145 },
+  { x: -610, y: 115 },
+];
+/** Caminhos de areia pisada da área comum até os setores. */
+const PATHS = [
+  { from: { x: -60, y: 45 }, to: { x: -450, y: 45 } },
+  { from: { x: 60, y: 45 }, to: { x: 530, y: 20 } },
+];
+/** Folga de areia em volta do acampamento cheio, em pixels da arte. */
+const MARGIN = { x: 280, y: 240 };
 
-/** Artes sem repetição, para carregar uma vez cada. */
-export const CAMP_ART = [...new Set([...CAMP_STATIONS.flatMap((s) => s.objects), ...CAMP_DECOR].map((o) => o.art))];
+/** Casa que fica no pixel (x, y) da arte: o inverso de campToScreen. */
+export function screenToCamp(x: number, y: number): { tx: number; ty: number } {
+  return { tx: (x / 32 + y / 16) / 2, ty: (y / 16 - x / 32) / 2 };
+}
+
+/** Setor das barracas: uma para cada 5 membros. */
+function tentSector(members: number): CampObject[] {
+  return TENTS.slice(0, tentsFor(members)).map((p) => ({ art: 'barraca', ...screenToCamp(p.x, p.y) }));
+}
+
+/** Setor dos transportes: um curral para cada 3 lugares. */
+function transportSector(transports: number): { objects: CampObject[]; camels: CampCamel[] } {
+  const count = Math.min(transports, MAX_TRANSPORTS);
+  const pens = PENS.slice(0, Math.max(1, Math.ceil(count / PEN_CAMELS.length))).map((p) => screenToCamp(p.x, p.y));
+  return {
+    objects: pens.flatMap((d) => PEN_OBJECTS.map((o) => ({ ...o, tx: o.tx + d.tx, ty: o.ty + d.ty }))),
+    camels: pens.flatMap((d) => PEN_CAMELS.map((c) => ({ ...c, tx: c.tx + d.tx, ty: c.ty + d.ty }))).slice(0, count),
+  };
+}
+
+const COMMON: CampStation[] = [
+  { id: 'gerenciamento', label: 'Gerenciamento', objects: [{ art: 'tenda', tx: -2.35, ty: -1.85 }] },
+  { id: 'oficina', label: 'Oficina', objects: [{ art: 'oficina', ...screenToCamp(200, -50) }] },
+  { id: 'equipamento', label: 'Equipamento', objects: [{ art: 'equipamento', ...screenToCamp(-200, 10) }] },
+  { id: 'cargas', label: 'Cargas', objects: [{ art: 'cargas', ...screenToCamp(130, 116) }] },
+];
+
+const toPoints = (list: { tx: number; ty: number }[]) => list.map((o) => campToScreen(o.tx, o.ty));
+
+/** Tudo que o acampamento cheio ocupa: define o tamanho do mapa e onde não vai enfeite. */
+function fullCamp(): { x: number; y: number }[] {
+  const pens = transportSector(MAX_TRANSPORTS);
+  const paths = PATHS.flatMap(({ from, to }) =>
+    [0, 0.25, 0.5, 0.75, 1].map((t) => ({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t })),
+  );
+  return [...toPoints([...COMMON.flatMap((s) => s.objects), CAMP_FIRE, ...tentSector(MAX_MEMBERS), ...pens.objects, ...pens.camels]), ...paths];
+}
+
+/** Elipse de areia pisada em volta de um grupo de objetos. */
+function areaAround(points: { x: number; y: number }[]) {
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, rx: (x1 - x0) / 2 + 100, ry: (y1 - y0) / 2 + 65 };
+}
+
+/**
+ * Monta o acampamento para a caravana atual. O mapa já tem o tamanho do acampamento cheio,
+ * então nada muda de lugar quando a caravana cresce.
+ */
+export function campLayout(members: number, transports: number): CampLayout {
+  const tents = tentSector(members);
+  const { objects, camels } = transportSector(transports);
+  const stations: CampStation[] = [
+    ...COMMON,
+    { id: 'membros', label: 'Membros', objects: tents },
+    { id: 'transportes', label: 'Transportes', objects },
+  ];
+  const full = fullCamp();
+  const xs = full.map((p) => p.x);
+  const ys = full.map((p) => p.y);
+  const x = Math.floor(Math.min(...xs) - MARGIN.x);
+  const y = Math.floor(Math.min(...ys) - MARGIN.y);
+  const bounds = { x, y, width: Math.ceil(Math.max(...xs) + MARGIN.x) - x, height: Math.ceil(Math.max(...ys) + MARGIN.y) - y };
+  const trodden = {
+    areas: [toPoints(COMMON.flatMap((s) => s.objects)), toPoints(tents), toPoints([...objects, ...camels])].map(areaAround),
+    paths: PATHS,
+  };
+  return { stations, camels, decor: [{ art: 'tronco', tx: 1.3, ty: -0.15 }, ...scatter(bounds, full)], bounds, trodden };
+}
+
+/** Pedras e arbustos espalhados pela areia, sempre nos mesmos lugares e longe dos objetos. */
+function scatter(bounds: Rect, busy: { x: number; y: number }[]): CampObject[] {
+  const arts = ['pedra-0', 'pedra-1', 'arbusto', 'arbusto'];
+  const out: CampObject[] = [];
+  const W = 130;
+  const H = 90;
+  for (let cy = Math.ceil(bounds.y / H); (cy + 1) * H < bounds.y + bounds.height; cy++) {
+    for (let cx = Math.ceil(bounds.x / W); (cx + 1) * W < bounds.x + bounds.width; cx++) {
+      if (hash2(cx, cy, 31) > 0.4) continue;
+      const x = Math.round((cx + 0.2 + hash2(cx, cy, 32) * 0.6) * W);
+      const y = Math.round((cy + 0.2 + hash2(cx, cy, 33) * 0.6) * H);
+      if (busy.some((p) => Math.abs(p.x - x) < 110 && Math.abs(p.y - y) < 80)) continue;
+      out.push({ art: arts[Math.floor(hash2(cx, cy, 34) * arts.length)], ...screenToCamp(x, y) });
+    }
+  }
+  return out;
+}
 
 /** Chão da casa (tx, ty) em pixels da arte, a partir do meio do acampamento. */
 export function campToScreen(tx: number, ty: number): { x: number; y: number } {
   return { x: (tx - ty) * 32, y: (tx + ty) * 16 };
 }
 
-/** Área do acampamento em pixels da arte, que precisa caber na tela. */
+/** Quanto do acampamento aparece de uma vez, no mínimo, em pixels da arte. O resto se vê arrastando. */
 export const CAMP_VIEW = { width: 600, height: 340 };
 
-/** Ampliação inteira que faz o acampamento caber na tela (nunca menor que 1). */
+/** Ampliação inteira que faz essa área caber na tela (nunca menor que 1). */
 export function campScale(width: number, height: number): number {
   return Math.max(1, Math.floor(Math.min(width / CAMP_VIEW.width, height / CAMP_VIEW.height)));
 }
