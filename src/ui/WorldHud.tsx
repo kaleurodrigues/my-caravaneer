@@ -323,8 +323,17 @@ export function WorldHud({ session, onExit }: Props) {
 
       <div className="world-toasts">
         {toasts.map((t) => (
-          <div key={t.id} className="hud-plate world-toast">
-            {t.text}
+          <div key={t.id} className="hud-plate world-toast" role="status">
+            <span>{t.text}</span>
+            <button
+              type="button"
+              className="toast-close"
+              aria-label="Fechar aviso"
+              title="Fechar"
+              onClick={() => setToasts((all) => all.filter((x) => x.id !== t.id))}
+            >
+              ×
+            </button>
           </div>
         ))}
       </div>
