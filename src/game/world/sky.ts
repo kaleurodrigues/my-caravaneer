@@ -9,12 +9,16 @@
 
 /** Dias de jogo entre duas luas novas. */
 export const MOON_CYCLE = 29.53;
-/** Raio de visão de dia, em casas. */
-export const DAY_VISION = 8;
-/** Raio de visão numa noite sem lua (só estrelas). */
-export const DARK_VISION = 3;
-/** Raio de visão sob a lua cheia alta no céu. */
-export const FULL_MOON_VISION = 6;
+import { TILE_KM } from './terrain';
+
+/**
+ * Alcance da visão, em km, sem ajuda de itens. Valores reais para um deserto plano:
+ * de dia, o horizonte de quem está sobre um camelo; à noite sem lua, o chão a poucas
+ * dezenas de metros; sob a lua cheia, dunas e construções a um ou dois km.
+ */
+export const DAY_VISION_KM = 6;
+export const DARK_VISION_KM = 0.05;
+export const FULL_MOON_VISION_KM = 1.5;
 /** Escuridão máxima da noite sobre o mapa, sem lua. */
 const NIGHT_DARKNESS = 0.6;
 
@@ -87,6 +91,8 @@ export interface Sky {
   phaseName: string;
   /** Raio de visão da caravana agora, em casas. */
   vision: number;
+  /** O mesmo raio, em km. */
+  visionKm: number;
   /** Escuridão sobre o mapa, de 0 a NIGHT_DARKNESS. */
   darkness: number;
 }
@@ -95,7 +101,8 @@ export function skyAt(day: number, hour: number, offset: number): Sky {
   const age = moonAge(absoluteDays(day, hour), offset);
   const sun = sunlight(hour);
   const moon = moonlight(hour, age);
-  const night = DARK_VISION + (FULL_MOON_VISION - DARK_VISION) * moon;
+  const night = DARK_VISION_KM + (FULL_MOON_VISION_KM - DARK_VISION_KM) * moon;
+  const visionKm = night + (DAY_VISION_KM - night) * sun;
   const phase = moonPhaseIndex(age);
   return {
     sun,
@@ -103,7 +110,8 @@ export function skyAt(day: number, hour: number, offset: number): Sky {
     age,
     phase,
     phaseName: MOON_PHASES[phase],
-    vision: night + (DAY_VISION - night) * sun,
+    vision: visionKm / TILE_KM,
+    visionKm,
     darkness: NIGHT_DARKNESS * (1 - sun) * (1 - 0.5 * moon),
   };
 }

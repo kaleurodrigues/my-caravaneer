@@ -2,7 +2,7 @@ import type { GameState } from '../../save/saveManager';
 import { Fog } from './fog';
 import { findPath, smoothPosition, stepHours, type Path } from './pathfinding';
 import { CONSUMED, START_CAMELS, consumption, withDefaults, type Supplies } from './supplies';
-import { DAY_VISION, MOON_CYCLE, skyAt, type Sky } from './sky';
+import { MOON_CYCLE, skyAt, type Sky } from './sky';
 import { BASE_KMH } from './terrain';
 import {
   START_ID,
@@ -37,8 +37,10 @@ export interface WorldState {
   moonOffset?: number;
 }
 
-/** Raio de visão da caravana de dia, em casas (à noite depende da lua; ver sky.ts). */
-export const VISION_RADIUS = DAY_VISION;
+/** Área já conhecida em volta do ponto de partida de um jogo novo, em casas. */
+export const START_KNOWN_RADIUS = 12;
+/** Menor raio usado para revelar a névoa: a casa onde a caravana está sempre é vista. */
+const MIN_REVEAL = 0.75;
 /** Horas de jogo por segundo real enquanto a caravana anda. */
 export const TRAVEL_HOURS_PER_SECOND = 1;
 /** Horas de jogo por segundo real enquanto espera ou acampa. */
@@ -50,7 +52,7 @@ export const SPEEDS = [1, 2, 3, 4] as const;
 export function createWorldState(): WorldState {
   const start = settlementById(START_ID)!;
   const fog = new Fog(getWorldMap().width, getWorldMap().height);
-  fog.reveal(start.x, start.y, VISION_RADIUS + 4);
+  fog.reveal(start.x, start.y, START_KNOWN_RADIUS);
   return {
     version: WORLD_VERSION,
     x: start.x,
@@ -127,7 +129,7 @@ export class WorldSession {
     state.world.moonOffset ??= Math.random() * MOON_CYCLE;
     this.world = state.world;
     this.fog = Fog.decode(this.map.width, this.map.height, this.world.explored);
-    this.fog.reveal(this.tileX, this.tileY, this.visionRadius);
+    this.fog.reveal(this.tileX, this.tileY, this.revealRadius);
     // Cópia própria: o objeto inicial não pode ser compartilhado entre jogos.
     state.supplies = withDefaults(state.supplies);
     state.camels ??= START_CAMELS;
@@ -141,6 +143,11 @@ export class WorldSession {
   /** Raio de visão da caravana agora, em casas: menor à noite, maior com a lua alta e cheia. */
   get visionRadius(): number {
     return this.sky.vision;
+  }
+
+  /** Raio usado para revelar a névoa (nunca menor que a casa da caravana). */
+  private get revealRadius(): number {
+    return Math.max(MIN_REVEAL, this.visionRadius);
   }
 
   /** Pessoas na caravana (por enquanto só o jogador). */
@@ -478,11 +485,11 @@ export class WorldSession {
       this.save();
     }
     // Ao amanhecer ou com a lua subindo, o raio cresce mesmo com a caravana parada.
-    if (this.fog.reveal(this.world.x, this.world.y, this.visionRadius) > 0) this.fogVersion++;
+    if (this.fog.reveal(this.world.x, this.world.y, this.revealRadius) > 0) this.fogVersion++;
   }
 
   private enterTile(x: number, y: number): void {
-    if (this.fog.reveal(this.world.x, this.world.y, this.visionRadius) > 0) this.fogVersion++;
+    if (this.fog.reveal(this.world.x, this.world.y, this.revealRadius) > 0) this.fogVersion++;
     const place = settlementAt(x, y);
     if (!place) return;
     if (!this.world.visitedCities.includes(place.id)) {

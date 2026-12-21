@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DARK_VISION,
-  DAY_VISION,
-  FULL_MOON_VISION,
+  DARK_VISION_KM,
+  DAY_VISION_KM,
+  FULL_MOON_VISION_KM,
   MOON_CYCLE,
   moonHeight,
   moonIllumination,
@@ -40,9 +40,9 @@ describe('céu', () => {
   });
 
   it('raio de visão: dia, lua cheia e lua nova', () => {
-    expect(skyAt(1, 12, at(0)).vision).toBeCloseTo(DAY_VISION);
-    expect(skyAt(1, 0, at(0.5)).vision).toBeCloseTo(FULL_MOON_VISION, 1);
-    expect(skyAt(1, 0, at(0)).vision).toBeCloseTo(DARK_VISION, 1);
+    expect(skyAt(1, 12, at(0)).visionKm).toBeCloseTo(DAY_VISION_KM);
+    expect(skyAt(1, 0, at(0.5)).visionKm).toBeCloseTo(FULL_MOON_VISION_KM, 1);
+    expect(skyAt(1, 0, at(0)).visionKm).toBeCloseTo(DARK_VISION_KM, 1);
     expect(skyAt(1, 0, at(0.5)).phaseName).toBe('Lua cheia');
   });
 

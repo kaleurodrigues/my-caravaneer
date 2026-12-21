@@ -4,7 +4,6 @@ import { SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/
 import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS } from '../game/world/worldMap';
 import { HUD_PATH } from './hudAssets';
 import type { SupplyKey } from '../game/world/supplies';
-import { TILE_KM } from '../game/world/terrain';
 
 interface Props {
   session: WorldSession;
@@ -216,7 +215,7 @@ export function WorldHud({ session, onExit }: Props) {
   const busy = activity.kind !== 'idle' && !session.waiting;
 
   const sky = session.sky;
-  const visionKm = Math.round(sky.vision * TILE_KM);
+  const visionText = sky.visionKm >= 1 ? `${sky.visionKm.toFixed(1).replace('.', ',').replace(',0', '')} km` : `${Math.round((sky.visionKm * 1000) / 10) * 10} m`;
   let status: string;
   if (activity.kind === 'travel') status = `Viajando · chegada em ${formatDuration(session.remainingHours)}`;
   else if (session.waiting) status = 'Esperando · o tempo corre';
@@ -240,14 +239,14 @@ export function WorldHud({ session, onExit }: Props) {
                 className="hud-icon hud-moon"
                 src={`${HUD}sol.png`}
                 alt="Dia"
-                title={`Dia · visão de ${visionKm} km · ${sky.phaseName}`}
+                title={`Dia · visão de ${visionText} · ${sky.phaseName}`}
               />
             ) : (
               <img
                 className="hud-icon hud-moon"
                 src={`${HUD}lua-${sky.phase}.png`}
                 alt={sky.phaseName}
-                title={`${sky.phaseName} · visão de ${visionKm} km`}
+                title={`${sky.phaseName} · visão de ${visionText}`}
               />
             )}
           </span>

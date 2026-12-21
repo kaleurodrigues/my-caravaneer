@@ -23,6 +23,8 @@ const FOG_KEY = 'world-fog';
 const FOG_SOFT = 3;
 /** Escurecimento (0 a 255) do que já foi descoberto mas está fora do raio de visão da caravana. */
 const OUT_OF_SIGHT = 100;
+/** Menor raio desenhado do círculo de visão, em casas. */
+const MIN_SIGHT_DRAW = 0.6;
 /** Tamanho da imagem do raio de visão, em múltiplos do raio (inclui o degradê da borda). */
 const SIGHT_OUTER = 1.4;
 /** Blocos desenhados por quadro, para não travar a tela. */
@@ -524,7 +526,8 @@ export class WorldScene extends Phaser.Scene {
   /** Move a camada do raio de visão para a posição contínua da caravana. */
   private updateSight(x: number, y: number): void {
     const [ox, oy] = this.sightPos;
-    const radius = this.session.visionRadius;
+    // Um mínimo só para o chão sob a caravana não sumir no escuro.
+    const radius = Math.max(MIN_SIGHT_DRAW, this.session.visionRadius);
     if (Math.abs(ox - x) < 1e-4 && Math.abs(oy - y) < 1e-4 && Math.abs(radius - this.sightRadius) < 1e-3) return;
     this.sightPos = [x, y];
     this.sightRadius = radius;
