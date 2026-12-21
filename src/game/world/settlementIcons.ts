@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { SETTLEMENT_TYPES, type SettlementType } from './worldMap';
 
-/** Tamanho, na tela, do quadro dos ícones de localidade (as imagens do PixelLab têm 64 px). */
+/** Tamanho, na tela, do quadro dos ícones de localidade (referência; cada tipo usa ICON_TIER_SIZE). */
 export const ICON_SIZE = 64;
 
 /**
@@ -9,12 +9,12 @@ export const ICON_SIZE = 64;
  * para o mapa já dizer de longe o tamanho do lugar.
  */
 export const ICON_TIER_SIZE: Record<SettlementType, number> = {
-  'vilarejo-pequeno': 40,
-  'vilarejo-medio': 52,
-  'vilarejo-grande': 64,
+  'vilarejo-pequeno': 44,
+  'vilarejo-medio': 54,
+  'vilarejo-grande': 68,
   cidade: 88,
-  'forte-pequeno': 48,
-  'forte-medio': 72,
+  'forte-pequeno': 64,
+  'forte-medio': 84,
 };
 
 /** Quantas imagens diferentes cada tipo tem em public/sprites/localidades/<tipo>-<n>.png (n a partir de 1). */

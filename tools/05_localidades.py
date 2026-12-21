@@ -16,8 +16,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 from pixellab import call  # noqa: E402
 
-SIZE = int(os.environ.get("SIZE", "64"))
-OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "localidades", "candidatos")
+OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "localidades", os.environ.get("PASTA", "candidatos"))
 
 # Paleta do docs/estilo-visual.md.
 PALETTE = [
@@ -32,13 +31,38 @@ BASE = (
     "no ground, compact, readable silhouette"
 )
 
+# Cada tipo: descrição e lado do quadro em px (os maiores pedem mais espaço para caber tudo).
 TYPES = {
-    "vilarejo-pequeno": "tiny nomad camp: one single small patched tent, a campfire and a few crates, very small and sparse",
-    "vilarejo-medio": "small village: four huts of scrap metal and canvas around a well",
-    "vilarejo-grande": "large village: about seven adobe and scrap huts inside a low wooden fence, a water tank",
-    "cidade": "busy open desert city with no walls and no towers: a dense irregular cluster of many small houses of different heights, colorful cloth awnings over a market square, rooftops of rust and canvas, a water tank",
-    "forte-pequeno": "small military outpost: square wooden palisade with one watchtower and one tent inside",
-    "forte-medio": "fortress: thick square stone and scrap wall with four corner towers and a central keep",
+    "vilarejo-pequeno": (
+        "tiny hamlet of exactly 3 small buildings: two patched canvas huts and one scrap-metal shack, "
+        "no wall, a few crates between them",
+        64,
+    ),
+    "vilarejo-medio": (
+        "small village of exactly 6 buildings: huts of scrap metal, adobe and canvas around a well, "
+        "no wall, small dirt paths",
+        64,
+    ),
+    "vilarejo-grande": (
+        "large village of exactly 9 buildings: adobe and scrap houses of different sizes, a water tank, "
+        "drying cloth lines, a low wooden fence only in parts, no stone wall",
+        80,
+    ),
+    "cidade": (
+        "walled desert city: a low adobe and scrap-metal wall around exactly 12 buildings packed inside, "
+        "houses of different heights, colorful cloth market awnings, a water tower, one gate",
+        96,
+    ),
+    "forte-pequeno": (
+        "small fort: a tall thick wall of stone and rusty metal plates, taller than a city wall, "
+        "with exactly 2 buildings inside, a barracks and a watchtower, one heavy gate",
+        80,
+    ),
+    "forte-medio": (
+        "large fortress: a very tall massive wall of stone and riveted steel with corner bastions, "
+        "with exactly 3 buildings inside, barracks, armory and a central keep, one heavy gate",
+        96,
+    ),
 }
 
 
@@ -53,8 +77,8 @@ def palette_image() -> dict:
 
 def generate(kind: str, n: int) -> str:
     body = {
-        "description": f"{TYPES[kind]}, {BASE}",
-        "image_size": {"width": SIZE, "height": SIZE},
+        "description": f"{TYPES[kind][0]}, {BASE}",
+        "image_size": {"width": TYPES[kind][1], "height": TYPES[kind][1]},
         "view": "high top-down",
         "outline": "selective outline",
         "shading": "medium shading",
