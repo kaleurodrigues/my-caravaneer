@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import gameInfo from '../data/game.json';
-import type { Appearance } from '../game/characters/appearance';
 import { createNewGameState, type SaveManager } from '../save/saveManager';
-import { CharacterCreator } from './CharacterCreator';
+import { CharacterCreator, type PlayerCharacter } from './CharacterCreator';
 import { ConfirmDialog } from './ConfirmDialog';
 import { CreditsPanel } from './CreditsPanel';
 import { OptionsPanel } from './OptionsPanel';
@@ -18,8 +17,8 @@ export function MainMenu({ saves, onStart }: Props) {
   const [panel, setPanel] = useState<Panel>('main');
   const hasSave = saves.hasSave();
 
-  const startNewGame = (appearance: Appearance) => {
-    saves.save(createNewGameState(appearance));
+  const startNewGame = (player: PlayerCharacter) => {
+    saves.save(createNewGameState(player));
     onStart();
   };
 

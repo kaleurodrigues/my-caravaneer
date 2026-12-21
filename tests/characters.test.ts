@@ -1,5 +1,16 @@
 import { cycleOption, randomAppearance } from '../src/game/characters/appearance';
 import { hexToRgb, hslToRgb, isSkin, mapLightness, recolor, rgbToHsl } from '../src/game/characters/recolor';
+import {
+  ATTR_MAX,
+  ATTR_MIN,
+  FREE_POINTS,
+  NAME_MAX_LENGTH,
+  changeAttribute,
+  pointsLeft,
+  randomAttributes,
+  randomName,
+  startingAttributes,
+} from '../src/game/characters/attributes';
 
 describe('recolor', () => {
   it('converte RGB e HSL ida e volta', () => {
@@ -43,6 +54,35 @@ describe('aparência', () => {
       const a = randomAppearance(catalogs, rng);
       expect(a.hair === null || catalogs[a.body].hair.includes(a.hair)).toBe(true);
       if (a.body === 'feminino') expect(a.beard).toBeNull();
+    }
+  });
+});
+
+describe('atributos', () => {
+  it('respeita pontos disponíveis, mínimo e máximo', () => {
+    let a = startingAttributes();
+    expect(pointsLeft(a)).toBe(FREE_POINTS);
+    for (let i = 0; i < 10; i++) a = changeAttribute(a, 'vigor', 1);
+    expect(a.vigor).toBe(4 + FREE_POINTS);
+    expect(pointsLeft(a)).toBe(0);
+    for (let i = 0; i < 10; i++) a = changeAttribute(a, 'astucia', -1);
+    expect(a.astucia).toBe(ATTR_MIN);
+    for (let i = 0; i < 10; i++) a = changeAttribute(a, 'vigor', 1);
+    expect(a.vigor).toBe(ATTR_MAX);
+  });
+
+  it('atributos aleatórios gastam todos os pontos dentro dos limites', () => {
+    for (let i = 0; i < 50; i++) {
+      const a = randomAttributes();
+      expect(pointsLeft(a)).toBe(0);
+      Object.values(a).forEach((v) => expect(v).toBeGreaterThanOrEqual(ATTR_MIN));
+      Object.values(a).forEach((v) => expect(v).toBeLessThanOrEqual(ATTR_MAX));
+    }
+  });
+
+  it('nomes aleatórios cabem no campo', () => {
+    for (let i = 0; i < 200; i++) {
+      expect(randomName(i % 2 ? 'masculino' : 'feminino').length).toBeLessThanOrEqual(NAME_MAX_LENGTH);
     }
   });
 });

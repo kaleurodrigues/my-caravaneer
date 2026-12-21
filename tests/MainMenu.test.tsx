@@ -18,8 +18,15 @@ describe('MainMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Novo jogo' }));
     expect(saves.hasSave()).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Feminino' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Começar jornada' }));
-    expect(saves.load()?.state.appearance?.body).toBe('feminino');
+    const start = screen.getByRole('button', { name: 'Começar jornada' });
+    expect(start).toHaveProperty('disabled', true); // ainda há pontos para distribuir
+    fireEvent.click(screen.getByRole('button', { name: 'Atributos aleatórios' }));
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: '  Samira  ' } });
+    fireEvent.click(start);
+    const player = saves.load()?.state.player;
+    expect(player?.appearance.body).toBe('feminino');
+    expect(player?.name).toBe('Samira');
+    expect(Object.values(player!.attributes).reduce((a, b) => a + b, 0)).toBe(20);
     expect(onStart).toHaveBeenCalledOnce();
   });
 
@@ -37,6 +44,7 @@ describe('MainMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Novo jogo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Começar novo jogo' }));
     expect(saves.load()?.state.day).toBe(42);
+    fireEvent.click(screen.getByRole('button', { name: 'Personagem aleatório' }));
     fireEvent.click(screen.getByRole('button', { name: 'Começar jornada' }));
     expect(saves.load()?.state.day).toBe(1);
     expect(onStart).toHaveBeenCalledOnce();

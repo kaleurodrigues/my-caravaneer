@@ -10,7 +10,25 @@ import {
   type BodyCatalog,
   type BodyType,
 } from '../game/characters/appearance';
+import {
+  ATTRIBUTES,
+  NAME_MAX_LENGTH,
+  changeAttribute,
+  pointsLeft,
+  randomAttributes,
+  randomName,
+  startingAttributes,
+  type AttributeId,
+  type Attributes,
+} from '../game/characters/attributes';
 import { CharacterSprites, DIRECTIONS8, type Direction8 } from '../game/characters/sprites';
+
+/** O que a criação de personagem entrega ao começar o jogo. */
+export interface PlayerCharacter {
+  name: string;
+  appearance: Appearance;
+  attributes: Attributes;
+}
 
 const OPTION_LABELS: Record<string, string> = {
   curto: 'Curto',
@@ -30,7 +48,7 @@ const PREVIEW_SCALE = 4;
 const EMPTY: BodyCatalog = { hair: [], beard: [] };
 
 interface Props {
-  onConfirm: (appearance: Appearance) => void;
+  onConfirm: (player: PlayerCharacter) => void;
   onCancel: () => void;
   /** Permite injetar as folhas de sprite (testes); por padrão carrega de /sprites/personagens. */
   loadSprites?: () => Promise<CharacterSprites>;
@@ -111,6 +129,12 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
   const [appearance, setAppearance] = useState<Appearance>(() => defaultAppearance('masculino', EMPTY));
   const [dirIndex, setDirIndex] = useState(0);
   const [anim, setAnim] = useState('parado');
+  const [name, setName] = useState(() => randomName('masculino'));
+  const [attributes, setAttributes] = useState<Attributes>(startingAttributes);
+  const [hintId, setHintId] = useState<AttributeId>(ATTRIBUTES[0].id);
+  const left = pointsLeft(attributes);
+  const trimmedName = name.trim();
+  const blocker = !trimmedName ? 'Dê um nome ao personagem.' : left > 0 ? `Distribua os ${left} pontos restantes.` : null;
 
   const catalogs = (s: CharacterSprites | null): Record<BodyType, BodyCatalog> => ({
     masculino: s?.catalog('masculino') ?? EMPTY,
@@ -191,6 +215,23 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
 
         <div className="creator-options">
           <div className="creator-row">
+            <label className="creator-label" htmlFor="creator-name">
+              Nome
+            </label>
+            <div className="name-field">
+              <input
+                id="creator-name"
+                className="text-input"
+                value={name}
+                maxLength={NAME_MAX_LENGTH}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <button className="menu-button small" onClick={() => setName(randomName(appearance.body))}>
+                Nome aleatório
+              </button>
+            </div>
+          </div>
+          <div className="creator-row">
             <span className="creator-label">Corpo</span>
             <div className="cycler">
               {(['masculino', 'feminino'] as const).map((b) => (
@@ -223,17 +264,73 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
           <Swatches name="Cor do cabelo" colors={HAIR_COLORS} value={appearance.hairColor} onChange={(hairColor) => set({ hairColor })} />
           <Swatches name="Camisa" colors={CLOTH_COLORS} value={appearance.shirtColor} onChange={(shirtColor) => set({ shirtColor })} />
           <Swatches name="Calça" colors={CLOTH_COLORS} value={appearance.pantsColor} onChange={(pantsColor) => set({ pantsColor })} />
+
+          <section className="attributes" aria-label="Atributos">
+            <div className="attributes-head">
+              <span className="creator-label">Atributos</span>
+              <span className="points" aria-live="polite">
+                Pontos disponíveis: <strong>{left}</strong>
+              </span>
+              <button className="menu-button small" onClick={() => setAttributes(randomAttributes())}>
+                Atributos aleatórios
+              </button>
+            </div>
+            <div className="attributes-grid">
+              {ATTRIBUTES.map((a) => (
+                <div key={a.id} className="attribute" title={a.hint} onMouseEnter={() => setHintId(a.id)}>
+                  <span className="attribute-label">{a.label}</span>
+                  <button
+                    className="menu-button small"
+                    aria-label={`Diminuir ${a.label}`}
+                    onClick={() => {
+                      setHintId(a.id);
+                      setAttributes((v) => changeAttribute(v, a.id, -1));
+                    }}
+                  >
+                    ‹
+                  </button>
+                  <span className="attribute-value" aria-label={a.label}>
+                    {attributes[a.id]}
+                  </span>
+                  <button
+                    className="menu-button small"
+                    aria-label={`Aumentar ${a.label}`}
+                    onClick={() => {
+                      setHintId(a.id);
+                      setAttributes((v) => changeAttribute(v, a.id, 1));
+                    }}
+                  >
+                    ›
+                  </button>
+                </div>
+              ))}
+            </div>
+            <p className="attribute-hint">{ATTRIBUTES.find((a) => a.id === hintId)?.hint}</p>
+          </section>
         </div>
       </div>
 
       <div className="panel-actions">
-        <button className="menu-button aleatorio" onClick={() => setAppearance(randomAppearance(catalogs(sprites)))}>
-          Aleatório
+        <button
+          className="menu-button aleatorio"
+          onClick={() => {
+            const a = randomAppearance(catalogs(sprites));
+            setAppearance(a);
+            setName(randomName(a.body));
+            setAttributes(randomAttributes());
+          }}
+        >
+          Personagem aleatório
         </button>
+        {blocker && <span className="blocker">{blocker}</span>}
         <button className="menu-button" onClick={onCancel}>
           Voltar
         </button>
-        <button className="menu-button" onClick={() => onConfirm(appearance)}>
+        <button
+          className="menu-button"
+          disabled={blocker !== null}
+          onClick={() => onConfirm({ name: trimmedName, appearance, attributes })}
+        >
           Começar jornada
         </button>
       </div>
