@@ -12,6 +12,14 @@ const STRIDE: Record<string, number> = {
   'caravaneiro-andando-leste': 4.5,
   'camelo-andando-leste': 9,
 };
+/**
+ * Em alguns quadros a arte deixa todos os pés no ar (o corpo sobe); aqui o quanto descer o
+ * sprite, em pixels da arte, para o pé mais baixo sempre encostar na areia. Medido nos quadros.
+ */
+const DROP: Record<string, Record<number, number>> = {
+  'caravaneiro-andando-leste': { 6: 1 },
+  'camelo-andando-leste': { 1: 5, 2: 4, 3: 2 },
+};
 /** Quadros por segundo com que as animações foram criadas (BootScene). */
 const ANIM_FPS = 8;
 /** Deslocamento vertical da sombra projetada (o desfoque a empurra um pouco para baixo). */
@@ -307,9 +315,11 @@ export class MainMenuScene extends Phaser.Scene {
   /** Põe os pés de cada animal (e a sombra dele) em cima da areia. */
   private followGround(): void {
     const scale = this.caravan.scaleX;
-    for (const { sprite } of this.walkers) {
+    for (const { sprite, anim } of this.walkers) {
       const sx = this.caravan.x + sprite.x * scale;
-      sprite.y = Math.round((this.groundAt(sx) - this.caravan.y) / scale);
+      const key = sprite.texture.key;
+      const drop = DROP[anim][Number(key.slice(key.lastIndexOf('-') + 1))] ?? 0;
+      sprite.y = Math.round((this.groundAt(sx) - this.caravan.y) / scale) + drop;
     }
     for (const { cast, owner } of this.casts) cast.y = owner.y + CAST_Y;
   }
