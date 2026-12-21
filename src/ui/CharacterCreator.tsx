@@ -24,7 +24,6 @@ const ANIMS = [
 ];
 const FPS = 8;
 const EMPTY: BodyCatalog = { hair: [], beard: [] };
-const CROWD = 6;
 
 interface Props {
   onConfirm: (appearance: Appearance) => void;
@@ -73,16 +72,28 @@ function Swatches({ name, colors, value, onChange }: { name: string; colors: str
   );
 }
 
-function Cycler({ name, value, onPrev, onNext }: { name: string; value: string; onPrev: () => void; onNext: () => void }) {
+function Cycler({
+  name,
+  value,
+  onPrev,
+  onNext,
+  disabled = false,
+}: {
+  name: string;
+  value: string;
+  onPrev: () => void;
+  onNext: () => void;
+  disabled?: boolean;
+}) {
   return (
     <div className="creator-row">
       <span className="creator-label">{name}</span>
       <div className="cycler">
-        <button className="menu-button small" aria-label={`${name} anterior`} onClick={onPrev}>
+        <button className="menu-button small" aria-label={`${name} anterior`} onClick={onPrev} disabled={disabled}>
           ‹
         </button>
         <span className="cycler-value">{value}</span>
-        <button className="menu-button small" aria-label={`Próximo ${name.toLowerCase()}`} onClick={onNext}>
+        <button className="menu-button small" aria-label={`Próximo ${name.toLowerCase()}`} onClick={onNext} disabled={disabled}>
           ›
         </button>
       </div>
@@ -96,7 +107,6 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
   const [appearance, setAppearance] = useState<Appearance>(() => defaultAppearance('masculino', EMPTY));
   const [dirIndex, setDirIndex] = useState(0);
   const [anim, setAnim] = useState('parado');
-  const [crowd, setCrowd] = useState<Appearance[]>([]);
 
   const catalogs = (s: CharacterSprites | null): Record<BodyType, BodyCatalog> => ({
     masculino: s?.catalog('masculino') ?? EMPTY,
@@ -110,7 +120,6 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
         if (!alive) return;
         setSprites(s);
         setAppearance(defaultAppearance('masculino', s.catalog('masculino')));
-        setCrowd(Array.from({ length: CROWD }, () => randomAppearance(catalogs(s))));
       })
       .catch(() => alive && setError(true));
     return () => {
@@ -135,16 +144,6 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
     ctx.ellipse(width / 2 + 6, height - 34, 48, 12, 0, 0, Math.PI * 2);
     ctx.fill();
     sprites?.draw(ctx, appearance, anim, dir, frame, width / 2, height - 34, 4);
-  });
-
-  const crowdCanvas = useAnimatedCanvas((ctx, frame) => {
-    const { width, height } = ctx.canvas;
-    ctx.clearRect(0, 0, width, height);
-    if (!sprites) return;
-    crowd.forEach((a, i) => {
-      const x = (width / crowd.length) * (i + 0.5);
-      sprites.draw(ctx, a, i % 2 ? 'andando' : 'parado', i % 3 === 0 ? 'south' : 'south-east', frame + i * 3, x, height - 8, 2);
-    });
   });
 
   return (
@@ -196,36 +195,25 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
             onPrev={() => set({ hair: cycleOption(catalog.hair, appearance.hair, -1) })}
             onNext={() => set({ hair: cycleOption(catalog.hair, appearance.hair, 1) })}
           />
-          {appearance.body === 'masculino' && (
-            <Cycler
-              name="Barba"
-              value={label(appearance.beard, 'Sem barba')}
-              onPrev={() => set({ beard: cycleOption(catalog.beard, appearance.beard, -1) })}
-              onNext={() => set({ beard: cycleOption(catalog.beard, appearance.beard, 1) })}
-            />
-          )}
+          {/* A linha de barba fica sempre na tela para o layout não pular ao trocar de corpo. */}
+          <Cycler
+            name="Barba"
+            value={appearance.body === 'masculino' ? label(appearance.beard, 'Sem barba') : '—'}
+            disabled={appearance.body !== 'masculino'}
+            onPrev={() => set({ beard: cycleOption(catalog.beard, appearance.beard, -1) })}
+            onNext={() => set({ beard: cycleOption(catalog.beard, appearance.beard, 1) })}
+          />
           <Swatches name="Pele" colors={SKIN_TONES} value={appearance.skin} onChange={(skin) => set({ skin })} />
           <Swatches name="Cor do cabelo" colors={HAIR_COLORS} value={appearance.hairColor} onChange={(hairColor) => set({ hairColor })} />
           <Swatches name="Camisa" colors={CLOTH_COLORS} value={appearance.shirtColor} onChange={(shirtColor) => set({ shirtColor })} />
           <Swatches name="Calça" colors={CLOTH_COLORS} value={appearance.pantsColor} onChange={(pantsColor) => set({ pantsColor })} />
-          <button className="menu-button small" onClick={() => setAppearance(randomAppearance(catalogs(sprites)))}>
-            Aleatório
-          </button>
         </div>
       </div>
 
-      <div className="creator-crowd">
-        <span className="creator-label">Viajantes sorteados com as mesmas peças</span>
-        <canvas ref={crowdCanvas} width={600} height={180} className="crowd-canvas" />
-        <button
-          className="menu-button small"
-          onClick={() => setCrowd(Array.from({ length: CROWD }, () => randomAppearance(catalogs(sprites))))}
-        >
-          Sortear viajantes
-        </button>
-      </div>
-
       <div className="panel-actions">
+        <button className="menu-button aleatorio" onClick={() => setAppearance(randomAppearance(catalogs(sprites)))}>
+          Aleatório
+        </button>
         <button className="menu-button" onClick={onCancel}>
           Voltar
         </button>
