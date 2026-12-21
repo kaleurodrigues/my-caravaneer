@@ -521,7 +521,7 @@ body,
 }
 /* Status da caravana na placa da região, no canto inferior esquerdo. */
 .hud-status {
-  max-width: 16rem;
+  max-width: 20rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

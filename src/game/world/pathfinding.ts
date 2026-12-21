@@ -10,6 +10,36 @@ export interface Path {
   /** Casas do caminho, da origem ao destino. */
   tiles: [number, number][];
   hours: number;
+  /**
+   * Índices das casas onde o trajeto faz curva (sempre a primeira e a última).
+   * Entre duas delas a caravana anda em linha reta, sem a escadinha da grade.
+   * Sem esta lista, cada casa conta como curva.
+   */
+  bends?: number[];
+}
+
+/**
+ * Posição suave da caravana no caminho: dentro de cada trecho reto, a fração das horas já
+ * andadas vira a mesma fração da reta entre as duas curvas.
+ */
+export function smoothPosition(path: Path, seg: number, progress: number): [number, number] {
+  const t = path.tiles;
+  const bends = path.bends ?? t.map((_, i) => i);
+  let k = 0;
+  while (k < bends.length - 2 && bends[k + 1] <= seg) k++;
+  const a = bends[k];
+  const b = bends[k + 1] ?? a;
+  if (a === b) return [t[a][0], t[a][1]];
+  let done = 0;
+  let total = 0;
+  for (let s = a; s < b; s++) {
+    const h = stepHours(t[s][0], t[s][1], t[s + 1][0], t[s + 1][1]);
+    total += h;
+    if (s < seg) done += h;
+    else if (s === seg) done += h * progress;
+  }
+  const f = total > 0 ? done / total : 0;
+  return [t[a][0] + (t[b][0] - t[a][0]) * f, t[a][1] + (t[b][1] - t[a][1]) * f];
 }
 
 function pathHours(tiles: [number, number][]): number {
@@ -85,7 +115,9 @@ export function findPath(
   if (sx === tx && sy === ty) return { tiles: [[sx, sy]], hours: 0 };
 
   const straight = line(sx, sy, tx, ty);
-  if (straight.every(([x, y]) => ok(x, y))) return { tiles: straight, hours: pathHours(straight) };
+  if (straight.every(([x, y]) => ok(x, y))) {
+    return { tiles: straight, hours: pathHours(straight), bends: [0, straight.length - 1] };
+  }
 
   const n = map.width * map.height;
   // Os vetores são reaproveitados entre buscas: o mapa tem quase 800 mil casas.

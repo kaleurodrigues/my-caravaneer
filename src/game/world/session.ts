@@ -1,6 +1,6 @@
 import type { GameState } from '../../save/saveManager';
 import { Fog } from './fog';
-import { findPath, stepHours, type Path } from './pathfinding';
+import { findPath, smoothPosition, stepHours, type Path } from './pathfinding';
 import { CONSUMED, START_CAMELS, consumption, withDefaults, type Supplies } from './supplies';
 import { BASE_KMH } from './terrain';
 import {
@@ -187,8 +187,14 @@ export class WorldSession {
     this.replan();
     if (this.legs.length !== this.stops.length) return { ok: false, reason: 'sem-caminho' };
     const tiles: [number, number][] = [[this.tileX, this.tileY]];
-    for (const leg of this.legs) tiles.push(...leg.path.tiles.slice(1));
-    const path: Path = { tiles, hours: this.legs.reduce((h, l) => h + l.hours, 0) };
+    const bends = [0];
+    for (const leg of this.legs) {
+      const base = tiles.length - 1;
+      const legBends = leg.path.bends ?? leg.path.tiles.map((_, i) => i);
+      for (const b of legBends.slice(1)) bends.push(base + b);
+      tiles.push(...leg.path.tiles.slice(1));
+    }
+    const path: Path = { tiles, hours: this.legs.reduce((h, l) => h + l.hours, 0), bends };
     this.world.x = this.tileX;
     this.world.y = this.tileY;
     this.activity = { kind: 'travel', path, seg: 0, progress: 0 };
@@ -422,15 +428,13 @@ export class WorldSession {
         this.advanceClock(need);
         a.seg++;
         a.progress = 0;
-        this.world.x = bx;
-        this.world.y = by;
+        [this.world.x, this.world.y] = smoothPosition(a.path, a.seg, 0);
         this.enterTile(bx, by);
       } else {
         a.progress += budget / segHours;
         this.advanceClock(budget);
         budget = 0;
-        this.world.x = ax + (bx - ax) * a.progress;
-        this.world.y = ay + (by - ay) * a.progress;
+        [this.world.x, this.world.y] = smoothPosition(a.path, a.seg, a.progress);
       }
     }
     if (a.seg >= tiles.length - 1 && this.activity === a) {
