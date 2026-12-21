@@ -210,8 +210,10 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     const inv = 1 / cam.zoom;
-    const cx = this.caravan.x;
-    const cy = this.caravan.y;
+    // Centro do desenho da caravana (a origem do sprite fica nos pés).
+    const mid = this.caravan.getCenter();
+    const cx = mid.x;
+    const cy = mid.y;
     const w = cam.getWorldPoint(p.x, p.y);
     const dist = Math.hypot(w.x - cx, w.y - cy) * cam.zoom;
     const R = 34; // distância da seta até a caravana, em pixels da tela
