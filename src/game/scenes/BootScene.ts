@@ -22,6 +22,8 @@ export class BootScene extends Phaser.Scene {
       }
     }
     for (const { key, path } of iconFiles()) this.load.image(key, path);
+    // Cenário do menu feito no PixelLab (céu, sol, ruínas e dunas numa imagem só).
+    this.load.image('menu-pixellab', 'sprites/menu/fundo.png');
   }
 
   create(): void {

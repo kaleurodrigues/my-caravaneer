@@ -8,6 +8,15 @@ const CARAVAN_SPEED = 18;
 const CAMEL_SPACING = 104;
 
 /**
+ * Qual cenário o menu usa: a imagem feita no PixelLab ou o pintado por código
+ * (menuBackdrop). Os dois ficam no projeto para comparar.
+ */
+const MENU_ART: 'pixellab' | 'codigo' = 'pixellab';
+/** Tamanho da imagem do PixelLab, em pixels da arte. */
+const ART_W = 400;
+const ART_H = 240;
+
+/**
  * Fundo animado do menu inicial: céu de fim de tarde, dunas e uma caravana
  * atravessando as dunas. Os botões ficam no React, por cima do canvas.
  */
@@ -112,9 +121,11 @@ export class MainMenuScene extends Phaser.Scene {
 
     // Pixel art só em escala inteira (1x, 2x ou 3x), para não deformar os pixels.
     const scale = Phaser.Math.Clamp(Math.floor(height / 360), 1, 3);
-    this.paintBackdrop(width, height, scale);
+    if (MENU_ART === 'pixellab') this.placePixelLabArt(width, height);
+    else this.paintBackdrop(width, height, scale);
     this.caravan.setScale(scale);
-    this.caravan.y = Math.round(height * 0.85);
+    // Na arte do PixelLab o chão escuro começa mais embaixo.
+    this.caravan.y = Math.round(height * (MENU_ART === 'pixellab' ? 0.9 : 0.85));
     if (this.caravan.x === 0) this.caravan.x = width * 0.35;
 
     for (const p of this.dust) {
@@ -138,5 +149,18 @@ export class MainMenuScene extends Phaser.Scene {
       tex.refresh();
       image.setTexture(key).setScale(scale);
     }
+  }
+
+  /**
+   * A imagem do PixelLab cobre a tela toda, ampliada por um número inteiro (pixels iguais),
+   * centrada na horizontal e presa embaixo; o que sobra em cima ou dos lados fica cortado.
+   */
+  private placePixelLabArt(width: number, height: number): void {
+    const zoom = Math.max(1, Math.ceil(Math.max(width / ART_W, height / ART_H)));
+    this.back
+      .setTexture('menu-pixellab')
+      .setScale(zoom)
+      .setPosition(Math.round((width - ART_W * zoom) / 2), height - ART_H * zoom);
+    this.front.setVisible(false);
   }
 }
