@@ -4,14 +4,37 @@ import { SETTLEMENT_TYPES, type SettlementType } from './worldMap';
 /** Tamanho, na tela, do quadro dos ícones de localidade (as imagens do PixelLab têm 64 px). */
 export const ICON_SIZE = 64;
 
-/** Chave da textura de um tipo. Uma imagem carregada no Boot com essa chave substitui o ícone provisório. */
-export const iconKey = (type: SettlementType) => `localidade-${type}`;
+/** Quantas imagens diferentes cada tipo tem em public/sprites/localidades/<tipo>-<n>.png (n a partir de 1). */
+export const ICON_VARIANTS: Record<SettlementType, number> = {
+  'vilarejo-pequeno': 4,
+  'vilarejo-medio': 4,
+  'vilarejo-grande': 4,
+  cidade: 4,
+  'forte-pequeno': 4,
+  'forte-medio': 4,
+};
 
-/** Arquivos opcionais em public/sprites/localidades/<tipo>.png; quando existem, valem no lugar dos provisórios. */
-export const iconPath = (type: SettlementType) => `sprites/localidades/${type}.png`;
+/** Chave da textura de uma variante de um tipo. Sem imagem carregada, vale o ícone provisório. */
+export const iconKey = (type: SettlementType, variant = 0) => `localidade-${type}-${variant}`;
 
-/** Tipos que já têm imagem em public/sprites/localidades; os outros usam o desenho provisório. */
-export const ICON_FILES: SettlementType[] = [...SETTLEMENT_TYPES];
+export const iconPath = (type: SettlementType, variant: number) => `sprites/localidades/${type}-${variant + 1}.png`;
+
+/**
+ * Variante fixa de cada localidade, tirada do id. Como não depende do tipo,
+ * uma vila que cresce troca de ícone mas continua sempre na mesma "linhagem".
+ */
+export function iconVariant(id: string, type: SettlementType): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return (h >>> 0) % ICON_VARIANTS[type];
+}
+
+/** Todas as imagens a carregar no Boot. */
+export function iconFiles(): { key: string; path: string }[] {
+  return SETTLEMENT_TYPES.flatMap((type) =>
+    Array.from({ length: ICON_VARIANTS[type] }, (_, v) => ({ key: iconKey(type, v), path: iconPath(type, v) })),
+  );
+}
 
 const INK = 0x2a1a14;
 const RUST = 0xc46a3a;
@@ -118,14 +141,16 @@ const DRAW: Record<SettlementType, (g: Phaser.GameObjects.Graphics) => void> = {
   },
 };
 
-/** Cria os ícones provisórios (desenhados em código) dos tipos que ainda não têm imagem. */
+/** Cria os ícones provisórios (desenhados em código) das variantes que não têm imagem. */
 export function ensureSettlementIcons(scene: Phaser.Scene): void {
   for (const type of SETTLEMENT_TYPES) {
-    const key = iconKey(type);
-    if (scene.textures.exists(key)) continue;
-    const g = scene.make.graphics({}, false);
-    DRAW[type](g);
-    g.generateTexture(key, 48, 48);
-    g.destroy();
+    for (let v = 0; v < ICON_VARIANTS[type]; v++) {
+      const key = iconKey(type, v);
+      if (scene.textures.exists(key)) continue;
+      const g = scene.make.graphics({}, false);
+      DRAW[type](g);
+      g.generateTexture(key, 48, 48);
+      g.destroy();
+    }
   }
 }

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { gameEvents } from '../events';
 import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
 import { cityAt, getActiveSession, type WorldSession } from '../world/session';
-import { ICON_SIZE, ensureSettlementIcons, iconKey } from '../world/settlementIcons';
+import { ICON_SIZE, ensureSettlementIcons, iconKey, iconVariant } from '../world/settlementIcons';
 import { REGIONS, idx, inBounds, type Settlement } from '../world/worldMap';
 
 const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4];
@@ -200,7 +200,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private makeMarker(place: Settlement): Marker {
-    const icon = this.add.image(center(place.x), center(place.y), iconKey(place.type)).setDepth(3);
+    const icon = this.add.image(center(place.x), center(place.y), iconKey(place.type, iconVariant(place.id, place.type))).setDepth(3);
     const label = this.add
       .text(center(place.x), center(place.y), place.name, {
         fontFamily: 'Georgia, serif',
@@ -220,7 +220,7 @@ export class WorldScene extends Phaser.Scene {
     this.settlementsVersion = this.session.settlementsVersion;
     for (const m of this.markers) {
       const type = this.session.settlementType(m.place);
-      m.icon.setTexture(iconKey(type));
+      m.icon.setTexture(iconKey(type, iconVariant(m.place.id, type)));
       m.important = type === 'cidade' || type === 'forte-medio';
       m.label.setFontSize(m.important ? 15 : 13);
     }

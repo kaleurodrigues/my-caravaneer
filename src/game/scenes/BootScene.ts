@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ICON_FILES, iconKey, iconPath } from '../world/settlementIcons';
+import { iconFiles } from '../world/settlementIcons';
 
 /** Caminhadas para leste: chave da animação e pasta dos quadros em public/sprites. */
 const WALKS = [
@@ -21,7 +21,7 @@ export class BootScene extends Phaser.Scene {
         this.load.image(`${walk.key}-${i}`, `${walk.dir}/frame_${n}.png`);
       }
     }
-    for (const type of ICON_FILES) this.load.image(iconKey(type), iconPath(type));
+    for (const { key, path } of iconFiles()) this.load.image(key, path);
   }
 
   create(): void {
