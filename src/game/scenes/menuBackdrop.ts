@@ -38,6 +38,9 @@ interface DuneStyle {
 const FAR: DuneStyle = { body: hex(0xb8643a), light: hex(0xd98a52), shade: hex(0x9a5034) };
 const MID: DuneStyle = { body: hex(0x8a4128), light: hex(0xb05a32), shade: hex(0x6e3220) };
 const NEAR: DuneStyle = { body: hex(0x5e2a1c), light: hex(0x7c3a22), shade: hex(0x461e15) };
+/** Dunas roxas, para combinar com o cenário de dunas do PixelLab. */
+const MID_ROXO: DuneStyle = { body: hex(0x5c1a4c), light: hex(0xd8506e), shade: hex(0x45133a) };
+const NEAR_ROXO: DuneStyle = { body: hex(0x3c0f34), light: hex(0xb8405e), shade: hex(0x2c0a26) };
 
 export interface Backdrop {
   width: number;
@@ -259,8 +262,8 @@ export function paintBackdrop(width: number, height: number, onlyDunes = false):
     }
   };
   if (!onlyDunes) dune(back, farBase, farAmp, farSeed, FAR);
-  dune(back, h * 0.78, h * 0.04, 0.4, MID);
-  dune(front, h * 0.9, h * 0.03, 2.9, NEAR);
+  dune(back, h * 0.78, h * 0.04, 0.4, onlyDunes ? MID_ROXO : MID);
+  dune(front, h * 0.9, h * 0.03, 2.9, onlyDunes ? NEAR_ROXO : NEAR);
 
   return { width: w, height: h, back, front };
 }

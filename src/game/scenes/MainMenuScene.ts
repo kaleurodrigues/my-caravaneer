@@ -125,8 +125,10 @@ export class MainMenuScene extends Phaser.Scene {
     // Pixel art só em escala inteira (1x, 2x ou 3x), para não deformar os pixels.
     const scale = Phaser.Math.Clamp(Math.floor(height / 360), 1, 3);
     if (MENU_ART === 'pixellab') {
-      // Cenário inteiro do PixelLab: céu, sol e dunas em camadas.
+      // Cenário do PixelLab ao fundo; por cima, dunas roxas por código atrás e na frente
+      // da caravana, que dão a profundidade.
       this.placePixelLabArt(width, height);
+      this.paintBackdrop(width, height, scale, true);
     } else this.paintBackdrop(width, height, scale);
     this.caravan.setScale(scale);
     // Na arte do PixelLab o chão escuro começa mais embaixo.
@@ -167,6 +169,6 @@ export class MainMenuScene extends Phaser.Scene {
       .setTexture('menu-pixellab')
       .setScale(zoom)
       .setPosition(Math.round(width - ART_W * zoom), Math.round(height - ART_H * zoom));
-    this.front.setVisible(false);
+    this.middle.setVisible(true);
   }
 }
