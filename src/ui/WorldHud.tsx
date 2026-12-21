@@ -271,50 +271,55 @@ export function WorldHud({ session, onExit }: Props) {
       />
 
       <div className="hud-plate hud-controls">
-        <div className={`hud-status${session.paused ? ' paused' : ''}`}>
-          {session.paused ? `Pausado · ${status}` : status}
-        </div>
-        <div className="hud-speed" role="group" aria-label="Velocidade do tempo">
-          <HudButton
-            icon="pausa"
+        {/* Velocidade: uma barra só, dividida em pausa e 1x a 4x. */}
+        <div className="speed-bar" role="group" aria-label="Velocidade do tempo">
+          <button
+            className={`speed-seg${session.paused ? ' on' : ''}`}
             title="Pausar (espaço)"
-            pressed={session.paused}
+            aria-label="Pausar (espaço)"
+            aria-pressed={session.paused}
             onClick={() => session.setPaused(!session.paused)}
-          />
+          >
+            <Icon name="pausa" />
+          </button>
           {SPEEDS.map((n) => (
-            <HudButton
+            <button
               key={n}
+              className={`speed-seg${!session.paused && session.speed === n ? ' on' : ''}`}
               title={`Velocidade ${n}x (tecla ${n})`}
-              pressed={!session.paused && session.speed === n}
+              aria-label={`Velocidade ${n}x (tecla ${n})`}
+              aria-pressed={!session.paused && session.speed === n}
               onClick={() => session.setSpeed(n)}
             >
               {n}x
-            </HudButton>
+            </button>
           ))}
         </div>
+        <span className="hud-divider" />
         <div className="hud-actions">
           {busy ? (
-            <HudButton icon="parar" title="Parar a caravana" onClick={() => session.stop()}>
-              Parar
-            </HudButton>
+            <HudButton className="small" icon="parar" title="Parar a caravana" onClick={() => session.stop()} />
           ) : (
             <>
               <HudButton
+                className="small"
                 icon="ampulheta"
                 title={session.waiting ? 'Parar de esperar' : 'Esperar: o tempo corre com a caravana parada'}
                 pressed={session.waiting}
                 onClick={() => session.toggleWait()}
               />
-              <HudButton icon="tenda" title="Acampar 8 horas" onClick={() => session.wait(CAMP_HOURS, 'Acampando')} />
+              <HudButton className="small" icon="tenda" title="Acampar 8 horas" onClick={() => session.wait(CAMP_HOURS, 'Acampando')} />
             </>
           )}
           <HudButton
+            className="small"
             icon="bussola"
             title="Planejador de viagem: clique no mapa para marcar paradas"
             pressed={session.planning}
             onClick={() => session.setPlanning(!session.planning)}
           />
           <HudButton
+            className="small"
             icon="bandeira"
             title="Visão política: territórios das facções"
             pressed={political}
@@ -323,7 +328,7 @@ export function WorldHud({ session, onExit }: Props) {
               setPolitical(!political);
             }}
           />
-          <HudButton icon="mira" title="Centralizar na caravana" onClick={() => gameEvents.emit('world-center')} />
+          <HudButton className="small" icon="mira" title="Centralizar na caravana" onClick={() => gameEvents.emit('world-center')} />
         </div>
       </div>
 
@@ -344,20 +349,20 @@ export function WorldHud({ session, onExit }: Props) {
 
       <div className="hud-plate hud-region">
         <div className="hud-title">{REGIONS[session.regionHere].name}</div>
-        {hover ? (
+        {/* Onde a caravana está e o que está fazendo. */}
+        <div className={`hud-status${session.paused ? ' paused' : ''}`} title={status}>
+          {session.paused ? `Pausado · ${status}` : status}
+        </div>
+        {city && activity.kind !== 'travel' && (
+          <div className="hud-kind">{SETTLEMENT_LABELS[session.settlementType(city)]}</div>
+        )}
+        {hover && (
           <div className="hud-hover">
             {hover.city ?? (hover.explored ? 'Areia' : 'Desconhecido')}
             {hover.kind && <div className="hud-kind">{hover.kind}</div>}
             {/* A facção só aparece quando é outra que a do título. */}
             {hover.region !== REGIONS[session.regionHere].name && <div className="hud-kind">{hover.region}</div>}
           </div>
-        ) : (
-          city && (
-            <div className="hud-hover">
-              {city.name}
-              <div className="hud-kind">{SETTLEMENT_LABELS[session.settlementType(city)]}</div>
-            </div>
-          )
         )}
       </div>
 
