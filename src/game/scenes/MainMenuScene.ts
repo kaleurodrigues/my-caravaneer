@@ -17,6 +17,28 @@ const ART_W = 400;
 const ART_H = 240;
 
 /**
+ * Passos: em que quadro da caminhada um pé toca o chão, e onde (em pixels do sprite,
+ * a partir do centro). Medido nos próprios quadros (linha do chão).
+ */
+const STEPS: Record<string, Record<number, number[]>> = {
+  'caravaneiro-andando-leste': { 3: [-4], 7: [2] },
+  'camelo-andando-leste': { 0: [-2], 4: [-15], 5: [28] },
+};
+/** Tamanho da pegada em pixels da arte: [largura, altura]. */
+const PRINT: Record<string, [number, number]> = {
+  'caravaneiro-andando-leste': [5, 2],
+  'camelo-andando-leste': [9, 3],
+};
+const PRINT_LIFE_MS = 20000;
+
+interface Grain {
+  dot: Phaser.GameObjects.Rectangle;
+  vx: number;
+  vy: number;
+  life: number;
+}
+
+/**
  * Fundo animado do menu inicial: céu de fim de tarde, dunas e uma caravana
  * atravessando as dunas. Os botões ficam no React, por cima do canvas.
  */
@@ -29,7 +51,15 @@ export class MainMenuScene extends Phaser.Scene {
   private front!: Phaser.GameObjects.Image;
   private caravan!: Phaser.GameObjects.Container;
   private dust: Phaser.GameObjects.Arc[] = [];
+  /** Pegadas na areia: ficam onde foram feitas e somem aos poucos. */
+  private marks!: Phaser.GameObjects.Layer;
+  /** Grãos de areia levantados a cada passo. */
+  private grains: Grain[] = [];
+  /** Quem deixa pegadas, e a última pose vista de cada um. */
+  private walkers: { sprite: Phaser.GameObjects.Sprite; anim: string; last: string }[] = [];
   /** Silhuetas projetadas no chão, cada uma copiando o quadro do seu dono. */
+  /** Sombras projetadas, num grupo à parte para ficarem por baixo das pegadas. */
+  private shadows!: Phaser.GameObjects.Container;
   private casts: { cast: Phaser.GameObjects.Sprite; owner: Phaser.GameObjects.Sprite }[] = [];
 
   constructor() {
@@ -42,6 +72,8 @@ export class MainMenuScene extends Phaser.Scene {
     }
     this.back = this.add.image(0, 0, 'menu-fundo').setOrigin(0, 0);
     this.middle = this.add.image(0, 0, 'menu-meio').setOrigin(0, 0).setVisible(false);
+    this.shadows = this.add.container(0, 0);
+    this.marks = this.add.layer();
     // A caravana passa entre as dunas do meio e as da frente, abaixo dos botões.
     this.caravan = this.buildCaravan();
     this.front = this.add.image(0, 0, 'menu-frente').setOrigin(0, 0);
@@ -64,6 +96,7 @@ export class MainMenuScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const dt = delta / 1000;
 
+    this.shadows.setPosition(this.caravan.x, this.caravan.y).setScale(this.caravan.scaleX);
     for (const { cast, owner } of this.casts) {
       if (cast.texture !== owner.texture) cast.setTexture(owner.texture.key, owner.frame.name);
       else if (cast.frame !== owner.frame) cast.setFrame(owner.frame.name);
@@ -74,6 +107,20 @@ export class MainMenuScene extends Phaser.Scene {
     // Recomeça pela esquerda quando o último camelo sai da tela.
     if (this.caravan.x - 3 * CAMEL_SPACING * scale > width) {
       this.caravan.x = -80 * scale;
+    }
+
+    this.checkSteps();
+    for (let i = this.grains.length - 1; i >= 0; i--) {
+      const g = this.grains[i];
+      g.life -= dt;
+      g.vy += 260 * scale * dt; // gravidade
+      g.dot.x += g.vx * dt;
+      g.dot.y += g.vy * dt;
+      g.dot.setAlpha(Math.max(0, Math.min(1, g.life / 0.25)));
+      if (g.life <= 0 || g.dot.y > this.caravan.y + 2 * scale) {
+        g.dot.destroy();
+        this.grains.splice(i, 1);
+      }
     }
 
     for (const p of this.dust) {
@@ -107,14 +154,18 @@ export class MainMenuScene extends Phaser.Scene {
     // Âncoras no ponto em que os pés tocam o chão em cada quadro.
     const walker = this.add.sprite(60, 0, 'caravaneiro-andando-leste-0').setOrigin(0.5, 73 / 88);
     walker.play('caravaneiro-andando-leste');
-    container.add([cast(walker), walker]);
+    this.leaveTracks(walker, 'caravaneiro-andando-leste');
+    this.shadows.add(cast(walker));
+    container.add(walker);
 
     for (let i = 0; i < 3; i++) {
       const x = -18 - i * CAMEL_SPACING;
       const camel = this.add.sprite(x, 0, 'camelo-andando-leste-0').setOrigin(0.5, 110 / 136);
       // Cada camelo começa num quadro diferente, para não andarem em sincronia.
       camel.play({ key: 'camelo-andando-leste', startFrame: (i * 3) % 8 });
-      container.add([cast(camel), camel]);
+      this.leaveTracks(camel, 'camelo-andando-leste');
+      this.shadows.add(cast(camel));
+      container.add(camel);
     }
     return container;
   }
@@ -170,5 +221,61 @@ export class MainMenuScene extends Phaser.Scene {
       .setScale(zoom)
       .setPosition(Math.round(width - ART_W * zoom), Math.round(height - ART_H * zoom));
     this.middle.setVisible(true);
+  }
+
+  /** A cada quadro em que um pé pisa, deixa uma pegada e levanta uns grãos de areia. */
+  private leaveTracks(sprite: Phaser.GameObjects.Sprite, anim: string): void {
+    this.walkers.push({ sprite, anim, last: '' });
+  }
+
+  /** Confere, quadro a quadro, quem trocou de pose e se a nova pose é um passo. */
+  private checkSteps(): void {
+    for (const w of this.walkers) {
+      const key = w.sprite.texture.key;
+      if (key === w.last) continue;
+      w.last = key;
+      const n = Number(key.slice(key.lastIndexOf('-') + 1));
+      for (const off of STEPS[w.anim][n] ?? []) this.step(w.sprite, off, PRINT[w.anim]);
+    }
+  }
+
+  private step(sprite: Phaser.GameObjects.Sprite, offset: number, [pw, ph]: [number, number]): void {
+    const scale = this.caravan.scaleX;
+    const x = Math.round(this.caravan.x + (sprite.x + offset) * scale);
+    const y = Math.round(this.caravan.y + Phaser.Math.Between(0, 1) * scale);
+    const purple = MENU_ART === 'pixellab';
+    // Pegada: um rebaixo escuro com a borda de trás clara (a areia empurrada).
+    const light = purple ? 0xe07a8e : 0xd08a5a;
+    const dark = purple ? 0x14040f : 0x2e140c;
+    // Pegada: um rebaixo escuro arredondado, com a areia empurrada formando um risco claro em cima.
+    const rim = this.add.rectangle(x, y - scale, (pw - 1) * scale, scale, light, 0.75).setOrigin(0.5, 0);
+    const hole = this.add.rectangle(x, y, pw * scale, (ph - 1) * scale || scale, dark, 0.75).setOrigin(0.5, 0);
+    const lip = this.add.rectangle(x, y + Math.max(1, ph - 1) * scale, (pw - 2) * scale, scale, dark, 0.6).setOrigin(0.5, 0);
+    this.marks.add([rim, hole, lip]);
+    this.tweens.add({
+      targets: [hole, rim, lip],
+      alpha: 0,
+      delay: PRINT_LIFE_MS * 0.4,
+      duration: PRINT_LIFE_MS * 0.6,
+      onComplete: () => {
+        hole.destroy();
+        rim.destroy();
+        lip.destroy();
+      },
+    });
+
+    // Grãos chutados para trás e para cima.
+    const sand = purple ? [0xe07a8a, 0xb8405e, 0xf0a0a0] : [0xe0a070, 0xc9814a, 0xf2c48a];
+    const count = Phaser.Math.Between(3, 6);
+    for (let i = 0; i < count; i++) {
+      const dot = this.add.rectangle(x, y, scale, scale, sand[i % sand.length]).setOrigin(0.5, 1);
+      this.marks.add(dot);
+      this.grains.push({
+        dot,
+        vx: Phaser.Math.FloatBetween(-55, -10) * scale,
+        vy: Phaser.Math.FloatBetween(-70, -30) * scale,
+        life: Phaser.Math.FloatBetween(0.35, 0.6),
+      });
+    }
   }
 }
