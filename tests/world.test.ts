@@ -1,8 +1,8 @@
 import { createNewGameState, type GameState } from '../src/save/saveManager';
 import { Fog } from '../src/game/world/fog';
-import { findPath, hoursPerTile } from '../src/game/world/pathfinding';
+import { findPath } from '../src/game/world/pathfinding';
 import { WorldSession, cityAt, formatClock, formatDuration } from '../src/game/world/session';
-import { BASE_KMH, ROAD_SPEED, TILE_KM, Terrain, TERRAINS } from '../src/game/world/terrain';
+import { BASE_KMH, HOURS_PER_TILE, TILE_KM } from '../src/game/world/terrain';
 import {
   REGIONS,
   SETTLEMENT_TYPES,
@@ -10,7 +10,6 @@ import {
   WORLD_VERSION,
   getWorldMap,
   idx,
-  isPassable,
   reachable,
   regionChain,
   settlementById,
@@ -41,20 +40,15 @@ const gate = (region: number) => map.settlements.find((s) => s.unlocks === regio
 describe('mapa do mundo', () => {
   it('é sempre igual', () => {
     expect(getWorldMap()).toBe(map);
-    expect(map.terrain.length).toBe(map.width * map.height);
+    expect(map.region.length).toBe(map.width * map.height);
   });
 
   it('leva uns 3 meses para atravessar de oeste a leste', () => {
-    // 16 h de marcha por dia, em terreno médio (entre areia e as variações).
+    // 16 h de marcha por dia, sempre na mesma velocidade.
     const km = map.width * TILE_KM;
-    const days = km / (BASE_KMH * 0.9) / 16;
+    const days = km / BASE_KMH / 16;
     expect(days).toBeGreaterThan(80);
     expect(days).toBeLessThan(100);
-  });
-
-  it('tem todos os tipos de terreno', () => {
-    const seen = new Set(map.terrain);
-    for (const t of Object.values(Terrain)) expect(seen.has(t)).toBe(true);
   });
 
   it('tem todos os tipos de localidade, com nomes e ids únicos', () => {
@@ -63,10 +57,6 @@ describe('mapa do mundo', () => {
     expect(new Set(map.settlements.map((s) => s.id)).size).toBe(map.settlements.length);
     expect(new Set(map.settlements.map((s) => s.name)).size).toBe(map.settlements.length);
     expect(map.settlements.length).toBeGreaterThan(60);
-  });
-
-  it('cada localidade fica num chão transitável', () => {
-    for (const s of map.settlements) expect(isPassable(map, s.x, s.y), s.id).toBe(true);
   });
 
   it('cada região fechada tem um forte de passagem na região de onde se parte', () => {
@@ -89,24 +79,15 @@ describe('mapa do mundo', () => {
     }
   });
 
-  it('estradas são raras e só ligam lugares muito próximos', () => {
-    expect(map.roads.length).toBeGreaterThan(0);
-    expect(map.roads.length).toBeLessThan(map.settlements.length / 4);
-    for (const [a, b] of map.roads) {
-      const sa = settlementById(a)!;
-      const sb = settlementById(b)!;
-      expect(Math.hypot(sa.x - sb.x, sa.y - sb.y)).toBeLessThan(14);
-    }
-  });
 });
 
 describe('caminho', () => {
-  it('dunas são mais lentas que salina e estrada é a mais rápida', () => {
-    expect(TERRAINS[Terrain.Dunas].speed).toBeLessThan(TERRAINS[Terrain.Areia].speed);
-    expect(TERRAINS[Terrain.Salina].speed).toBeGreaterThan(TERRAINS[Terrain.Areia].speed);
-    const [a] = map.roads[0];
-    const s = settlementById(a)!;
-    expect(hoursPerTile(map, s.x, s.y)).toBeCloseTo(TILE_KM / (BASE_KMH * ROAD_SPEED), 9);
+  it('vai em linha reta e o tempo só depende da distância', () => {
+    const path = findPath(map, [100, 100], [110, 100], () => true)!;
+    expect(path.tiles).toHaveLength(11);
+    expect(path.hours).toBeCloseTo(10 * HOURS_PER_TILE, 9);
+    const diagonal = findPath(map, [100, 100], [105, 105], () => true)!;
+    expect(diagonal.hours).toBeCloseTo(5 * Math.SQRT2 * HOURS_PER_TILE, 9);
   });
 
   it('não entra em região fechada', () => {
@@ -190,21 +171,11 @@ describe('sessão do mapa', () => {
     expect(s.travelTo(inside.x, inside.y).ok).toBe(true);
   });
 
-  it('recusa destino fechado ou intransitável', () => {
+  it('recusa destino em região fechada ou fora do mapa', () => {
     const s = newSession();
     const locked = map.settlements.find((p) => p.region === 1)!;
     expect(s.travelTo(locked.x, locked.y)).toEqual({ ok: false, reason: 'bloqueada' });
-    let mountain = -1;
-    for (let i = 0; i < map.terrain.length; i++) {
-      if (map.terrain[i] === Terrain.Montanha && map.region[i] === 0 && !map.road[i]) {
-        mountain = i;
-        break;
-      }
-    }
-    expect(s.travelTo(mountain % map.width, Math.floor(mountain / map.width))).toEqual({
-      ok: false,
-      reason: 'intransitavel',
-    });
+    expect(s.travelTo(-1, 5)).toEqual({ ok: false, reason: 'intransitavel' });
   });
 
   it('parar no meio do caminho deixa a caravana no deserto', () => {

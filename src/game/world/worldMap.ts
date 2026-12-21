@@ -1,12 +1,17 @@
 import { fbm, hash2 } from './noise';
-import { TERRAINS, Terrain } from './terrain';
 import { SETTLEMENT_NAMES, FORT_NAMES } from './names';
+
+/**
+ * O mundo é um deserto só de areia: não há terreno nem estradas que mudem a
+ * velocidade. O que existe sobre a areia são as regiões (abertas aos poucos)
+ * e as localidades, que ficam separadas do chão para poderem mudar de tipo.
+ */
 
 /** Tamanho do mundo em casas (cada casa tem TILE_KM quilômetros). */
 export const WORLD_W = 1024;
 export const WORLD_H = 768;
 /** Muda quando o mapa muda de um jeito que invalida posições e névoa salvas. */
-export const WORLD_VERSION = 3;
+export const WORLD_VERSION = 4;
 
 export interface Region {
   id: number;
@@ -16,22 +21,18 @@ export interface Region {
   cy: number;
   /** Região vizinha de onde se entra nesta (null = região inicial). */
   parent: number | null;
-  elevBias: number;
-  duneBias: number;
-  moistBias: number;
-  saltFlats: boolean;
 }
 
 export const REGIONS: Region[] = [
-  { id: 0, name: 'Baixada do Sal', cx: 170, cy: 630, parent: null, elevBias: -0.03, duneBias: -0.04, moistBias: 0, saltFlats: true },
-  { id: 1, name: 'Mar de Dunas', cx: 512, cy: 650, parent: 0, elevBias: -0.05, duneBias: 0.13, moistBias: -0.05, saltFlats: false },
-  { id: 2, name: 'Serras Partidas', cx: 160, cy: 380, parent: 0, elevBias: 0.08, duneBias: -0.1, moistBias: 0.03, saltFlats: false },
-  { id: 3, name: 'Planalto Rachado', cx: 500, cy: 390, parent: 2, elevBias: 0.03, duneBias: -0.03, moistBias: -0.02, saltFlats: true },
-  { id: 4, name: 'Costa Morta', cx: 860, cy: 640, parent: 1, elevBias: -0.02, duneBias: 0.04, moistBias: 0.04, saltFlats: false },
-  { id: 5, name: 'Vale das Torres', cx: 850, cy: 380, parent: 3, elevBias: 0.02, duneBias: 0, moistBias: 0.08, saltFlats: false },
-  { id: 6, name: 'Ermo Branco', cx: 170, cy: 120, parent: 2, elevBias: 0, duneBias: 0.02, moistBias: -0.04, saltFlats: true },
-  { id: 7, name: 'Cinzal', cx: 510, cy: 120, parent: 3, elevBias: 0.05, duneBias: -0.05, moistBias: -0.08, saltFlats: false },
-  { id: 8, name: 'Fim da Estrada', cx: 860, cy: 120, parent: 5, elevBias: 0.04, duneBias: 0.05, moistBias: 0, saltFlats: false },
+  { id: 0, name: 'Baixada do Sal', cx: 170, cy: 630, parent: null },
+  { id: 1, name: 'Mar de Dunas', cx: 512, cy: 650, parent: 0 },
+  { id: 2, name: 'Serras Partidas', cx: 160, cy: 380, parent: 0 },
+  { id: 3, name: 'Planalto Rachado', cx: 500, cy: 390, parent: 2 },
+  { id: 4, name: 'Costa Morta', cx: 860, cy: 640, parent: 1 },
+  { id: 5, name: 'Vale das Torres', cx: 850, cy: 380, parent: 3 },
+  { id: 6, name: 'Ermo Branco', cx: 170, cy: 120, parent: 2 },
+  { id: 7, name: 'Cinzal', cx: 510, cy: 120, parent: 3 },
+  { id: 8, name: 'Fim da Estrada', cx: 860, cy: 120, parent: 5 },
 ];
 
 /** Tipos de localidade. Vilarejos podem crescer até virar cidade; o tipo fica no save. */
@@ -72,14 +73,8 @@ export interface Settlement {
 export interface WorldMap {
   width: number;
   height: number;
-  terrain: Uint8Array;
   region: Uint8Array;
-  /** 1 onde há estrada. */
-  road: Uint8Array;
-  /** Altitude em [0, 1], usada para o sombreado do relevo. */
-  elevation: Float32Array;
   settlements: Settlement[];
-  roads: [string, string][];
 }
 
 export const START_ID = 'poco-velho';
@@ -127,11 +122,6 @@ export function line(x0: number, y0: number, x1: number, y1: number): [number, n
   return out;
 }
 
-export function isPassable(map: WorldMap, x: number, y: number): boolean {
-  const i = idx(x, y);
-  return map.road[i] === 1 || TERRAINS[map.terrain[i] as Terrain].speed > 0;
-}
-
 /** Regiões abertas no caminho da inicial até esta (inclusive). */
 export function regionChain(id: number): number[] {
   const chain: number[] = [];
@@ -139,7 +129,7 @@ export function regionChain(id: number): number[] {
   return chain;
 }
 
-/** Busca pelas casas transitáveis alcançáveis a partir de (sx, sy), só nas regiões permitidas. */
+/** Casas alcançáveis a partir de (sx, sy) andando só pelas regiões permitidas. */
 export function reachable(map: WorldMap, sx: number, sy: number, allowed: Set<number>): Uint8Array {
   const seen = new Uint8Array(map.width * map.height);
   const stack = [idx(sx, sy)];
@@ -154,36 +144,13 @@ export function reachable(map: WorldMap, sx: number, sy: number, allowed: Set<nu
         const ny = y + dy;
         if (!inBounds(nx, ny)) continue;
         const j = idx(nx, ny);
-        if (seen[j] || !isPassable(map, nx, ny) || !allowed.has(map.region[j])) continue;
+        if (seen[j] || !allowed.has(map.region[j])) continue;
         seen[j] = 1;
         stack.push(j);
       }
     }
   }
   return seen;
-}
-
-function baseTerrain(x: number, y: number, region: Region, e: number): Terrain {
-  const moisture = fbm(x / 34, y / 34, 23, 5) + region.moistBias;
-  const dunes = fbm(x / 24, y / 24, 37, 4) + region.duneBias;
-  if (e > 0.68) return Terrain.Montanha;
-  if (e > 0.61) return Terrain.Serra;
-  if (region.saltFlats && e < 0.37) return Terrain.Salina;
-  if (dunes > 0.6) return Terrain.Dunas;
-  if (moisture > 0.66) return Terrain.Cerrado;
-  if (e > 0.54) return Terrain.Pedregal;
-  return Terrain.Areia;
-}
-
-function paintDisc(cx: number, cy: number, radius: number, paint: (x: number, y: number, d: number) => void): void {
-  for (let y = Math.floor(cy - radius); y <= Math.ceil(cy + radius); y++) {
-    for (let x = Math.floor(cx - radius); x <= Math.ceil(cx + radius); x++) {
-      if (!inBounds(x, y)) continue;
-      // Borda irregular para não parecer um círculo perfeito.
-      const d = Math.hypot(x - cx, y - cy) + (hash2(x, y, 91) - 0.5) * 1.2;
-      if (d <= radius) paint(x, y, d);
-    }
-  }
 }
 
 /** Distância mínima, em casas, entre localidades (fora as vilas satélite). */
@@ -210,69 +177,42 @@ function slug(name: string): string {
 }
 
 function generate(): WorldMap {
-  const n = WORLD_W * WORLD_H;
   const map: WorldMap = {
     width: WORLD_W,
     height: WORLD_H,
-    terrain: new Uint8Array(n),
-    region: new Uint8Array(n),
-    road: new Uint8Array(n),
-    elevation: new Float32Array(n),
+    region: new Uint8Array(WORLD_W * WORLD_H),
     settlements: [],
-    roads: [],
   };
-
   for (let y = 0; y < WORLD_H; y++) {
-    for (let x = 0; x < WORLD_W; x++) {
-      const i = idx(x, y);
-      const r = REGIONS[regionAt(x, y)];
-      let e = fbm(x / 70, y / 70, 11, 6) + r.elevBias;
-      // Borda do mundo: uma cordilheira fecha o mapa.
-      const edge = Math.min(x, y, WORLD_W - 1 - x, WORLD_H - 1 - y);
-      if (edge < 8) e += (8 - edge) * 0.05;
-      map.region[i] = r.id;
-      map.elevation[i] = e;
-      map.terrain[i] = baseTerrain(x, y, r, e);
-    }
+    for (let x = 0; x < WORLD_W; x++) map.region[idx(x, y)] = regionAt(x, y);
   }
+  joinEnclaves(map);
+  placeSettlements(map);
+  return map;
+}
 
-  // Ruínas e oásis espalhados, alguns por região.
+/**
+ * A distorção das fronteiras pode deixar pedacinhos de uma região ilhados dentro de outra.
+ * Esses pedaços passam a pertencer à região em volta, para toda região ser um bloco só.
+ */
+function joinEnclaves(map: WorldMap): void {
   for (const r of REGIONS) {
-    for (let k = 0; k < 4; k++) {
-      const x = Math.round(r.cx + (hash2(k, r.id, 401) - 0.5) * 260);
-      const y = Math.round(r.cy + (hash2(k, r.id, 402) - 0.5) * 200);
-      if (!inBounds(x, y) || map.region[idx(x, y)] !== r.id) continue;
-      if (k < 2) {
-        const radius = 3 + hash2(k, r.id, 403) * 3;
-        paintDisc(x, y, radius, (px, py) => {
-          if (hash2(px, py, 77) < 0.75) map.terrain[idx(px, py)] = Terrain.Ruinas;
-        });
-      } else {
-        const lake = 1.5 + hash2(k, r.id, 404) * 2;
-        paintDisc(x, y, lake + 3, (px, py, d) => {
-          map.terrain[idx(px, py)] = d <= lake ? Terrain.Lago : Terrain.Oasis;
-        });
+    const main = reachable(map, r.cx, r.cy, new Set([r.id]));
+    for (let i = 0; i < map.region.length; i++) {
+      if (map.region[i] !== r.id || main[i]) continue;
+      // Procura um vizinho de outra região e adota a região dele.
+      const x = i % WORLD_W;
+      const y = (i / WORLD_W) | 0;
+      for (let d = 1; d < 400; d++) {
+        const candidates: [number, number][] = [[x - d, y], [x + d, y], [x, y - d], [x, y + d]];
+        const hit = candidates.find(([cx, cy]) => inBounds(cx, cy) && map.region[idx(cx, cy)] !== r.id);
+        if (hit) {
+          map.region[i] = map.region[idx(hit[0], hit[1])];
+          break;
+        }
       }
     }
   }
-
-  placeSettlements(map);
-
-  // Em volta de cada localidade o chão é transitável e não muito lento.
-  for (const s of map.settlements) {
-    paintDisc(s.x, s.y, 2, (x, y) => {
-      const i = idx(x, y);
-      if (TERRAINS[map.terrain[i] as Terrain].speed < 0.6) map.terrain[i] = Terrain.Areia;
-    });
-  }
-  for (const [a, b] of map.roads) {
-    const sa = map.settlements.find((s) => s.id === a)!;
-    const sb = map.settlements.find((s) => s.id === b)!;
-    for (const [x, y] of line(sa.x, sa.y, sb.x, sb.y)) map.road[idx(x, y)] = 1;
-  }
-
-  carvePasses(map);
-  return map;
 }
 
 function placeSettlements(map: WorldMap): void {
@@ -283,9 +223,7 @@ function placeSettlements(map: WorldMap): void {
   const usable = (x: number, y: number, region: number, spacing: number) => {
     if (!inBounds(x, y)) return false;
     const edge = Math.min(x, y, WORLD_W - 1 - x, WORLD_H - 1 - y);
-    if (edge < 14) return false;
-    const i = idx(x, y);
-    if (map.region[i] !== region || TERRAINS[map.terrain[i] as Terrain].speed === 0) return false;
+    if (edge < 14 || map.region[idx(x, y)] !== region) return false;
     return list.every((s) => Math.hypot(s.x - x, s.y - y) >= spacing);
   };
   const add = (name: string, type: SettlementType, x: number, y: number, unlocks: number | null = null) => {
@@ -334,7 +272,7 @@ function placeSettlements(map: WorldMap): void {
     }
   }
 
-  // Cada cidade tem uma vila satélite bem perto, ligada por estrada: as únicas estradas do mapa.
+  // Cada cidade tem uma vila bem perto, como um bairro de fora.
   for (const city of list.filter((s) => s.type === 'cidade')) {
     for (let k = 0; k < 40; k++) {
       const angle = hash2(k, city.x, 701) * Math.PI * 2;
@@ -342,36 +280,8 @@ function placeSettlements(map: WorldMap): void {
       const x = Math.round(city.x + Math.cos(angle) * dist);
       const y = Math.round(city.y + Math.sin(angle) * dist);
       if (!usable(x, y, city.region, 7)) continue;
-      const village = add(take(names, k + city.x), 'vilarejo-pequeno', x, y);
-      map.roads.push([city.id, village.id]);
+      add(take(names, k + city.x), 'vilarejo-pequeno', x, y);
       break;
-    }
-  }
-}
-
-/**
- * Garante que todas as localidades sejam alcançáveis assim que a região delas abre,
- * usando só as regiões já abertas, abrindo passagens de serra onde montanhas ou lagos isolam alguma.
- */
-function carvePasses(map: WorldMap): void {
-  const start = map.settlements.find((s) => s.id === START_ID)!;
-  const order = [...REGIONS].sort((a, b) => regionChain(a.id).length - regionChain(b.id).length);
-  for (const region of order) {
-    const allowed = new Set(regionChain(region.id));
-    for (let guard = 0; guard < 60; guard++) {
-      const seen = reachable(map, start.x, start.y, allowed);
-      const here = map.settlements.filter((s) => allowed.has(s.region));
-      const lost = here.find((s) => !seen[idx(s.x, s.y)]);
-      if (!lost) break;
-      const target = here
-        .filter((s) => seen[idx(s.x, s.y)])
-        .sort((a, b) => Math.hypot(a.x - lost.x, a.y - lost.y) - Math.hypot(b.x - lost.x, b.y - lost.y))[0];
-      for (const [x, y] of line(lost.x, lost.y, target.x, target.y)) {
-        const i = idx(x, y);
-        if (TERRAINS[map.terrain[i] as Terrain].speed === 0) map.terrain[i] = Terrain.Serra;
-        // A passagem precisa ficar dentro das regiões já abertas.
-        if (!allowed.has(map.region[i])) map.region[i] = lost.region;
-      }
     }
   }
 }

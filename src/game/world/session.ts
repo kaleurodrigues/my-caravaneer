@@ -1,7 +1,6 @@
 import type { GameState } from '../../save/saveManager';
 import { Fog } from './fog';
 import { findPath, stepHours, type Path } from './pathfinding';
-import { TERRAINS, type Terrain } from './terrain';
 import {
   REGIONS,
   START_ID,
@@ -99,14 +98,6 @@ export class WorldSession {
     return Math.round(this.world.y);
   }
 
-  get terrainHere(): Terrain {
-    return this.map.terrain[idx(this.tileX, this.tileY)] as Terrain;
-  }
-
-  get onRoad(): boolean {
-    return this.map.road[idx(this.tileX, this.tileY)] === 1;
-  }
-
   get regionHere(): number {
     return this.map.region[idx(this.tileX, this.tileY)];
   }
@@ -147,7 +138,7 @@ export class WorldSession {
     let total = 0;
     const t = a.path.tiles;
     for (let s = a.seg; s < t.length - 1; s++) {
-      const h = stepHours(this.map, t[s][0], t[s][1], t[s + 1][0], t[s + 1][1]);
+      const h = stepHours(t[s][0], t[s][1], t[s + 1][0], t[s + 1][1]);
       total += s === a.seg ? h * (1 - a.progress) : h;
     }
     return total;
@@ -167,9 +158,6 @@ export class WorldSession {
   travelTo(x: number, y: number): TravelResult {
     if (!inBounds(x, y)) return { ok: false, reason: 'intransitavel' };
     if (!this.isUnlocked(this.map.region[idx(x, y)])) return { ok: false, reason: 'bloqueada' };
-    if (TERRAINS[this.map.terrain[idx(x, y)] as Terrain].speed === 0 && !this.map.road[idx(x, y)]) {
-      return { ok: false, reason: 'intransitavel' };
-    }
     if (x === this.tileX && y === this.tileY) return { ok: false, reason: 'aqui' };
     const path = findPath(this.map, [this.tileX, this.tileY], [x, y], (r) => this.isUnlocked(r));
     if (!path) return { ok: false, reason: 'sem-caminho' };
@@ -248,7 +236,7 @@ export class WorldSession {
     while (budget > 0 && a.seg < tiles.length - 1) {
       const [ax, ay] = tiles[a.seg];
       const [bx, by] = tiles[a.seg + 1];
-      const segHours = stepHours(this.map, ax, ay, bx, by);
+      const segHours = stepHours(ax, ay, bx, by);
       const need = (1 - a.progress) * segHours;
       if (budget >= need) {
         budget -= need;

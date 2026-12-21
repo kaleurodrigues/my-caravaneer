@@ -14,8 +14,6 @@ export interface GameEvents {
 }
 
 export interface WorldHover {
-  terrain: string;
-  speed: number;
   region: string;
   locked: boolean;
   explored: boolean;

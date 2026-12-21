@@ -1,17 +1,9 @@
-import { BASE_KMH, ROAD_SPEED, TERRAINS, TILE_KM, type Terrain } from './terrain';
-import { idx, inBounds, type WorldMap } from './worldMap';
+import { HOURS_PER_TILE } from './terrain';
+import { idx, inBounds, line, type WorldMap } from './worldMap';
 
-/** Horas para atravessar uma casa; Infinity se for intransitável. */
-export function hoursPerTile(map: WorldMap, x: number, y: number): number {
-  const i = idx(x, y);
-  const speed = map.road[i] ? ROAD_SPEED : TERRAINS[map.terrain[i] as Terrain].speed;
-  return speed > 0 ? TILE_KM / (BASE_KMH * speed) : Infinity;
-}
-
-/** Custo, em horas, de ir de uma casa a uma vizinha. */
-export function stepHours(map: WorldMap, ax: number, ay: number, bx: number, by: number): number {
-  const diagonal = ax !== bx && ay !== by;
-  return ((hoursPerTile(map, ax, ay) + hoursPerTile(map, bx, by)) / 2) * (diagonal ? Math.SQRT2 : 1);
+/** Custo, em horas, de ir de uma casa a uma vizinha (a diagonal é mais longa). */
+export function stepHours(ax: number, ay: number, bx: number, by: number): number {
+  return ax !== bx && ay !== by ? HOURS_PER_TILE * Math.SQRT2 : HOURS_PER_TILE;
 }
 
 export interface Path {
@@ -20,9 +12,11 @@ export interface Path {
   hours: number;
 }
 
-let buffers: { cost: Float32Array; parent: Int32Array; closed: Uint8Array } | null = null;
-
-const MIN_HOURS = TILE_KM / (BASE_KMH * ROAD_SPEED);
+function pathHours(tiles: [number, number][]): number {
+  let hours = 0;
+  for (let k = 0; k < tiles.length - 1; k++) hours += stepHours(tiles[k][0], tiles[k][1], tiles[k + 1][0], tiles[k + 1][1]);
+  return hours;
+}
 
 /** Fila de prioridade simples (heap binário) por custo estimado. */
 class Heap {
@@ -71,8 +65,11 @@ class Heap {
   }
 }
 
+let buffers: { cost: Float32Array; parent: Int32Array; closed: Uint8Array } | null = null;
+
 /**
- * Caminho mais rápido (A*) em 8 direções, levando em conta o terreno.
+ * Caminho da caravana. Como o deserto é todo igual, ela vai em linha reta;
+ * só quando a reta cruza uma região fechada é que contorna a fronteira (A*).
  * `canEnter` diz se uma região está liberada. Devolve null se não houver caminho.
  */
 export function findPath(
@@ -83,10 +80,12 @@ export function findPath(
 ): Path | null {
   const [sx, sy] = from;
   const [tx, ty] = to;
-  const ok = (x: number, y: number) =>
-    inBounds(x, y) && hoursPerTile(map, x, y) < Infinity && canEnter(map.region[idx(x, y)]);
+  const ok = (x: number, y: number) => inBounds(x, y) && canEnter(map.region[idx(x, y)]);
   if (!ok(tx, ty)) return null;
   if (sx === tx && sy === ty) return { tiles: [[sx, sy]], hours: 0 };
+
+  const straight = line(sx, sy, tx, ty);
+  if (straight.every(([x, y]) => ok(x, y))) return { tiles: straight, hours: pathHours(straight) };
 
   const n = map.width * map.height;
   // Os vetores são reaproveitados entre buscas: o mapa tem quase 800 mil casas.
@@ -100,7 +99,7 @@ export function findPath(
   const heuristic = (x: number, y: number) => {
     const dx = Math.abs(x - tx);
     const dy = Math.abs(y - ty);
-    return (Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy)) * MIN_HOURS;
+    return (Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy)) * HOURS_PER_TILE;
   };
 
   const start = idx(sx, sy);
@@ -122,11 +121,11 @@ export function findPath(
         const nx = x + dx;
         const ny = y + dy;
         if (!ok(nx, ny)) continue;
-        // Não corta quina entre duas casas bloqueadas.
+        // Não corta a quina de uma região fechada.
         if (dx && dy && !ok(x + dx, y) && !ok(x, y + dy)) continue;
         const j = idx(nx, ny);
         if (closed[j]) continue;
-        const c = cost[i] + stepHours(map, x, y, nx, ny);
+        const c = cost[i] + stepHours(x, y, nx, ny);
         if (c < cost[j]) {
           cost[j] = c;
           parent[j] = i;
@@ -140,8 +139,5 @@ export function findPath(
   const tiles: [number, number][] = [];
   for (let i = goal; i !== -1; i = parent[i]) tiles.push([i % map.width, (i / map.width) | 0]);
   tiles.reverse();
-  // Soma em precisão dupla (o custo da busca é Float32).
-  let hours = 0;
-  for (let k = 0; k < tiles.length - 1; k++) hours += stepHours(map, tiles[k][0], tiles[k][1], tiles[k + 1][0], tiles[k + 1][1]);
-  return { tiles, hours };
+  return { tiles, hours: pathHours(tiles) };
 }

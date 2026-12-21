@@ -1,7 +1,6 @@
 import { useEffect, useReducer, useState } from 'react';
 import { gameEvents, type WorldHover } from '../game/events';
 import { formatClock, formatDuration, type WorldSession } from '../game/world/session';
-import { ROAD_SPEED, TERRAINS } from '../game/world/terrain';
 import { REGIONS } from '../game/world/worldMap';
 
 interface Props {
@@ -20,11 +19,6 @@ export function nightAlpha(hour: number): number {
   if (hour > 17 && hour < 21) return ((hour - 17) / 4) * 0.5;
   if (hour >= 4 && hour < 7) return ((7 - hour) / 3) * 0.5;
   return 0.5;
-}
-
-function speedLabel(speed: number): string {
-  if (speed === 0) return 'intransitável';
-  return `${Math.round(speed * 100)}% da velocidade`;
 }
 
 /** Barra do mapa-múndi: relógio, situação da caravana e comandos. */
@@ -48,7 +42,6 @@ export function WorldHud({ session, onExit }: Props) {
   const { state, world, activity } = session;
   const city = session.cityHere;
   const busy = activity.kind !== 'idle';
-  const here = TERRAINS[session.terrainHere];
 
   let status: string;
   if (activity.kind === 'travel') status = `Viajando · chegada em ${formatDuration(session.remainingHours)}`;
@@ -92,14 +85,9 @@ export function WorldHud({ session, onExit }: Props) {
         <div>
           <strong>{REGIONS[session.regionHere].name}</strong>
         </div>
-        <div>
-          Aqui: {session.onRoad ? 'Estrada' : here.name} ({speedLabel(session.onRoad ? ROAD_SPEED : here.speed)})
-        </div>
         {hover && (
           <div className="world-panel-hover">
-            Cursor: {hover.city ? `${hover.city} · ` : ''}
-            {hover.terrain}
-            {hover.explored && ` (${speedLabel(hover.speed)})`}
+            Cursor: {hover.city ?? (hover.explored ? 'Areia' : 'Desconhecido')}
             <br />
             {hover.region}
             {hover.locked && ' · região fechada'}

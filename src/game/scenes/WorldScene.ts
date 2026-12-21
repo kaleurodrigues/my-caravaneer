@@ -3,7 +3,6 @@ import { gameEvents } from '../events';
 import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
 import { cityAt, getActiveSession, type WorldSession } from '../world/session';
 import { ICON_SIZE, ensureSettlementIcons, iconKey } from '../world/settlementIcons';
-import { ROAD_SPEED, TERRAINS, type Terrain } from '../world/terrain';
 import { REGIONS, idx, inBounds, type Settlement } from '../world/worldMap';
 
 const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4];
@@ -367,14 +366,11 @@ export class WorldScene extends Phaser.Scene {
     const map = s.map;
     const i = idx(x, y);
     const explored = s.fog.isExplored(x, y);
-    const info = TERRAINS[map.terrain[i] as Terrain];
     const region = map.region[i];
     const place = explored ? this.placeNear(x, y) : undefined;
     g.lineStyle(1 / this.cameras.main.zoom, 0xf3d9a4, 0.8);
     g.strokeRect(x * TILE_PX, y * TILE_PX, TILE_PX, TILE_PX);
     gameEvents.emit('world-hover', {
-      terrain: explored ? (map.road[i] ? 'Estrada' : info.name) : 'Desconhecido',
-      speed: map.road[i] ? ROAD_SPEED : info.speed,
       region: REGIONS[region].name,
       locked: !s.isUnlocked(region),
       explored,
