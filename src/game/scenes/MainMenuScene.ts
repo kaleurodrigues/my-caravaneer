@@ -11,7 +11,7 @@ const CAMEL_SPACING = 104;
  * Qual cenário o menu usa: a imagem feita no PixelLab ou o pintado por código
  * (menuBackdrop). Os dois ficam no projeto para comparar.
  */
-const MENU_ART: 'pixellab' | 'codigo' = 'pixellab';
+const MENU_ART: 'pixellab' | 'codigo' = 'codigo';
 /** Tamanho da imagem do PixelLab, em pixels da arte. */
 const ART_W = 400;
 const ART_H = 240;
@@ -29,7 +29,7 @@ const PRINT: Record<string, [number, number]> = {
   'caravaneiro-andando-leste': [5, 2],
   'camelo-andando-leste': [9, 3],
 };
-const PRINT_LIFE_MS = 20000;
+const PRINT_LIFE_MS = 9000;
 
 interface Grain {
   dot: Phaser.GameObjects.Rectangle;
@@ -245,21 +245,21 @@ export class MainMenuScene extends Phaser.Scene {
     const y = Math.round(this.caravan.y + Phaser.Math.Between(0, 1) * scale);
     const purple = MENU_ART === 'pixellab';
     // Pegada: um rebaixo escuro com a borda de trás clara (a areia empurrada).
-    const light = purple ? 0xe07a8e : 0xd08a5a;
-    const dark = purple ? 0x14040f : 0x2e140c;
-    // Pegada: um rebaixo escuro arredondado, com a areia empurrada formando um risco claro em cima.
-    const rim = this.add.rectangle(x, y - scale, (pw - 1) * scale, scale, light, 0.75).setOrigin(0.5, 0);
-    const hole = this.add.rectangle(x, y, pw * scale, (ph - 1) * scale || scale, dark, 0.75).setOrigin(0.5, 0);
-    const lip = this.add.rectangle(x, y + Math.max(1, ph - 1) * scale, (pw - 2) * scale, scale, dark, 0.6).setOrigin(0.5, 0);
-    this.marks.add([rim, hole, lip]);
+    // Pegada: só um rebaixo escuro e arredondado, sem borda clara (que emendava numa linha).
+    // Cada uma cai numa altura um pouco diferente, para as pegadas não formarem um risco contínuo.
+    const dark = purple ? 0x14040f : 0x3a180e;
+    const py = y + Phaser.Math.Between(0, 2) * scale;
+    const deep = Math.max(1, ph - 1);
+    const hole = this.add.rectangle(x, py, pw * scale, deep * scale, dark, 0.4).setOrigin(0.5, 0);
+    const lip = this.add.rectangle(x, py + deep * scale, (pw - 2) * scale, scale, dark, 0.28).setOrigin(0.5, 0);
+    this.marks.add([hole, lip]);
     this.tweens.add({
-      targets: [hole, rim, lip],
+      targets: [hole, lip],
       alpha: 0,
       delay: PRINT_LIFE_MS * 0.4,
       duration: PRINT_LIFE_MS * 0.6,
       onComplete: () => {
         hole.destroy();
-        rim.destroy();
         lip.destroy();
       },
     });
