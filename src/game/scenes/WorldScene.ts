@@ -197,9 +197,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * Bússola: um anel de latão em volta da caravana com os rumos marcados, uma agulha
-   * apontando para o cursor e o ângulo em graus (0 = norte, sentido horário). O tamanho
-   * fica igual na tela em qualquer zoom.
+   * Bússola: uma seta de latão saindo da caravana na direção do cursor, com a linha
+   * tracejada até ele e o ângulo em graus (0 = norte, sentido horário). O tamanho fica
+   * igual na tela em qualquer zoom.
    */
   private drawCompass(): void {
     const g = this.compassGfx.clear();
@@ -214,7 +214,7 @@ export class WorldScene extends Phaser.Scene {
     const cy = this.caravan.y;
     const w = cam.getWorldPoint(p.x, p.y);
     const dist = Math.hypot(w.x - cx, w.y - cy) * cam.zoom;
-    const R = 46; // raio do anel, em pixels da tela
+    const R = 34; // distância da seta até a caravana, em pixels da tela
     if (dist < R * 0.6) {
       this.compassText.setVisible(false);
       return;
@@ -235,20 +235,7 @@ export class WorldScene extends Phaser.Scene {
       g.lineBetween(cx + ux * d, cy + uy * d, cx + ux * e, cy + uy * e);
     }
 
-    // Anel: aro escuro, latão por cima e um disco translúcido no meio.
-    g.fillStyle(0x2a1a14, 0.25).fillCircle(cx, cy, r);
-    g.lineStyle(5 * inv, 0x2a1a14, 0.85).strokeCircle(cx, cy, r);
-    g.lineStyle(2.5 * inv, 0xc98a4a, 1).strokeCircle(cx, cy, r);
-    // Marcas: compridas nos pontos cardeais, curtas nos colaterais, pontinhos a cada 15°.
-    for (let a = 0; a < 360; a += 15) {
-      const t = (a * Math.PI) / 180;
-      const sx = Math.sin(t);
-      const sy = -Math.cos(t);
-      const len = (a % 90 === 0 ? 9 : a % 45 === 0 ? 6 : 3) * inv;
-      g.lineStyle((a % 90 === 0 ? 3 : 2) * inv, a === 0 ? 0xff7a4a : 0xffd27a, 1);
-      g.lineBetween(cx + sx * r, cy + sy * r, cx + sx * (r - len), cy + sy * (r - len));
-    }
-    // Agulha: triângulo de latão apontando para o cursor, por fora do anel.
+    // Seta: triângulo de latão apontando para o cursor.
     const tip = r + 12 * inv;
     const base = r - 2 * inv;
     const half = 6 * inv;
