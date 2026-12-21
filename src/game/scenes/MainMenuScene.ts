@@ -7,7 +7,7 @@ import { paintBackdrop, trailY } from './menuBackdrop';
  * do próprio passo, para o pé apoiado ficar parado na areia em vez de escorregar:
  * o pé do camelo recua ~9 pixels por quadro e o do caravaneiro ~4,5 (medido nos quadros).
  */
-const CARAVAN_SPEED = 54;
+const CARAVAN_SPEED = 30;
 const STRIDE: Record<string, number> = {
   'caravaneiro-andando-leste': 4.5,
   'camelo-andando-leste': 9,
