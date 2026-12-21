@@ -428,3 +428,41 @@ body,
   font-size: 0.9rem;
   font-style: italic;
 }
+
+/* Painel de desenvolvimento (só no modo dev). */
+.dev-toggle,
+.dev-panel {
+  position: absolute;
+  top: 4rem;
+  right: 1rem;
+  font-family: monospace;
+  color: var(--sand);
+  background: rgba(30, 50, 52, 0.92);
+  border: 2px dashed #4fa3a5;
+}
+.dev-toggle {
+  padding: 0.2rem 0.6rem;
+  cursor: pointer;
+}
+.dev-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 15rem;
+  padding: 0.6rem 0.8rem;
+}
+.dev-panel-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.dev-close {
+  color: var(--sand);
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.dev-panel small {
+  opacity: 0.7;
+}

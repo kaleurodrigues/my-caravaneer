@@ -326,6 +326,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private clickTile(x: number, y: number): void {
+    if (this.session.devTeleport) {
+      this.session.teleport(x, y);
+      return;
+    }
     // Clicar perto de uma cidade conhecida vai direto para ela.
     const city = cityAt(x, y) ?? CITIES.find((c) => Math.hypot(c.x - x, c.y - y) <= 2.5);
     if (city && this.session.fog.isExplored(city.x, city.y)) {

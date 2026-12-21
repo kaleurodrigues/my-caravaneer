@@ -228,3 +228,22 @@ describe('sessão do mapa', () => {
     expect(formatClock(13.5)).toBe('13:30');
   });
 });
+
+describe('atalhos de desenvolvimento', () => {
+  it('teletransporta sem passar tempo e libera a região da cidade de destino', () => {
+    const s = newSession();
+    const mirante = cityById('mirante')!;
+    expect(s.teleport(mirante.x, mirante.y)).toBe(true);
+    expect([s.tileX, s.tileY]).toEqual([mirante.x, mirante.y]);
+    expect(s.world.hour).toBe(8);
+    expect(s.state.location).toBe('mirante');
+    expect(s.world.unlockedRegions).toContain(1);
+  });
+
+  it('revela o mapa todo e abre todas as regiões', () => {
+    const s = newSession();
+    s.revealAll();
+    expect(s.fog.isExplored(map.width - 1, map.height - 1)).toBe(true);
+    expect([...s.world.unlockedRegions].sort()).toEqual([0, 1, 2, 3]);
+  });
+});

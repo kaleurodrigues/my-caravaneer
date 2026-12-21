@@ -3,6 +3,7 @@ import { createGame } from './game/createGame';
 import { gameEvents } from './game/events';
 import { WorldSession, setActiveSession } from './game/world/session';
 import { SaveManager } from './save/saveManager';
+import { DevPanel } from './ui/DevPanel';
 import { MainMenu } from './ui/MainMenu';
 import { WorldHud } from './ui/WorldHud';
 
@@ -63,6 +64,7 @@ export function App() {
       <div className="ui-layer">
         {mode === 'menu' && <MainMenu saves={saves} onStart={play} />}
         {mode === 'world' && session && <WorldHud session={session} onExit={exitToMenu} />}
+        {import.meta.env.DEV && mode === 'world' && session && <DevPanel session={session} />}
       </div>
     </div>
   );

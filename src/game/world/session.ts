@@ -160,6 +160,34 @@ export class WorldSession {
     this.notify();
   }
 
+  // --- Atalhos de desenvolvimento (o painel só existe no modo dev) ---
+
+  /** Quando ligado, clicar no mapa teletransporta em vez de viajar. */
+  devTeleport = false;
+
+  /** Põe a caravana na casa (x, y) na hora, sem passar tempo. Ignora regiões fechadas. */
+  teleport(x: number, y: number): boolean {
+    if (!inBounds(x, y)) return false;
+    this.activity = { kind: 'idle' };
+    this.world.x = x;
+    this.world.y = y;
+    this.fogVersion++;
+    this.enterTile(x, y);
+    this.settle();
+    this.save();
+    this.notify();
+    return true;
+  }
+
+  /** Revela o mapa todo e abre todas as regiões. */
+  revealAll(): void {
+    this.fog.bits.fill(255);
+    for (const r of REGIONS) if (!this.isUnlocked(r.id)) this.world.unlockedRegions.push(r.id);
+    this.fogVersion++;
+    this.save();
+    this.notify();
+  }
+
   /** Avança o jogo; só há passagem de tempo durante viagem ou espera. */
   tick(realSeconds: number): void {
     const a = this.activity;
