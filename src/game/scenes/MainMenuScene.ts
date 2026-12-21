@@ -125,9 +125,8 @@ export class MainMenuScene extends Phaser.Scene {
     // Pixel art só em escala inteira (1x, 2x ou 3x), para não deformar os pixels.
     const scale = Phaser.Math.Clamp(Math.floor(height / 360), 1, 3);
     if (MENU_ART === 'pixellab') {
-      // Céu, sol e ruínas do PixelLab; as dunas são as pintadas por código, por cima.
+      // Cenário inteiro do PixelLab: céu, sol e dunas em camadas.
       this.placePixelLabArt(width, height);
-      this.paintBackdrop(width, height, scale, true);
     } else this.paintBackdrop(width, height, scale);
     this.caravan.setScale(scale);
     // Na arte do PixelLab o chão escuro começa mais embaixo.
@@ -158,15 +157,16 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   /**
-   * A imagem do PixelLab cobre a tela toda, ampliada por um número inteiro (pixels iguais),
-   * centrada na horizontal e presa embaixo; o que sobra em cima ou dos lados fica cortado.
+   * A imagem do PixelLab cobre a tela toda, presa embaixo e à direita (onde está o sol);
+   * o que sobra à esquerda ou em cima fica cortado. A ampliação é a menor que cobre a tela,
+   * mesmo não sendo inteira, para não cortar demais a imagem.
    */
   private placePixelLabArt(width: number, height: number): void {
-    const zoom = Math.max(1, Math.ceil(Math.max(width / ART_W, height / ART_H)));
+    const zoom = Math.max(width / ART_W, height / ART_H);
     this.back
       .setTexture('menu-pixellab')
       .setScale(zoom)
-      .setPosition(Math.round((width - ART_W * zoom) / 2), height - ART_H * zoom);
-    this.middle.setVisible(true);
+      .setPosition(Math.round(width - ART_W * zoom), Math.round(height - ART_H * zoom));
+    this.front.setVisible(false);
   }
 }

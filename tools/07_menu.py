@@ -29,6 +29,13 @@ LAYERS = {
         "lit by the sun in the lower third, getting darker rust brown toward the bottom, no people, no animals, no text",
         400, 240, False,
     ),
+    "dunas": (
+        "wide side-view desert landscape at sunset made of many layered sharp sand dunes, smooth curved dune crests "
+        "with thin bright golden rim light along each ridge, a big pale yellow sun setting between distant dunes in the "
+        "right half, dusky purple and magenta sky with soft bands, distant small ruined towers on the horizon, "
+        "dunes getting darker purple toward the bottom, empty flat dune ground in the lower third, no people, no animals, no text",
+        400, 240, False,
+    ),
     "frente": (
         "isolated foreground ground layer for a side-scrolling game: one long low wavy band of dark rust brown "
         "sand dune running across the whole width at the bottom, thin light orange rim along the wavy top edge, "
