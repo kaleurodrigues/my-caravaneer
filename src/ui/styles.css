@@ -177,22 +177,25 @@ body,
 /* Placa de metal rebitada (PixelLab), esticada em 9 partes. A moldura tem 16 px no desenho. */
 .hud-plate {
   position: absolute;
-  color: var(--ink);
+  color: #fff3d6;
   border-style: solid;
   border-width: 16px;
   border-image: var(--hud-placa) 16 fill / 16px round;
   image-rendering: pixelated;
-  padding: 0.1rem 0.35rem;
-  font-size: 0.95rem;
-  line-height: 1.3;
-  text-shadow: 0 1px 0 rgba(255, 228, 170, 0.45);
+  padding: 0.15rem 0.45rem;
+  font-size: 1.1rem;
+  font-weight: bold;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  text-shadow: -1px -1px 0 #2a1a14, 1px -1px 0 #2a1a14, -1px 1px 0 #2a1a14, 1px 1px 0 #2a1a14, 0 2px 0 #2a1a14, 0 0 4px rgba(20, 10, 6, 0.8);
   filter: drop-shadow(0 4px 0 rgba(20, 10, 6, 0.55));
 }
 .hud-name {
   font-weight: bold;
   font-variant: small-caps;
-  letter-spacing: 0.04em;
-  font-size: 1.05rem;
+  letter-spacing: 0.05em;
+  font-size: 1.2rem;
+  color: #ffd27a;
 }
 .hud-row {
   display: flex;
@@ -224,9 +227,9 @@ body,
   padding: 0 0.6rem;
   font: inherit;
   font-weight: bold;
-  font-size: 1rem;
-  color: var(--ink);
-  text-shadow: 0 1px 0 rgba(255, 228, 170, 0.5);
+  font-size: 1.1rem;
+  color: #fff3d6;
+  text-shadow: -1px -1px 0 #2a1a14, 1px -1px 0 #2a1a14, -1px 1px 0 #2a1a14, 1px 1px 0 #2a1a14, 0 2px 0 #2a1a14, 0 0 4px rgba(20, 10, 6, 0.8);
   background: none;
   border: none;
   cursor: pointer;
@@ -256,7 +259,7 @@ body,
   transform: translateY(3px);
   filter: drop-shadow(0 0 0 transparent);
   color: #ffd27a;
-  text-shadow: 0 0 6px rgba(242, 145, 74, 0.9), 0 1px 0 #2a1a14;
+  text-shadow: -1px -1px 0 #2a1a14, 1px -1px 0 #2a1a14, -1px 1px 0 #2a1a14, 1px 1px 0 #2a1a14, 0 2px 0 #2a1a14, 0 0 4px rgba(20, 10, 6, 0.8), 0 0 8px rgba(242, 145, 74, 0.9);
 }
 .hud-button:active::before,
 .hud-button.pressed::before {
@@ -292,12 +295,10 @@ body,
 }
 .hud-status {
   text-align: center;
-  font-style: italic;
-  font-weight: bold;
-  min-width: 15rem;
+  min-width: 16rem;
 }
 .hud-status.paused {
-  color: #8c3f22;
+  color: #ffb06a;
 }
 .hud-speed,
 .hud-actions {
@@ -316,8 +317,8 @@ body,
 }
 .hud-hover {
   margin-top: 0.2rem;
-  font-size: 0.9rem;
-  font-weight: bold;
+  font-size: 1rem;
+  color: #f2d29b;
 }
 
 .hud > .world-toasts {
