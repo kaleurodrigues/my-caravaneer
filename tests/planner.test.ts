@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { createNewGameState } from '../src/save/saveManager';
+import { WorldSession } from '../src/game/world/session';
+import { CAMEL_PER_DAY, PERSON_PER_DAY, START_SUPPLIES, consumption } from '../src/game/world/supplies';
+import { BASE_KMH } from '../src/game/world/terrain';
+
+const newSession = () => new WorldSession(createNewGameState(), () => {});
+
+describe('suprimentos', () => {
+  it('calcula o consumo por dia de pessoas e camelos', () => {
+    const c = consumption(48, 1, 3);
+    expect(c.food).toBeCloseTo(2 * (PERSON_PER_DAY.food + 3 * CAMEL_PER_DAY.food));
+    expect(c.water).toBeCloseTo(2 * (PERSON_PER_DAY.water + 3 * CAMEL_PER_DAY.water));
+  });
+
+  it('cada jogo novo tem os seus próprios suprimentos', () => {
+    const a = newSession();
+    const b = newSession();
+    a.supplies.food = 1;
+    expect(b.supplies.food).toBe(START_SUPPLIES.food);
+  });
+
+  it('gasta comida e água com o tempo e avisa quando acaba', () => {
+    const s = newSession();
+    const said: string[] = [];
+    s.onMessage((t) => said.push(t));
+    s.wait(24, 'Acampando');
+    for (let i = 0; i < 100 && s.activity.kind !== 'idle'; i++) s.tick(1);
+    const day = consumption(24, s.crew, s.camels);
+    expect(s.supplies.food).toBeCloseTo(START_SUPPLIES.food - day.food);
+    expect(s.supplies.water).toBeCloseTo(START_SUPPLIES.water - day.water);
+
+    s.supplies.water = 1;
+    s.wait(5, 'Esperando');
+    for (let i = 0; i < 100 && s.activity.kind !== 'idle'; i++) s.tick(1);
+    expect(s.supplies.water).toBe(0);
+    expect(said).toContain('A água acabou!');
+  });
+});
+
+describe('planejador de viagem', () => {
+  it('soma trechos, distância, tempo e suprimentos', () => {
+    const s = newSession();
+    const [x, y] = [s.tileX, s.tileY];
+    expect(s.addStop(x + 3, y).ok).toBe(true);
+    expect(s.addStop(x + 3, y + 4).ok).toBe(true);
+    const p = s.planSummary;
+    expect(p.legs).toHaveLength(2);
+    expect(p.hours).toBeCloseTo(p.legs[0].hours + p.legs[1].hours);
+    expect(p.km).toBeCloseTo(p.hours * BASE_KMH);
+    expect(p.need.water).toBeCloseTo(consumption(p.hours, s.crew, s.camels).water);
+    expect(p.have).toBe(s.supplies);
+  });
+
+  it('desfaz e limpa paradas', () => {
+    const s = newSession();
+    s.addStop(s.tileX + 2, s.tileY);
+    s.addStop(s.tileX + 2, s.tileY + 2);
+    s.undoStop();
+    expect(s.stops).toHaveLength(1);
+    s.clearPlan();
+    expect(s.planSummary.legs).toHaveLength(0);
+  });
+
+  it('parte seguindo todas as paradas e chega na última', () => {
+    const s = newSession();
+    const [x, y] = [s.tileX, s.tileY];
+    s.setPlanning(true);
+    s.addStop(x + 2, y);
+    s.addStop(x + 2, y + 2);
+    expect(s.startPlan().ok).toBe(true);
+    expect(s.planning).toBe(false);
+    for (let i = 0; i < 1000 && s.activity.kind !== 'idle'; i++) s.tick(1);
+    expect([s.tileX, s.tileY]).toEqual([x + 2, y + 2]);
+  });
+
+  it('não marca parada no mesmo lugar da anterior', () => {
+    const s = newSession();
+    expect(s.addStop(s.tileX, s.tileY)).toEqual({ ok: false, reason: 'aqui' });
+  });
+});

@@ -67,6 +67,8 @@ export class WorldScene extends Phaser.Scene {
   private compassGfx!: Phaser.GameObjects.Graphics;
   private compassText!: Phaser.GameObjects.Text;
   private pointerIn = false;
+  /** Números das paradas do plano de viagem (reaproveitados a cada quadro). */
+  private stopLabels: Phaser.GameObjects.Text[] = [];
   private fogVersion = -1;
   private settlementsVersion = -1;
   private hoverTile: [number, number] | null = null;
@@ -426,6 +428,7 @@ export class WorldScene extends Phaser.Scene {
 
   private drawPath(): void {
     const g = this.pathGfx.clear();
+    this.drawPlan(g);
     const a = this.session.activity;
     if (a.kind !== 'travel') return;
     const zoom = this.cameras.main.zoom;
@@ -453,6 +456,44 @@ export class WorldScene extends Phaser.Scene {
       g.lineBetween(cx - r, cy - r, cx + r, cy + r);
       g.lineBetween(cx - r, cy + r, cx + r, cy - r);
     }
+  }
+
+  /**
+   * Plano de viagem: o caminho de cada trecho em pontinhos laranja e cada parada com um
+   * marco numerado. O tamanho fica igual na tela em qualquer zoom.
+   */
+  private drawPlan(g: Phaser.GameObjects.Graphics): void {
+    const legs = this.session.legs;
+    const zoom = this.cameras.main.zoom;
+    const inv = 1 / zoom;
+    const step = Math.max(1, Math.round(2 / zoom));
+    for (const [color, radius] of [
+      [0x2a1a14, 2.4],
+      [0xf2914a, 1.5],
+    ]) {
+      g.fillStyle(color, 1);
+      for (const leg of legs) {
+        const t = leg.path.tiles;
+        for (let i = 1; i < t.length - 1; i += step) g.fillCircle(center(t[i][0]), center(t[i][1]), radius * inv);
+      }
+    }
+    legs.forEach((leg, i) => {
+      const x = center(leg.to[0]);
+      const y = center(leg.to[1]);
+      g.fillStyle(0x2a1a14, 1).fillCircle(x, y, 10 * inv);
+      g.fillStyle(0xf2914a, 1).fillCircle(x, y, 8 * inv);
+      let label = this.stopLabels[i];
+      if (!label) {
+        label = this.add
+          .text(0, 0, '', { fontFamily: 'Georgia, serif', fontSize: '12px', fontStyle: 'bold', color: '#2a1a14' })
+          .setOrigin(0.5)
+          .setResolution(2)
+          .setDepth(4.5);
+        this.stopLabels.push(label);
+      }
+      label.setText(String(i + 1)).setPosition(x, y).setScale(inv).setVisible(true);
+    });
+    for (let i = legs.length; i < this.stopLabels.length; i++) this.stopLabels[i].setVisible(false);
   }
 
   private tileAt(pointer: Phaser.Input.Pointer): [number, number] {
@@ -570,6 +611,11 @@ export class WorldScene extends Phaser.Scene {
     if (place) {
       x = place.x;
       y = place.y;
+    }
+    if (this.session.planning) {
+      const planned = this.session.addStop(x, y);
+      if (!planned.ok && planned.reason !== 'aqui') this.session.say(REFUSALS[planned.reason]);
+      return;
     }
     const result = this.session.travelTo(x, y);
     // A câmera fica onde o jogador deixou; só volta à caravana pelo botão de centralizar.

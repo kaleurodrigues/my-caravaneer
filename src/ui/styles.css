@@ -434,6 +434,87 @@ body,
 }
 .hud-actions .hud-button {
   flex: 1;
+  white-space: nowrap;
+  padding: 0 0.45rem;
+}
+
+/* Suprimentos no relógio. */
+.hud-supplies {
+  font-size: 1rem;
+  color: #f2d29b;
+  gap: 0.9rem;
+}
+.hud-supplies .short,
+.planner-supplies tr.short td {
+  color: #ff8a6a;
+}
+
+/* Planejador de viagem: placa à esquerda, acima da região. */
+.hud-planner {
+  left: 0.6rem;
+  top: 8.5rem;
+  width: 19rem;
+  font-size: 1rem;
+}
+.planner-hint {
+  margin: 0.3rem 0;
+  color: #f2d29b;
+  font-weight: normal;
+}
+.planner-legs {
+  margin: 0.3rem 0;
+  padding-left: 1.4rem;
+  max-height: 9rem;
+  overflow-y: auto;
+}
+.planner-legs li,
+.planner-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.planner-legs li::marker {
+  color: #f2914a;
+}
+.planner-stop {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.planner-total {
+  border-top: 2px solid rgba(42, 26, 20, 0.6);
+  padding-top: 0.2rem;
+  color: #ffd27a;
+}
+.planner-arrival {
+  color: #f2d29b;
+  margin-bottom: 0.3rem;
+}
+.planner-supplies {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0.4rem;
+}
+.planner-supplies th,
+.planner-supplies td {
+  text-align: right;
+  padding: 0 0.2rem;
+}
+.planner-supplies tbody th {
+  text-align: left;
+}
+.planner-supplies thead th {
+  color: #f2d29b;
+  font-size: 0.85rem;
+}
+.planner-buttons {
+  display: flex;
+  gap: 0.25rem;
+}
+.planner-buttons .hud-button {
+  flex: 1;
+  font-size: 0.95rem;
+  padding: 0 0.3rem;
 }
 
 /* Barra de zoom: placa vertical na lateral direita, com trilho, marcos e cursor de chapa. */

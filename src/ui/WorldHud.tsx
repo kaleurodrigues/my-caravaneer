@@ -86,6 +86,81 @@ function ZoomBar({ zoom }: { zoom: WorldZoom }) {
   );
 }
 
+const kg = (n: number) => `${Math.ceil(n)} kg`;
+const litros = (n: number) => `${Math.ceil(n)} L`;
+const km = (n: number) => `${Math.round(n).toLocaleString('pt-BR')} km`;
+
+/**
+ * Planejador de viagem: lista os trechos marcados no mapa com distância e tempo, a chegada
+ * e quanto de comida e água a viagem gasta perto do que a caravana tem.
+ */
+function PlannerPanel({ session }: { session: WorldSession }) {
+  const plan = session.planSummary;
+  const short = (need: number, have: number) => (need > have ? ' short' : '');
+  return (
+    <div className="hud-plate hud-planner" role="region" aria-label="Planejador de viagem">
+      <div className="hud-name">Planejador de viagem</div>
+      {plan.legs.length === 0 ? (
+        <div className="planner-hint">Clique no mapa para marcar as paradas.</div>
+      ) : (
+        <>
+          <ol className="planner-legs">
+            {plan.legs.map((leg, i) => (
+              <li key={i}>
+                <span className="planner-stop">{leg.place ?? `Parada ${i + 1}`}</span>
+                <span>
+                  {km(leg.km)} · {formatDuration(leg.hours)}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div className="planner-total">
+            <span>Total</span>
+            <span>
+              {km(plan.km)} · {formatDuration(plan.hours)}
+            </span>
+          </div>
+          <div className="planner-arrival">
+            Chegada: dia {plan.arrivalDay}, {formatClock(plan.arrivalHour)}
+          </div>
+          <table className="planner-supplies">
+            <thead>
+              <tr>
+                <th />
+                <th>Precisa</th>
+                <th>Tem</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className={short(plan.need.food, plan.have.food)}>
+                <th>Comida</th>
+                <td>{kg(plan.need.food)}</td>
+                <td>{kg(plan.have.food)}</td>
+              </tr>
+              <tr className={short(plan.need.water, plan.have.water)}>
+                <th>Água</th>
+                <td>{litros(plan.need.water)}</td>
+                <td>{litros(plan.have.water)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </>
+      )}
+      <div className="planner-buttons">
+        <HudButton title="Partir seguindo o plano" onClick={() => session.startPlan()}>
+          Partir
+        </HudButton>
+        <HudButton title="Desfazer a última parada" onClick={() => session.undoStop()}>
+          Desfazer
+        </HudButton>
+        <HudButton title="Apagar todas as paradas" onClick={() => session.clearPlan()}>
+          Limpar
+        </HudButton>
+      </div>
+    </div>
+  );
+}
+
 /** HUD do mapa-múndi: placas de metal nos cantos, com relógio, controles e informações. */
 export function WorldHud({ session, onExit }: Props) {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
@@ -151,6 +226,10 @@ export function WorldHud({ session, onExit }: Props) {
           <Icon name="moeda" label="Moedas" />
           <span>{state.money}</span>
         </div>
+        <div className="hud-row hud-supplies">
+          <span className={session.supplies.food <= 0 ? 'short' : undefined}>Comida {kg(session.supplies.food)}</span>
+          <span className={session.supplies.water <= 0 ? 'short' : undefined}>Água {litros(session.supplies.water)}</span>
+        </div>
       </div>
 
       <HudButton className="hud-menu" icon="engrenagem" title="Menu principal (o jogo é salvo)" onClick={onExit} />
@@ -192,11 +271,19 @@ export function WorldHud({ session, onExit }: Props) {
               </HudButton>
             </>
           )}
+          <HudButton
+            title="Planejador de viagem: clique no mapa para marcar paradas"
+            pressed={session.planning}
+            onClick={() => session.setPlanning(!session.planning)}
+          >
+            Rota
+          </HudButton>
           <HudButton icon="bussola" title="Centralizar na caravana" onClick={() => gameEvents.emit('world-center')} />
         </div>
       </div>
 
       {zoom && <ZoomBar zoom={zoom} />}
+      {session.planning && <PlannerPanel session={session} />}
 
       <div className="hud-plate hud-region">
         <div className="hud-name">{REGIONS[session.regionHere].name}</div>

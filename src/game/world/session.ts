@@ -1,6 +1,8 @@
 import type { GameState } from '../../save/saveManager';
 import { Fog } from './fog';
 import { findPath, stepHours, type Path } from './pathfinding';
+import { START_CAMELS, START_SUPPLIES, consumption, type Supplies } from './supplies';
+import { BASE_KMH } from './terrain';
 import {
   REGIONS,
   START_ID,
@@ -65,6 +67,31 @@ export type Activity =
   | { kind: 'travel'; path: Path; seg: number; progress: number }
   | { kind: 'wait'; label: string; remaining: number };
 
+/** Um trecho do plano de viagem: de uma parada (ou da caravana) até a seguinte. */
+export interface PlanLeg {
+  /** Parada de chegada (casa do mapa). */
+  to: [number, number];
+  /** Nome da localidade, se a parada for uma; senão null. */
+  place: string | null;
+  path: Path;
+  km: number;
+  hours: number;
+}
+
+/** Resumo do plano de viagem para o painel. */
+export interface PlanSummary {
+  legs: PlanLeg[];
+  km: number;
+  hours: number;
+  /** Dia e hora de chegada, se partir agora. */
+  arrivalDay: number;
+  arrivalHour: number;
+  need: Supplies;
+  have: Supplies;
+}
+
+export type PlanResult = { ok: true } | { ok: false; reason: 'bloqueada' | 'intransitavel' | 'sem-caminho' | 'aqui' };
+
 export type TravelResult =
   | { ok: true; hours: number }
   | { ok: false; reason: 'bloqueada' | 'intransitavel' | 'sem-caminho' | 'aqui' };
@@ -93,6 +120,119 @@ export class WorldSession {
     this.world = state.world;
     this.fog = Fog.decode(this.map.width, this.map.height, this.world.explored);
     this.fog.reveal(this.tileX, this.tileY, VISION_RADIUS);
+    // Cópia própria: o objeto inicial não pode ser compartilhado entre jogos.
+    state.supplies ??= { ...START_SUPPLIES };
+    state.camels ??= START_CAMELS;
+  }
+
+  /** Pessoas na caravana (por enquanto só o jogador). */
+  get crew(): number {
+    return 1;
+  }
+  get camels(): number {
+    return this.state.camels ?? START_CAMELS;
+  }
+  get supplies(): Supplies {
+    return this.state.supplies!;
+  }
+
+  // --- Planejador de viagem ---
+
+  /** Modo planejador: clicar no mapa marca paradas em vez de mover a caravana. */
+  planning = false;
+  /** Paradas marcadas, em ordem. */
+  stops: [number, number][] = [];
+  /** Trechos calculados entre as paradas (a partir de onde a caravana está). */
+  legs: PlanLeg[] = [];
+
+  setPlanning(on: boolean): void {
+    if (on === this.planning) return;
+    this.planning = on;
+    this.notify();
+  }
+
+  /** Marca a próxima parada. Recusa se não houver caminho até ela. */
+  addStop(x: number, y: number): PlanResult {
+    if (!inBounds(x, y)) return { ok: false, reason: 'intransitavel' };
+    if (!this.isUnlocked(this.map.region[idx(x, y)])) return { ok: false, reason: 'bloqueada' };
+    const from = this.stops.length ? this.stops[this.stops.length - 1] : ([this.tileX, this.tileY] as [number, number]);
+    if (from[0] === x && from[1] === y) return { ok: false, reason: 'aqui' };
+    const leg = this.makeLeg(from, [x, y]);
+    if (!leg) return { ok: false, reason: 'sem-caminho' };
+    this.stops.push([x, y]);
+    this.legs.push(leg);
+    this.notify();
+    return { ok: true };
+  }
+
+  undoStop(): void {
+    if (!this.stops.length) return;
+    this.stops.pop();
+    this.legs.pop();
+    this.notify();
+  }
+
+  clearPlan(): void {
+    this.stops = [];
+    this.legs = [];
+    this.notify();
+  }
+
+  /** Segue o plano inteiro: os trechos viram uma viagem só. */
+  startPlan(): TravelResult {
+    if (!this.stops.length) return { ok: false, reason: 'aqui' };
+    // Recalcula a partir de onde a caravana está agora (ela pode ter andado enquanto planejava).
+    this.replan();
+    if (this.legs.length !== this.stops.length) return { ok: false, reason: 'sem-caminho' };
+    const tiles: [number, number][] = [[this.tileX, this.tileY]];
+    for (const leg of this.legs) tiles.push(...leg.path.tiles.slice(1));
+    const path: Path = { tiles, hours: this.legs.reduce((h, l) => h + l.hours, 0) };
+    this.world.x = this.tileX;
+    this.world.y = this.tileY;
+    this.activity = { kind: 'travel', path, seg: 0, progress: 0 };
+    this.state.location = 'viagem';
+    this.stops = [];
+    this.legs = [];
+    this.planning = false;
+    this.notify();
+    return { ok: true, hours: path.hours };
+  }
+
+  /** Distância, tempo, chegada e suprimentos do plano atual. */
+  get planSummary(): PlanSummary {
+    const hours = this.legs.reduce((h, l) => h + l.hours, 0);
+    const end = this.world.hour + hours;
+    return {
+      legs: this.legs,
+      km: this.legs.reduce((k, l) => k + l.km, 0),
+      hours,
+      arrivalDay: this.state.day + Math.floor(end / 24),
+      arrivalHour: end % 24,
+      need: consumption(hours, this.crew, this.camels),
+      have: this.supplies,
+    };
+  }
+
+  private replan(): void {
+    const stops = this.stops;
+    this.stops = [];
+    this.legs = [];
+    let from: [number, number] = [this.tileX, this.tileY];
+    for (const to of stops) {
+      if (to[0] === from[0] && to[1] === from[1]) continue;
+      const leg = this.makeLeg(from, to);
+      if (!leg) break;
+      this.stops.push(to);
+      this.legs.push(leg);
+      from = to;
+    }
+  }
+
+  private makeLeg(from: [number, number], to: [number, number]): PlanLeg | null {
+    const path = findPath(this.map, from, to, (r) => this.isUnlocked(r));
+    if (!path) return null;
+    const place = settlementAt(to[0], to[1]);
+    return { to, place: place && this.fog.isExplored(to[0], to[1]) ? place.name : null, path, km: path.hours * BASE_KMH, hours: path.hours };
   }
 
   get tileX(): number {
@@ -304,6 +444,7 @@ export class WorldSession {
   }
 
   private advanceClock(hours: number): void {
+    this.consume(hours);
     this.world.hour += hours;
     while (this.world.hour >= 24) {
       this.world.hour -= 24;
@@ -326,6 +467,21 @@ export class WorldSession {
       this.fogVersion++;
       this.say(`Nova região liberada: ${REGIONS[place.unlocks].name}.`);
     }
+  }
+
+  /**
+   * Gasta comida e água pelo tempo que passou. Por enquanto, acabar só gera um aviso:
+   * a punição vem junto com os mercados para comprar mais.
+   */
+  private consume(hours: number): void {
+    const s = this.supplies;
+    const use = consumption(hours, this.crew, this.camels);
+    const hadFood = s.food > 0;
+    const hadWater = s.water > 0;
+    s.food = Math.max(0, s.food - use.food);
+    s.water = Math.max(0, s.water - use.water);
+    if (hadFood && s.food <= 0) this.say('A comida acabou!');
+    if (hadWater && s.water <= 0) this.say('A água acabou!');
   }
 
   /** Mostra um aviso na tela (o HUD escuta). */

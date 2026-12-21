@@ -1,6 +1,7 @@
 import type { Appearance } from '../game/characters/appearance';
 import type { Attributes } from '../game/characters/attributes';
 import newGameData from '../data/newGame.json';
+import type { Supplies } from '../game/world/supplies';
 import { readJson, type KeyValueStorage } from './storage';
 import type { WorldState } from '../game/world/session';
 
@@ -20,6 +21,10 @@ export interface GameState {
   player?: PlayerData;
   /** Posição, relógio e névoa do mapa-múndi (criado ao entrar no mapa pela primeira vez). */
   world?: WorldState;
+  /** Comida e água da caravana (saves antigos não têm: começam com o inicial). */
+  supplies?: Supplies;
+  /** Camelos da caravana. */
+  camels?: number;
 }
 
 export interface PlayerData {
