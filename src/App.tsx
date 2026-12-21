@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { hudVars } from './ui/hudAssets';
 import { createGame } from './game/createGame';
 import { gameEvents } from './game/events';
 import { WorldSession, setActiveSession } from './game/world/session';
@@ -65,7 +66,7 @@ export function App() {
   };
 
   return (
-    <div className="app">
+    <div className="app" style={hudVars}>
       <div ref={gameParent} className="game-canvas" />
       <div className="ui-layer">
         {mode === 'menu' && !generating && <MainMenu saves={saves} onStart={play} />}

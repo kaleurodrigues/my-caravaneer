@@ -1,7 +1,8 @@
-import { useEffect, useReducer, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import { gameEvents, type WorldHover } from '../game/events';
 import { SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/world/session';
 import { REGIONS } from '../game/world/worldMap';
+import { HUD_PATH } from './hudAssets';
 
 interface Props {
   session: WorldSession;
@@ -12,12 +13,7 @@ const WAIT_HOURS = 1;
 const CAMP_HOURS = 8;
 const TOAST_MS = 4500;
 
-/** Peças do HUD (pixel art do PixelLab) em public/sprites/hud. */
-const HUD = `${import.meta.env.BASE_URL}sprites/hud/`;
-const hudVars = {
-  '--hud-placa': `url(${HUD}placa.png)`,
-  '--hud-botao': `url(${HUD}botao.png)`,
-} as CSSProperties;
+const HUD = HUD_PATH;
 
 /** Escuridão da noite sobre o mapa, de 0 (dia) a 0.5 (madrugada). */
 export function nightAlpha(hour: number): number {
@@ -99,7 +95,7 @@ export function WorldHud({ session, onExit }: Props) {
   else status = city ? `Em ${city.name}` : 'Parado no deserto';
 
   return (
-    <div className="hud" style={hudVars}>
+    <div className="hud">
       <div className="world-night" style={{ opacity: nightAlpha(world.hour) }} />
 
       <div className="hud-plate hud-clock">
