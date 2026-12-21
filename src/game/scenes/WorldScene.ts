@@ -11,6 +11,8 @@ const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4];
 const DEFAULT_ZOOM = 1;
 /** Abaixo deste zoom o terreno vem da versão reduzida; acima, dos blocos detalhados. */
 const CHUNK_MIN_ZOOM = 0.5;
+/** Cor dos pontos das localidades longe demais para o ícone, fora da visão política. */
+const DOT_COLOR = 0x1a1210;
 /** Abaixo deste zoom só cidades e fortes médios mostram o nome. */
 const LABEL_MIN_ZOOM = 0.5;
 const OVERVIEW_KEY = 'world-overview';
@@ -335,7 +337,9 @@ export class WorldScene extends Phaser.Scene {
       // Longe demais para o ícone: um ponto na cor da facção, maior quanto maior o tier.
       m.dot.setVisible(m.known && !shown);
       if (m.dot.visible) {
-        m.dot.setRadius(m.size / 8).setStrokeStyle(2, 0x2a1a14).setScale(inv);
+        // Preto no mapa normal; na visão política, a cor da facção.
+        const color = this.political.visible ? FACTION_COLORS[m.place.faction] : DOT_COLOR;
+        m.dot.setRadius(m.size / 8).setFillStyle(color).setStrokeStyle(2, 0x2a1a14).setScale(inv);
       }
       if (!shown) continue;
       m.icon.setScale((iconScale * m.size) / m.icon.width);
@@ -383,7 +387,7 @@ export class WorldScene extends Phaser.Scene {
       .setResolution(2)
       .setDepth(3);
     const dot = this.add
-      .circle(center(place.x), center(place.y), 1, FACTION_COLORS[place.faction])
+      .circle(center(place.x), center(place.y), 1, DOT_COLOR)
       .setStrokeStyle(1.5, 0x2a1a14)
       .setDepth(3)
       .setVisible(false);
@@ -461,6 +465,7 @@ export class WorldScene extends Phaser.Scene {
   private setPolitical(on: boolean): void {
     this.political.setVisible(on);
     for (const t of this.politicalLabels) t.setVisible(on).setScale(1 / this.cameras.main.zoom);
+    this.applyScreenScale();
   }
 
   /** Redesenha a parte da névoa que mudou e mostra as localidades já descobertas. */
