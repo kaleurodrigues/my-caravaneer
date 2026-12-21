@@ -1,22 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { registerSignalSource, seenSignals, signalRangeKm, type SignalContext } from '../src/game/world/signals';
+import { registerSignalSource, seenSignals, signalBonusKm, type SignalContext } from '../src/game/world/signals';
 import { MOON_CYCLE, skyAt } from '../src/game/world/sky';
 import type { Settlement } from '../src/game/world/worldMap';
 
 const city: Settlement = { id: 'c', name: 'C', type: 'cidade', x: 100, y: 100, region: 0, faction: 'xerifes' };
 const village: Settlement = { ...city, id: 'v', type: 'vilarejo-pequeno', x: 0, y: 100 };
 
-function ctx(hour: number): SignalContext {
+function ctx(hour: number, extraKm = 0): SignalContext {
   // Lua nova: noite fechada, visão mínima.
-  return { sky: skyAt(1, hour, 0 * MOON_CYCLE), settlements: [city, village], settlementType: (s) => s.type };
+  const sky = skyAt(1, hour, 0 * MOON_CYCLE);
+  return { sky, visionKm: sky.visionKm + extraKm, settlements: [city, village], settlementType: (s) => s.type };
 }
 
 describe('sinais vistos de longe', () => {
   it('luz só à noite e fumaça só de dia', () => {
-    expect(signalRangeKm('luzes-cidade', ctx(0).sky)).toBe(40);
-    expect(signalRangeKm('luzes-cidade', ctx(12).sky)).toBe(0);
-    expect(signalRangeKm('fumaca-cidade', ctx(12).sky)).toBe(60);
-    expect(signalRangeKm('fumaca-cidade', ctx(0).sky)).toBe(0);
+    expect(signalBonusKm('luzes-cidade', ctx(0).sky)).toBe(36);
+    expect(signalBonusKm('luzes-cidade', ctx(12).sky)).toBe(0);
+    expect(signalBonusKm('fumaca-cidade', ctx(12).sky)).toBe(35);
+    expect(signalBonusKm('fumaca-cidade', ctx(0).sky)).toBe(0);
   });
 
   it('à noite as luzes da cidade aparecem além do raio de visão', () => {
@@ -33,6 +34,12 @@ describe('sinais vistos de longe', () => {
   it('de dia a fumaça vai mais longe que a visão', () => {
     // 10 casas = 50 km: além dos 25 km de visão, dentro dos 60 km da fumaça.
     expect(seenSignals(ctx(12), 110, 100).map((s) => s.id)).toEqual(['c:fumaca']);
+  });
+
+  it('o alcance do sinal soma com a visão: um item de visão leva o sinal mais longe', () => {
+    // 9 casas = 45 km: fora dos 40 km (4 + 36) sem item, dentro com +10 km de visão.
+    expect(seenSignals(ctx(0), 109, 100)).toEqual([]);
+    expect(seenSignals(ctx(0, 10), 109, 100).map((s) => s.id)).toEqual(['c:luz']);
   });
 
   it('fontes novas entram no cálculo', () => {

@@ -148,7 +148,8 @@ export class WorldSession {
 
   /** Sinais que a caravana avista agora além do raio de visão (luzes, fumaça...). */
   get signals(): SeenSignal[] {
-    const ctx = { sky: this.sky, settlements: this.map.settlements, settlementType: (s: Settlement) => this.settlementType(s) };
+    const sky = this.sky;
+    const ctx = { sky, visionKm: sky.visionKm, settlements: this.map.settlements, settlementType: (s: Settlement) => this.settlementType(s) };
     return seenSignals(ctx, this.world.x, this.world.y);
   }
 

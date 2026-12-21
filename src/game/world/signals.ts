@@ -2,9 +2,10 @@
  * Sinais vistos de longe: coisas que chamam atenção além do raio de visão da caravana,
  * como as luzes de uma cidade à noite ou uma coluna de fumaça de dia.
  *
- * A caravana avista um sinal quando a distância até ele é menor que o raio de visão dela
- * ou que o alcance do sinal, o que for maior. Avistar um sinal mostra que há algo ali,
- * mas não revela o terreno nem o que é.
+ * O alcance de um sinal é um bônus somado à visão atual da caravana: se ela enxerga
+ * 25 km e a fumaça dá +35 km, a fumaça é vista a até 60 km. Assim, tudo que aumentar a
+ * visão (uma luneta, por exemplo) aumenta junto a distância dos sinais. Avistar um sinal
+ * mostra que há algo ali, mas não revela o terreno nem o que é.
  *
  * Para o futuro (caravanas com lanterna, fogueiras, incêndios...), basta registrar uma
  * nova fonte com registerSignalSource, devolvendo os sinais que ela emite agora.
@@ -20,22 +21,24 @@ export interface SignalKind {
   look: SignalLook;
   /** Nome mostrado ao passar o mouse, quando o lugar não é conhecido. */
   label: string;
-  /** Alcance em km com sol pleno e na noite fechada; entre os dois, segue a luz do sol. */
+  /** Bônus de alcance em km, somado à visão, com sol pleno e na noite fechada; entre os dois, segue a luz do sol. */
   dayKm: number;
   nightKm: number;
 }
 
 /** Tipos de sinal conhecidos. Novos tipos entram aqui. */
 export const SIGNAL_KINDS = {
-  'luzes-cidade': { look: 'luz', label: 'Luzes ao longe', dayKm: 0, nightKm: 40 },
-  'luzes-forte': { look: 'luz', label: 'Luzes ao longe', dayKm: 0, nightKm: 30 },
-  'luzes-vilarejo': { look: 'luz', label: 'Luzes ao longe', dayKm: 0, nightKm: 18 },
-  'fumaca-cidade': { look: 'fumaca', label: 'Fumaça ao longe', dayKm: 60, nightKm: 0 },
-  'fumaca-forte': { look: 'fumaca', label: 'Fumaça ao longe', dayKm: 45, nightKm: 0 },
-  'fumaca-vilarejo': { look: 'fumaca', label: 'Fumaça ao longe', dayKm: 35, nightKm: 0 },
-  // Ainda sem fonte no jogo; ficam prontos para caravanas e acampamentos.
-  lanterna: { look: 'luz', label: 'Uma luz ao longe', dayKm: 0, nightKm: 15 },
-  fogueira: { look: 'luz', label: 'Uma fogueira ao longe', dayKm: 0, nightKm: 20 },
+  // Sem itens, numa noite sem lua (4 km) e num dia claro (25 km), dá: cidade 40 e 60 km,
+  // forte 30 e 45 km, vilarejo 18 e 35 km.
+  'luzes-cidade': { look: 'luz', label: 'Luzes ao longe', dayKm: 0, nightKm: 36 },
+  'luzes-forte': { look: 'luz', label: 'Luzes ao longe', dayKm: 0, nightKm: 26 },
+  'luzes-vilarejo': { look: 'luz', label: 'Luzes ao longe', dayKm: 0, nightKm: 14 },
+  'fumaca-cidade': { look: 'fumaca', label: 'Fumaça ao longe', dayKm: 35, nightKm: 0 },
+  'fumaca-forte': { look: 'fumaca', label: 'Fumaça ao longe', dayKm: 20, nightKm: 0 },
+  'fumaca-vilarejo': { look: 'fumaca', label: 'Fumaça ao longe', dayKm: 10, nightKm: 0 },
+  // Ainda sem fonte no jogo; ficam prontos para caravanas e acampamentos (15 e 20 km sem lua).
+  lanterna: { look: 'luz', label: 'Uma luz ao longe', dayKm: 0, nightKm: 11 },
+  fogueira: { look: 'luz', label: 'Uma fogueira ao longe', dayKm: 0, nightKm: 16 },
 } satisfies Record<string, SignalKind>;
 
 export type SignalKindId = keyof typeof SIGNAL_KINDS;
@@ -55,14 +58,16 @@ export interface Signal {
 /** O que uma fonte de sinais precisa saber do jogo. */
 export interface SignalContext {
   sky: Sky;
+  /** Visão atual da caravana em km, já com modificadores (itens, terreno...). */
+  visionKm: number;
   settlements: readonly Settlement[];
   settlementType(s: Settlement): SettlementType;
 }
 
 export type SignalSource = (ctx: SignalContext) => Signal[];
 
-/** Alcance atual de um tipo de sinal, em km. */
-export function signalRangeKm(kind: SignalKindId, sky: Sky): number {
+/** Bônus de alcance atual de um tipo de sinal, em km (somado à visão da caravana). */
+export function signalBonusKm(kind: SignalKindId, sky: Sky): number {
   const k: SignalKind = SIGNAL_KINDS[kind];
   return k.nightKm + (k.dayKm - k.nightKm) * sky.sun;
 }
@@ -111,13 +116,15 @@ export interface SeenSignal extends Signal {
  */
 export function seenSignals(ctx: SignalContext, x: number, y: number): SeenSignal[] {
   const seen: SeenSignal[] = [];
-  const vision = ctx.sky.visionKm;
+  const vision = ctx.visionKm;
   for (const source of sources) {
     for (const s of source(ctx)) {
-      const range = signalRangeKm(s.kind, ctx.sky) * s.strength;
+      const bonus = signalBonusKm(s.kind, ctx.sky) * s.strength;
+      if (bonus <= 0) continue;
+      const range = vision + bonus;
       const d = Math.hypot(s.x - x, s.y - y) * TILE_KM;
-      if (range <= 0 || d <= vision || d > range) continue;
-      seen.push({ ...s, clarity: Math.min(1, (range - d) / Math.max(1, range * 0.3)) });
+      if (d <= vision || d > range) continue;
+      seen.push({ ...s, clarity: Math.min(1, (range - d) / Math.max(1, bonus * 0.3)) });
     }
   }
   return seen;
