@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useState } from 'react';
 import { gameEvents } from '../game/events';
 import type { WorldSession } from '../game/world/session';
-import { CITIES } from '../game/world/worldMap';
+import { SETTLEMENT_LABELS, SETTLEMENT_TYPES, type SettlementType } from '../game/world/worldMap';
 
 /**
  * Atalhos de desenvolvimento no mapa-múndi. Só é montado com import.meta.env.DEV,
@@ -10,6 +10,7 @@ import { CITIES } from '../game/world/worldMap';
 export function DevPanel({ session }: { session: WorldSession }) {
   const [open, setOpen] = useState(false);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => session.subscribe(rerender), [session]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -36,11 +37,13 @@ export function DevPanel({ session }: { session: WorldSession }) {
   }
 
   const teleportTo = (id: string) => {
-    const city = CITIES.find((c) => c.id === id);
+    const city = session.map.settlements.find((c) => c.id === id);
     if (!city) return;
     session.teleport(city.x, city.y);
     gameEvents.emit('world-center');
   };
+
+  const here = session.cityHere;
 
   return (
     <div className="dev-panel">
@@ -63,12 +66,27 @@ export function DevPanel({ session }: { session: WorldSession }) {
       </label>
       <select value="" onChange={(e) => teleportTo(e.target.value)}>
         <option value="">Ir para cidade…</option>
-        {CITIES.map((c) => (
+        {[...session.map.settlements].sort((a, b) => a.name.localeCompare(b.name)).map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
           </option>
         ))}
       </select>
+      {here && (
+        <label>
+          {here.name}:{' '}
+          <select
+            value={session.settlementType(here)}
+            onChange={(e) => session.setSettlementType(here.id, e.target.value as SettlementType)}
+          >
+            {SETTLEMENT_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {SETTLEMENT_LABELS[t]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <button className="menu-button small" onClick={() => session.revealAll()}>
         Revelar e liberar o mapa
       </button>

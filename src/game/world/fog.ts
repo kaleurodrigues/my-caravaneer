@@ -32,26 +32,61 @@ export class Fog {
         }
       }
     }
+    if (fresh) this.markDirty(Math.floor(cx - radius), Math.floor(cy - radius), Math.ceil(cx + radius), Math.ceil(cy + radius));
     return fresh;
   }
 
-  /** Texto compacto (base64) para guardar no save. */
+  /** Retângulo (em casas) que mudou desde a última vez que a tela redesenhou a névoa. */
+  dirty: { x0: number; y0: number; x1: number; y1: number } | null = null;
+
+  markDirty(x0: number, y0: number, x1: number, y1: number): void {
+    const d = this.dirty;
+    this.dirty = d
+      ? { x0: Math.min(d.x0, x0), y0: Math.min(d.y0, y0), x1: Math.max(d.x1, x1), y1: Math.max(d.y1, y1) }
+      : { x0, y0, x1, y1 };
+  }
+
+  markAllDirty(): void {
+    this.dirty = { x0: 0, y0: 0, x1: this.width - 1, y1: this.height - 1 };
+  }
+
+  /**
+   * Texto compacto para guardar no save: comprimentos de sequências alternadas de
+   * casas cobertas e vistas (começando pelas cobertas), em base 36 separados por vírgula.
+   * A névoa vista forma manchas contínuas, então isso fica pequeno mesmo num mapa enorme.
+   */
   encode(): string {
-    let s = '';
-    for (let i = 0; i < this.bits.length; i += 0x8000) {
-      s += String.fromCharCode(...this.bits.subarray(i, i + 0x8000));
+    const runs: string[] = [];
+    const total = this.width * this.height;
+    let current = false;
+    let run = 0;
+    for (let i = 0; i < total; i++) {
+      const bit = (this.bits[i >> 3] & (1 << (i & 7))) !== 0;
+      if (bit === current) run++;
+      else {
+        runs.push(run.toString(36));
+        current = bit;
+        run = 1;
+      }
     }
-    return btoa(s);
+    runs.push(run.toString(36));
+    return runs.join(',');
   }
 
   static decode(width: number, height: number, text: string | undefined): Fog {
     const fog = new Fog(width, height);
     if (!text) return fog;
-    try {
-      const raw = atob(text);
-      for (let i = 0; i < Math.min(raw.length, fog.bits.length); i++) fog.bits[i] = raw.charCodeAt(i);
-    } catch {
-      // Save corrompido: começa com o mapa coberto.
+    const total = width * height;
+    let i = 0;
+    let bit = false;
+    for (const part of text.split(',')) {
+      const run = parseInt(part, 36);
+      if (!Number.isFinite(run) || run < 0) return new Fog(width, height); // corrompido: coberto
+      if (bit) {
+        for (let k = i; k < Math.min(i + run, total); k++) fog.bits[k >> 3] |= 1 << (k & 7);
+      }
+      i += run;
+      bit = !bit;
     }
     return fog;
   }

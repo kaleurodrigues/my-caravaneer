@@ -2,23 +2,39 @@ import type { GameState } from '../../save/saveManager';
 import { Fog } from './fog';
 import { findPath, stepHours, type Path } from './pathfinding';
 import { TERRAINS, type Terrain } from './terrain';
-import { CITIES, REGIONS, START_CITY, cityById, getWorldMap, idx, inBounds, type City, type WorldMap } from './worldMap';
+import {
+  REGIONS,
+  START_ID,
+  WORLD_VERSION,
+  getWorldMap,
+  idx,
+  inBounds,
+  settlementAt,
+  settlementById,
+  type Settlement,
+  type SettlementType,
+  type WorldMap,
+} from './worldMap';
 
 /** Parte do save que pertence ao mapa-múndi. */
 export interface WorldState {
+  /** Versão do mapa; se o mapa mudar, a parte do mundo do save recomeça. */
+  version: number;
   /** Posição da caravana em casas (o centro da casa é o número inteiro). */
   x: number;
   y: number;
   /** Hora do dia, de 0 a 24. */
   hour: number;
-  /** Névoa já descoberta, em base64. */
+  /** Névoa já descoberta (ver Fog.encode). */
   explored: string;
   unlockedRegions: number[];
   visitedCities: string[];
+  /** Tipo atual das localidades que mudaram (um vilarejo que cresceu, por exemplo). */
+  settlementTypes: Record<string, SettlementType>;
 }
 
 /** Raio de visão da caravana, em casas. */
-export const VISION_RADIUS = 6;
+export const VISION_RADIUS = 8;
 /** Horas de jogo por segundo real enquanto a caravana anda. */
 export const TRAVEL_HOURS_PER_SECOND = 3;
 /** Horas de jogo por segundo real enquanto espera ou acampa. */
@@ -26,16 +42,18 @@ export const WAIT_HOURS_PER_SECOND = 6;
 export const START_HOUR = 8;
 
 export function createWorldState(): WorldState {
-  const start = cityById(START_CITY)!;
+  const start = settlementById(START_ID)!;
   const fog = new Fog(getWorldMap().width, getWorldMap().height);
   fog.reveal(start.x, start.y, VISION_RADIUS + 4);
   return {
+    version: WORLD_VERSION,
     x: start.x,
     y: start.y,
     hour: START_HOUR,
     explored: fog.encode(),
     unlockedRegions: [0],
-    visitedCities: [START_CITY],
+    visitedCities: [START_ID],
+    settlementTypes: {},
   };
 }
 
@@ -67,7 +85,8 @@ export class WorldSession {
     private readonly persist: (state: GameState) => void,
   ) {
     this.map = getWorldMap();
-    state.world ??= createWorldState();
+    if (!state.world || state.world.version !== WORLD_VERSION) state.world = createWorldState();
+    state.world.settlementTypes ??= {};
     this.world = state.world;
     this.fog = Fog.decode(this.map.width, this.map.height, this.world.explored);
     this.fog.reveal(this.tileX, this.tileY, VISION_RADIUS);
@@ -92,10 +111,29 @@ export class WorldSession {
     return this.map.region[idx(this.tileX, this.tileY)];
   }
 
-  /** Cidade em que a caravana está parada (ou passando por dentro). */
-  get cityHere(): City | undefined {
-    return cityAt(this.tileX, this.tileY);
+  /** Localidade em que a caravana está parada (ou passando por dentro). */
+  get cityHere(): Settlement | undefined {
+    return settlementAt(this.tileX, this.tileY);
   }
+
+  /** Tipo atual de uma localidade (o do save, se mudou; senão o inicial). */
+  settlementType(s: Settlement): SettlementType {
+    return this.world.settlementTypes[s.id] ?? s.type;
+  }
+
+  /** Muda o tipo de uma localidade (crescimento, destruição...). O mapa não precisa ser refeito. */
+  setSettlementType(id: string, type: SettlementType): void {
+    const s = settlementById(id);
+    if (!s) return;
+    if (type === s.type) delete this.world.settlementTypes[id];
+    else this.world.settlementTypes[id] = type;
+    this.settlementsVersion++;
+    this.save();
+    this.notify();
+  }
+
+  /** Aumenta quando o tipo de alguma localidade muda, para a cena trocar os ícones. */
+  settlementsVersion = 0;
 
   isUnlocked(region: number): boolean {
     return this.world.unlockedRegions.includes(region);
@@ -183,6 +221,7 @@ export class WorldSession {
   revealAll(): void {
     this.fog.bits.fill(255);
     for (const r of REGIONS) if (!this.isUnlocked(r.id)) this.world.unlockedRegions.push(r.id);
+    this.fog.markAllDirty();
     this.fogVersion++;
     this.save();
     this.notify();
@@ -255,19 +294,17 @@ export class WorldSession {
 
   private enterTile(x: number, y: number): void {
     if (this.fog.reveal(x, y, VISION_RADIUS) > 0) this.fogVersion++;
-    const city = cityAt(x, y);
-    if (city && !this.world.visitedCities.includes(city.id)) {
-      this.world.visitedCities.push(city.id);
-      this.say(`Você chegou a ${city.name} pela primeira vez.`);
+    const place = settlementAt(x, y);
+    if (!place) return;
+    if (!this.world.visitedCities.includes(place.id)) {
+      this.world.visitedCities.push(place.id);
+      this.say(`Você chegou a ${place.name} pela primeira vez.`);
     }
-    if (city) {
-      for (const region of REGIONS) {
-        if (region.unlockedBy === city.id && !this.isUnlocked(region.id)) {
-          this.world.unlockedRegions.push(region.id);
-          this.fogVersion++;
-          this.say(`Nova região liberada: ${region.name}.`);
-        }
-      }
+    if (place.unlocks !== null && !this.isUnlocked(place.unlocks)) {
+      this.world.unlockedRegions.push(place.unlocks);
+      this.fog.markAllDirty();
+      this.fogVersion++;
+      this.say(`Nova região liberada: ${REGIONS[place.unlocks].name}.`);
     }
   }
 
@@ -281,10 +318,8 @@ export class WorldSession {
   }
 }
 
-/** Uma cidade ocupa a sua casa e as vizinhas. */
-export function cityAt(x: number, y: number): City | undefined {
-  return CITIES.find((c) => Math.abs(c.x - x) <= 1 && Math.abs(c.y - y) <= 1);
-}
+/** Uma localidade ocupa a sua casa e as vizinhas. */
+export const cityAt = settlementAt;
 
 /** "1 d 4 h", "5 h", "40 min". */
 export function formatDuration(hours: number): string {

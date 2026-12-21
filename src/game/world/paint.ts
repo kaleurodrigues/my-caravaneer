@@ -4,36 +4,52 @@ import { idx, type WorldMap } from './worldMap';
 
 /** Pixels por casa no mapa desenhado (antes do zoom da câmera). */
 export const TILE_PX = 8;
+/** Casas por lado de cada bloco de terreno desenhado sob demanda. */
+export const CHUNK_TILES = 32;
 
 /**
- * Pinta o terreno inteiro num canvas, pixel a pixel, só com os tons da paleta.
+ * Pinta um retângulo de casas num canvas, pixel a pixel, só com os tons da paleta.
+ * `pxPerTile` menor que TILE_PX gera a versão reduzida usada de longe; o desenho
+ * é calculado em coordenadas de TILE_PX, então os blocos se encaixam sem emenda.
  * Bordas entre terrenos são irregulares e o relevo é sombreado com luz de cima à esquerda.
  */
-export function paintTerrain(map: WorldMap): HTMLCanvasElement {
-  const w = map.width * TILE_PX;
-  const h = map.height * TILE_PX;
+export function paintArea(
+  map: WorldMap,
+  tx0: number,
+  ty0: number,
+  tilesW: number,
+  tilesH: number,
+  pxPerTile = TILE_PX,
+): HTMLCanvasElement {
+  const w = tilesW * pxPerTile;
+  const h = tilesH * pxPerTile;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
   const img = ctx.createImageData(w, h);
   const data = img.data;
-
+  const scale = TILE_PX / pxPerTile;
+  const maxX = map.width - 1;
+  const maxY = map.height - 1;
   const elev = (x: number, y: number) =>
-    map.elevation[idx(Math.min(map.width - 1, Math.max(0, x)), Math.min(map.height - 1, Math.max(0, y)))];
+    map.elevation[idx(Math.min(maxX, Math.max(0, x)), Math.min(maxY, Math.max(0, y)))];
 
-  for (let py = 0; py < h; py++) {
-    for (let px = 0; px < w; px++) {
+  for (let ly = 0; ly < h; ly++) {
+    for (let lx = 0; lx < w; lx++) {
+      // Pixel em coordenadas absolutas do mapa grande.
+      const px = Math.floor((tx0 * pxPerTile + lx) * scale);
+      const py = Math.floor((ty0 * pxPerTile + ly) * scale);
       // Amostra o terreno num ponto deslocado: as fronteiras ficam recortadas.
       const jx = (valueNoise(px / 5, py / 5, 3) - 0.5) * 7;
       const jy = (valueNoise(px / 5, py / 5, 4) - 0.5) * 7;
-      const tx = Math.min(map.width - 1, Math.max(0, Math.floor((px + jx) / TILE_PX)));
-      const ty = Math.min(map.height - 1, Math.max(0, Math.floor((py + jy) / TILE_PX)));
+      const tx = Math.min(maxX, Math.max(0, Math.floor((px + jx) / TILE_PX)));
+      const ty = Math.min(maxY, Math.max(0, Math.floor((py + jy) / TILE_PX)));
       const terrain = map.terrain[idx(tx, ty)] as Terrain;
       const tones = TERRAINS[terrain].tones;
 
       // Sombreado: diferença de altitude na diagonal da luz.
-      const shade = (elev(tx + 1, ty + 1) - elev(tx - 1, ty - 1)) * 18;
+      const shade = (elev(tx + 1, ty + 1) - elev(tx - 1, ty - 1)) * 30;
       let v = 1.4 + shade;
       v += (valueNoise(px / 7, py / 7, 9) - 0.5) * 1.1;
       v += (hash2(px, py, 5) - 0.5) * 0.8; // pontilhado leve
@@ -64,7 +80,7 @@ export function paintTerrain(map: WorldMap): HTMLCanvasElement {
       }
       const tone = tones[Math.max(0, Math.min(tones.length - 1, Math.round(v)))];
 
-      const o = (py * w + px) * 4;
+      const o = (ly * w + lx) * 4;
       data[o] = (tone >> 16) & 255;
       data[o + 1] = (tone >> 8) & 255;
       data[o + 2] = tone & 255;
@@ -73,15 +89,20 @@ export function paintTerrain(map: WorldMap): HTMLCanvasElement {
   }
   ctx.putImageData(img, 0, 0);
 
-  // Estradas: trilha de terra batida com marcas de roda.
-  ctx.fillStyle = '#8a5a3a';
-  for (let ty = 0; ty < map.height; ty++) {
-    for (let tx = 0; tx < map.width; tx++) {
-      if (!map.road[idx(tx, ty)]) continue;
-      ctx.fillRect(tx * TILE_PX + 2, ty * TILE_PX + 2, 4, 4);
-      for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
-        if (map.road[idx(tx + dx, ty + dy)]) {
-          ctx.fillRect(tx * TILE_PX + 3 + dx * 4, ty * TILE_PX + 3 + dy * 4, 2, 2);
+  // Estradas: trilha de terra batida.
+  if (pxPerTile >= 4) {
+    const dot = Math.max(1, pxPerTile / 2);
+    ctx.fillStyle = '#8a5a3a';
+    for (let ty = ty0; ty < ty0 + tilesH; ty++) {
+      for (let tx = tx0; tx < tx0 + tilesW; tx++) {
+        if (!map.road[idx(tx, ty)]) continue;
+        const ox = (tx - tx0) * pxPerTile;
+        const oy = (ty - ty0) * pxPerTile;
+        ctx.fillRect(ox + (pxPerTile - dot) / 2, oy + (pxPerTile - dot) / 2, dot, dot);
+        for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+          if (map.road[idx(tx + dx, ty + dy)]) {
+            ctx.fillRect(ox + pxPerTile / 2 + (dx * pxPerTile) / 2 - 1, oy + pxPerTile / 2 + (dy * pxPerTile) / 2 - 1, 2, 2);
+          }
         }
       }
     }

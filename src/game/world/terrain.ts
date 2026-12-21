@@ -38,6 +38,6 @@ export const TERRAINS: Record<Terrain, TerrainInfo> = {
 export const ROAD_SPEED = 1.5;
 
 /** Quilômetros por casa da grade. */
-export const TILE_KM = 2;
+export const TILE_KM = 5;
 /** Velocidade da caravana em terreno normal (areia), em km/h. */
 export const BASE_KMH = 4;

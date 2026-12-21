@@ -16,6 +16,7 @@ export function App() {
   const [mode, setMode] = useState<Mode>('loading');
   /** Partida em andamento no mapa-múndi; grava no save de onde veio. */
   const [session, setSession] = useState<WorldSession | null>(null);
+  const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
     const off = gameEvents.on('ready', () => setMode((m) => (m === 'loading' ? 'menu' : m)));
@@ -42,12 +43,17 @@ export function App() {
   const play = (saveId: string) => {
     const file = saves.load(saveId);
     if (!file) return;
-    const s = new WorldSession(file.state, (state) => saves.save(saveId, state));
-    s.save();
-    // A cena do mapa lê a sessão ativa ao começar, então ela vem antes da troca de cena.
-    setActiveSession(s);
-    setSession(s);
-    goTo('world');
+    // Gerar o mundo leva um ou dois segundos: mostra o aviso antes de travar a tela.
+    setGenerating(true);
+    setTimeout(() => {
+      const s = new WorldSession(file.state, (state) => saves.save(saveId, state));
+      s.save();
+      // A cena do mapa lê a sessão ativa ao começar, então ela vem antes da troca de cena.
+      setActiveSession(s);
+      setSession(s);
+      setGenerating(false);
+      goTo('world');
+    }, 50);
   };
 
   const exitToMenu = () => {
@@ -62,7 +68,8 @@ export function App() {
     <div className="app">
       <div ref={gameParent} className="game-canvas" />
       <div className="ui-layer">
-        {mode === 'menu' && <MainMenu saves={saves} onStart={play} />}
+        {mode === 'menu' && !generating && <MainMenu saves={saves} onStart={play} />}
+        {generating && <div className="world-loading">Desenhando o mundo…</div>}
         {mode === 'world' && session && <WorldHud session={session} onExit={exitToMenu} />}
         {import.meta.env.DEV && mode === 'world' && session && <DevPanel session={session} />}
       </div>

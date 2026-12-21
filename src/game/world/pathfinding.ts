@@ -20,6 +20,8 @@ export interface Path {
   hours: number;
 }
 
+let buffers: { cost: Float32Array; parent: Int32Array; closed: Uint8Array } | null = null;
+
 const MIN_HOURS = TILE_KM / (BASE_KMH * ROAD_SPEED);
 
 /** Fila de prioridade simples (heap binário) por custo estimado. */
@@ -87,9 +89,14 @@ export function findPath(
   if (sx === tx && sy === ty) return { tiles: [[sx, sy]], hours: 0 };
 
   const n = map.width * map.height;
-  const cost = new Float64Array(n).fill(Infinity);
-  const parent = new Int32Array(n).fill(-1);
-  const closed = new Uint8Array(n);
+  // Os vetores são reaproveitados entre buscas: o mapa tem quase 800 mil casas.
+  if (!buffers || buffers.cost.length !== n) {
+    buffers = { cost: new Float32Array(n), parent: new Int32Array(n), closed: new Uint8Array(n) };
+  }
+  const { cost, parent, closed } = buffers;
+  cost.fill(Infinity);
+  parent.fill(-1);
+  closed.fill(0);
   const heuristic = (x: number, y: number) => {
     const dx = Math.abs(x - tx);
     const dy = Math.abs(y - ty);
@@ -133,5 +140,8 @@ export function findPath(
   const tiles: [number, number][] = [];
   for (let i = goal; i !== -1; i = parent[i]) tiles.push([i % map.width, (i / map.width) | 0]);
   tiles.reverse();
-  return { tiles, hours: cost[goal] };
+  // Soma em precisão dupla (o custo da busca é Float32).
+  let hours = 0;
+  for (let k = 0; k < tiles.length - 1; k++) hours += stepHours(map, tiles[k][0], tiles[k][1], tiles[k + 1][0], tiles[k + 1][1]);
+  return { tiles, hours };
 }

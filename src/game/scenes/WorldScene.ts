@@ -1,37 +1,56 @@
 import Phaser from 'phaser';
 import { gameEvents } from '../events';
-import { TILE_PX, paintTerrain } from '../world/paint';
+import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
 import { cityAt, getActiveSession, type WorldSession } from '../world/session';
+import { ICON_SIZE, ensureSettlementIcons, iconKey } from '../world/settlementIcons';
 import { ROAD_SPEED, TERRAINS, type Terrain } from '../world/terrain';
-import { CITIES, REGIONS, idx, inBounds } from '../world/worldMap';
+import { REGIONS, idx, inBounds, type Settlement } from '../world/worldMap';
 
-const ZOOMS = [0.25, 0.5, 1, 2, 3, 4];
-const DEFAULT_ZOOM = 2;
-const TERRAIN_KEY = 'world-terrain';
+const ZOOMS = [0.125, 0.25, 0.5, 1, 2, 3, 4];
+const DEFAULT_ZOOM = 1;
+/** Abaixo deste zoom o terreno vem da versão reduzida; acima, dos blocos detalhados. */
+const CHUNK_MIN_ZOOM = 0.5;
+/** Abaixo deste zoom só cidades e fortes médios mostram o nome. */
+const LABEL_MIN_ZOOM = 0.5;
+const OVERVIEW_KEY = 'world-overview';
+const OVERVIEW_PX = 1;
 const FOG_KEY = 'world-fog';
+/** Blocos desenhados por quadro, para não travar a tela. */
+const CHUNKS_PER_FRAME = 2;
+/** Quantos blocos ficam guardados antes de descartar os mais distantes. */
+const CHUNK_CACHE = 220;
 /** Movimento do cursor (px) a partir do qual um clique vira arrasto. */
 const DRAG_THRESHOLD = 6;
 
 const REFUSALS: Record<string, string> = {
-  bloqueada: 'Essa região ainda está fechada. Procure uma passagem por alguma cidade da fronteira.',
+  bloqueada: 'Essa região ainda está fechada. Procure um forte de passagem na fronteira.',
   intransitavel: 'A caravana não consegue passar por aí.',
   'sem-caminho': 'Não há caminho até lá.',
 };
 
 const center = (t: number) => (t + 0.5) * TILE_PX;
 
-/** Mapa-múndi visto de cima: terreno, névoa, cidades e a caravana. */
+interface Marker {
+  place: Settlement;
+  icon: Phaser.GameObjects.Image;
+  label: Phaser.GameObjects.Text;
+  important: boolean;
+}
+
+/** Mapa-múndi visto de cima: terreno, névoa, localidades e a caravana. */
 export class WorldScene extends Phaser.Scene {
   private session!: WorldSession;
   private fogTexture!: Phaser.Textures.CanvasTexture;
-  private borders!: Phaser.GameObjects.Graphics;
+  private fogImage!: ImageData;
+  private chunks = new Map<string, Phaser.GameObjects.Image>();
   private pathGfx!: Phaser.GameObjects.Graphics;
   private hoverGfx!: Phaser.GameObjects.Graphics;
   private caravan!: Phaser.GameObjects.Sprite;
-  private cityMarkers: { id: string; x: number; y: number; obj: Phaser.GameObjects.Container }[] = [];
+  private markers: Marker[] = [];
   private zoomIndex = ZOOMS.indexOf(DEFAULT_ZOOM);
   private follow = true;
   private fogVersion = -1;
+  private settlementsVersion = -1;
   private hoverTile: [number, number] | null = null;
   private drag: { x: number; y: number; scrollX: number; scrollY: number; moved: boolean } | null = null;
 
@@ -46,28 +65,31 @@ export class WorldScene extends Phaser.Scene {
     this.zoomIndex = ZOOMS.indexOf(DEFAULT_ZOOM);
     this.follow = true;
     this.fogVersion = -1;
+    this.settlementsVersion = -1;
     this.hoverTile = null;
+    this.chunks = new Map();
     const map = session.map;
     const worldW = map.width * TILE_PX;
     const worldH = map.height * TILE_PX;
     this.cameras.main.setBackgroundColor('#1a0f0a');
 
-    // O terreno não muda: é pintado uma vez e reaproveitado entre partidas.
-    if (!this.textures.exists(TERRAIN_KEY)) this.textures.addCanvas(TERRAIN_KEY, paintTerrain(map));
-    this.add.image(0, 0, TERRAIN_KEY).setOrigin(0);
-
-    this.borders = this.add.graphics();
-    this.cityMarkers = CITIES.map((c) => ({ id: c.id, x: c.x, y: c.y, obj: this.makeCity(c.name, c.kind) }));
+    // Versão reduzida do mundo inteiro: aparece de longe e por baixo dos blocos ainda não desenhados.
+    if (!this.textures.exists(OVERVIEW_KEY)) {
+      this.textures.addCanvas(OVERVIEW_KEY, paintArea(map, 0, 0, map.width, map.height, OVERVIEW_PX));
+    }
+    this.add.image(0, 0, OVERVIEW_KEY).setOrigin(0).setScale(TILE_PX / OVERVIEW_PX).setDepth(0);
 
     if (this.textures.exists(FOG_KEY)) this.textures.remove(FOG_KEY);
     this.fogTexture = this.textures.createCanvas(FOG_KEY, map.width, map.height)!;
-    this.add.image(0, 0, FOG_KEY).setOrigin(0).setScale(TILE_PX);
-    // Cidades ficam acima da névoa (só aparecem as já descobertas).
-    for (const m of this.cityMarkers) m.obj.setDepth(1);
+    this.fogImage = this.fogTexture.getContext().createImageData(map.width, map.height);
+    this.add.image(0, 0, FOG_KEY).setOrigin(0).setScale(TILE_PX).setDepth(2);
 
-    this.pathGfx = this.add.graphics().setDepth(2);
-    this.hoverGfx = this.add.graphics().setDepth(2);
-    this.caravan = this.add.sprite(0, 0, 'camelo-andando-leste-0').setOrigin(0.5, 0.8).setDepth(3);
+    ensureSettlementIcons(this);
+    this.markers = map.settlements.map((place) => this.makeMarker(place));
+
+    this.pathGfx = this.add.graphics().setDepth(4);
+    this.hoverGfx = this.add.graphics().setDepth(4);
+    this.caravan = this.add.sprite(0, 0, 'camelo-andando-leste-0').setOrigin(0.5, 0.8).setDepth(5);
 
     const cam = this.cameras.main;
     cam.setBounds(-worldW * 0.25, -worldH * 0.25, worldW * 1.5, worldH * 1.5);
@@ -82,7 +104,10 @@ export class WorldScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       offCenter();
       gameEvents.emit('world-hover', null);
+      for (const key of this.chunks.keys()) this.textures.remove(key);
+      this.chunks.clear();
     });
+    session.fog.markAllDirty();
     this.refreshFog();
   }
 
@@ -90,10 +115,13 @@ export class WorldScene extends Phaser.Scene {
     if (!this.session) return;
     this.session.tick(Math.min(delta, 100) / 1000);
     if (this.session.fogVersion !== this.fogVersion) this.refreshFog();
+    if (this.session.settlementsVersion !== this.settlementsVersion) this.refreshIcons();
 
     const { x, y } = this.session.world;
-    this.caravan.setPosition(center(x), center(y));
     const a = this.session.activity;
+    // Parada numa localidade, a caravana fica ao lado do ícone em vez de cobri-lo.
+    const beside = a.kind !== 'travel' && this.session.cityHere ? (ICON_SIZE * 0.55) / this.cameras.main.zoom : 0;
+    this.caravan.setPosition(center(x) + beside, center(y) + beside * 0.3);
     if (a.kind === 'travel') {
       if (!this.caravan.anims.isPlaying) this.caravan.play('camelo-andando-leste');
       const [nx] = a.path.tiles[Math.min(a.seg + 1, a.path.tiles.length - 1)];
@@ -103,117 +131,145 @@ export class WorldScene extends Phaser.Scene {
       this.caravan.stop();
       this.caravan.setTexture('camelo-andando-leste-0');
     }
+    this.updateChunks();
     this.drawPath();
     this.applyScreenScale();
   }
 
+  /** Desenha os blocos de terreno que estão na tela e descarta os muito distantes. */
+  private updateChunks(): void {
+    const cam = this.cameras.main;
+    const detailed = cam.zoom >= CHUNK_MIN_ZOOM;
+    const map = this.session.map;
+    const chunkPx = CHUNK_TILES * TILE_PX;
+    const view = cam.worldView;
+    const cx0 = Math.max(0, Math.floor(view.x / chunkPx) - 1);
+    const cy0 = Math.max(0, Math.floor(view.y / chunkPx) - 1);
+    const cx1 = Math.min(Math.ceil(map.width / CHUNK_TILES) - 1, Math.floor(view.right / chunkPx) + 1);
+    const cy1 = Math.min(Math.ceil(map.height / CHUNK_TILES) - 1, Math.floor(view.bottom / chunkPx) + 1);
+
+    for (const img of this.chunks.values()) img.setVisible(detailed);
+    if (!detailed) return;
+
+    // Do centro da tela para fora, para o que o jogador olha aparecer primeiro.
+    const midX = (view.centerX / chunkPx) | 0;
+    const midY = (view.centerY / chunkPx) | 0;
+    const missing: [number, number][] = [];
+    for (let cy = cy0; cy <= cy1; cy++) {
+      for (let cx = cx0; cx <= cx1; cx++) if (!this.chunks.has(`chunk-${cx}-${cy}`)) missing.push([cx, cy]);
+    }
+    missing.sort((a, b) => Math.hypot(a[0] - midX, a[1] - midY) - Math.hypot(b[0] - midX, b[1] - midY));
+    for (const [cx, cy] of missing.slice(0, CHUNKS_PER_FRAME)) {
+      const key = `chunk-${cx}-${cy}`;
+      const w = Math.min(CHUNK_TILES, map.width - cx * CHUNK_TILES);
+      const h = Math.min(CHUNK_TILES, map.height - cy * CHUNK_TILES);
+      this.textures.addCanvas(key, paintArea(map, cx * CHUNK_TILES, cy * CHUNK_TILES, w, h));
+      this.chunks.set(key, this.add.image(cx * chunkPx, cy * chunkPx, key).setOrigin(0).setDepth(1));
+    }
+
+    if (this.chunks.size > CHUNK_CACHE) {
+      for (const [key, img] of this.chunks) {
+        const cx = Math.floor(img.x / chunkPx);
+        const cy = Math.floor(img.y / chunkPx);
+        if (cx < cx0 - 2 || cx > cx1 + 2 || cy < cy0 - 2 || cy > cy1 + 2) {
+          img.destroy();
+          this.textures.remove(key);
+          this.chunks.delete(key);
+        }
+      }
+    }
+  }
+
   /** Marcadores e nomes ficam do mesmo tamanho na tela, qualquer que seja o zoom. */
   private applyScreenScale(): void {
-    const inv = 1 / this.cameras.main.zoom;
+    const zoom = this.cameras.main.zoom;
+    const inv = 1 / zoom;
     this.caravan.setScale(0.45 * inv);
-    for (const m of this.cityMarkers) m.obj.setScale(inv);
+    const iconScale = (zoom < 0.25 ? 0.5 : zoom < 1 ? 0.75 : 1) * inv;
+    const showAll = zoom >= LABEL_MIN_ZOOM;
+    for (const m of this.markers) {
+      if (!m.icon.visible) continue;
+      m.icon.setScale(iconScale);
+      m.label.setScale(inv);
+      m.label.setY(center(m.place.y) + (ICON_SIZE / 2 - 8) * iconScale);
+      m.label.setVisible(showAll || m.important);
+    }
   }
 
   private centerOnCaravan(): void {
     this.cameras.main.centerOn(center(this.session.world.x), center(this.session.world.y));
   }
 
-  private makeCity(name: string, kind: 'cidade' | 'vila'): Phaser.GameObjects.Container {
-    const g = this.add.graphics();
-    const dark = 0x2a1a14;
-    const houses: [number, number, number, number, number][] =
-      kind === 'cidade'
-        ? [
-            [-9, -6, 7, 6, 0xc46a3a],
-            [-1, -9, 8, 9, 0xa8a49a],
-            [7, -4, 5, 5, 0x8c3f22],
-            [-6, 1, 6, 5, 0xc9b48a],
-            [2, 2, 7, 5, 0xc46a3a],
-          ]
-        : [
-            [-6, -4, 6, 5, 0xc9b48a],
-            [1, -6, 6, 7, 0xc46a3a],
-          ];
-    // Sombra no chão, para baixo à direita.
-    g.fillStyle(dark, 0.35);
-    g.fillEllipse(2, 6, kind === 'cidade' ? 26 : 18, 8);
-    for (const [x, y, w, h, color] of houses) {
-      g.fillStyle(dark, 1);
-      g.fillRect(x - 1, y - 1, w + 2, h + 2);
-      g.fillStyle(color, 1);
-      g.fillRect(x, y, w, h);
-      g.fillStyle(0xffffff, 0.18);
-      g.fillRect(x, y, w, 1);
-    }
+  private makeMarker(place: Settlement): Marker {
+    const icon = this.add.image(center(place.x), center(place.y), iconKey(place.type)).setDepth(3);
     const label = this.add
-      .text(0, kind === 'cidade' ? 10 : 7, name, {
+      .text(center(place.x), center(place.y), place.name, {
         fontFamily: 'Georgia, serif',
-        fontSize: kind === 'cidade' ? '14px' : '12px',
+        fontSize: '13px',
         color: '#f3d9a4',
         stroke: '#2a1a14',
         strokeThickness: 4,
       })
       .setOrigin(0.5, 0)
-      .setResolution(2);
-    return this.add.container(0, 0, [g, label]);
+      .setResolution(2)
+      .setDepth(3);
+    return { place, icon, label, important: false };
   }
 
-  /** Redesenha névoa, fronteiras fechadas e cidades descobertas. */
+  /** Troca o ícone de cada localidade conforme o tipo atual (do save). */
+  private refreshIcons(): void {
+    this.settlementsVersion = this.session.settlementsVersion;
+    for (const m of this.markers) {
+      const type = this.session.settlementType(m.place);
+      m.icon.setTexture(iconKey(type));
+      m.important = type === 'cidade' || type === 'forte-medio';
+      m.label.setFontSize(m.important ? 15 : 13);
+    }
+  }
+
+  /** Redesenha a parte da névoa que mudou e mostra as localidades já descobertas. */
   private refreshFog(): void {
     const s = this.session;
     const map = s.map;
     this.fogVersion = s.fogVersion;
-    const ctx = this.fogTexture.getContext();
-    const img = ctx.createImageData(map.width, map.height);
-    for (let y = 0; y < map.height; y++) {
-      for (let x = 0; x < map.width; x++) {
-        const o = (y * map.width + x) * 4;
-        let alpha = 0;
-        if (!s.fog.isExplored(x, y)) {
-          const nearSeen =
-            s.fog.isExplored(x - 1, y) ||
-            s.fog.isExplored(x + 1, y) ||
-            s.fog.isExplored(x, y - 1) ||
-            s.fog.isExplored(x, y + 1);
-          alpha = nearSeen ? 190 : 248;
-        } else if (!s.isUnlocked(map.region[idx(x, y)])) {
-          alpha = 130;
-        }
-        img.data[o] = 26;
-        img.data[o + 1] = 15;
-        img.data[o + 2] = 10;
-        img.data[o + 3] = alpha;
-      }
-    }
-    ctx.putImageData(img, 0, 0);
-    this.fogTexture.refresh();
-
-    // Fronteira tracejada entre regiões abertas e fechadas, só onde já foi visto.
-    const g = this.borders.clear();
-    g.lineStyle(2, 0xc46a3a, 0.9);
-    for (let y = 0; y < map.height; y++) {
-      for (let x = 0; x < map.width; x++) {
-        const r = map.region[idx(x, y)];
-        for (const [dx, dy] of [
-          [1, 0],
-          [0, 1],
-        ]) {
-          const nx = x + dx;
-          const ny = y + dy;
-          if (!inBounds(nx, ny)) continue;
-          const nr = map.region[idx(nx, ny)];
-          if (nr === r || s.isUnlocked(r) === s.isUnlocked(nr)) continue;
-          if (!s.fog.isExplored(x, y) && !s.fog.isExplored(nx, ny)) continue;
-          if ((x + y) % 2) continue;
-          if (dx) g.lineBetween(nx * TILE_PX, y * TILE_PX, nx * TILE_PX, (y + 1) * TILE_PX);
-          else g.lineBetween(x * TILE_PX, ny * TILE_PX, (x + 1) * TILE_PX, ny * TILE_PX);
+    const dirty = s.fog.dirty;
+    s.fog.dirty = null;
+    if (dirty) {
+      const x0 = Math.max(0, dirty.x0 - 1);
+      const y0 = Math.max(0, dirty.y0 - 1);
+      const x1 = Math.min(map.width - 1, dirty.x1 + 1);
+      const y1 = Math.min(map.height - 1, dirty.y1 + 1);
+      const data = this.fogImage.data;
+      const seen = (x: number, y: number) => s.fog.isExplored(x, y);
+      const open = (x: number, y: number) => inBounds(x, y) && s.isUnlocked(map.region[idx(x, y)]);
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const o = (y * map.width + x) * 4;
+          let rgb = [26, 15, 10];
+          let alpha = 0;
+          if (!seen(x, y)) {
+            alpha = seen(x - 1, y) || seen(x + 1, y) || seen(x, y - 1) || seen(x, y + 1) ? 190 : 248;
+          } else if (!open(x, y)) {
+            // Região fechada: escurecida, com uma faixa cor de ferrugem na fronteira.
+            const border = open(x - 1, y) || open(x + 1, y) || open(x, y - 1) || open(x, y + 1);
+            rgb = border ? [196, 106, 58] : rgb;
+            alpha = border ? 170 : 130;
+          }
+          data[o] = rgb[0];
+          data[o + 1] = rgb[1];
+          data[o + 2] = rgb[2];
+          data[o + 3] = alpha;
         }
       }
+      const ctx = this.fogTexture.getContext();
+      ctx.putImageData(this.fogImage, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+      this.fogTexture.refresh();
     }
 
-    for (const m of this.cityMarkers) {
-      m.obj.setPosition(center(m.x), center(m.y));
-      m.obj.setVisible(s.fog.isExplored(m.x, m.y));
+    for (const m of this.markers) {
+      const visible = s.fog.isExplored(m.place.x, m.place.y);
+      m.icon.setVisible(visible);
+      m.label.setVisible(visible);
     }
   }
 
@@ -224,13 +280,14 @@ export class WorldScene extends Phaser.Scene {
     const zoom = this.cameras.main.zoom;
     const tiles = a.path.tiles;
     const step = Math.max(1, Math.round(2 / zoom));
-    g.fillStyle(0x2a1a14, 0.9);
-    for (let i = a.seg + 1; i < tiles.length - 1; i += step) {
-      g.fillCircle(center(tiles[i][0]), center(tiles[i][1]), 2.2 / zoom);
-    }
-    g.fillStyle(0xf3d9a4, 1);
-    for (let i = a.seg + 1; i < tiles.length - 1; i += step) {
-      g.fillCircle(center(tiles[i][0]), center(tiles[i][1]), 1.3 / zoom);
+    for (const [color, radius] of [
+      [0x2a1a14, 2.2],
+      [0xf3d9a4, 1.3],
+    ]) {
+      g.fillStyle(color, 1);
+      for (let i = a.seg + 1; i < tiles.length - 1; i += step) {
+        g.fillCircle(center(tiles[i][0]), center(tiles[i][1]), radius / zoom);
+      }
     }
     // Destino: um X.
     const [tx, ty] = tiles[tiles.length - 1];
@@ -312,7 +369,7 @@ export class WorldScene extends Phaser.Scene {
     const explored = s.fog.isExplored(x, y);
     const info = TERRAINS[map.terrain[i] as Terrain];
     const region = map.region[i];
-    const city = explored ? cityAt(x, y) : undefined;
+    const place = explored ? this.placeNear(x, y) : undefined;
     g.lineStyle(1 / this.cameras.main.zoom, 0xf3d9a4, 0.8);
     g.strokeRect(x * TILE_PX, y * TILE_PX, TILE_PX, TILE_PX);
     gameEvents.emit('world-hover', {
@@ -321,8 +378,17 @@ export class WorldScene extends Phaser.Scene {
       region: REGIONS[region].name,
       locked: !s.isUnlocked(region),
       explored,
-      city: city?.name ?? null,
+      city: place?.name ?? null,
     });
+  }
+
+  /** Localidade conhecida sob o cursor; o raio acompanha o tamanho do ícone na tela. */
+  private placeNear(x: number, y: number): Settlement | undefined {
+    const radius = Math.max(1.5, ICON_SIZE / 3 / (TILE_PX * this.cameras.main.zoom));
+    return (
+      cityAt(x, y) ??
+      this.markers.find((m) => m.icon.visible && Math.hypot(m.place.x - x, m.place.y - y) <= radius)?.place
+    );
   }
 
   private clickTile(x: number, y: number): void {
@@ -330,11 +396,11 @@ export class WorldScene extends Phaser.Scene {
       this.session.teleport(x, y);
       return;
     }
-    // Clicar perto de uma cidade conhecida vai direto para ela.
-    const city = cityAt(x, y) ?? CITIES.find((c) => Math.hypot(c.x - x, c.y - y) <= 2.5);
-    if (city && this.session.fog.isExplored(city.x, city.y)) {
-      x = city.x;
-      y = city.y;
+    // Clicar numa localidade conhecida vai direto para ela.
+    const place = this.placeNear(x, y);
+    if (place) {
+      x = place.x;
+      y = place.y;
     }
     const result = this.session.travelTo(x, y);
     if (result.ok) this.follow = true;
