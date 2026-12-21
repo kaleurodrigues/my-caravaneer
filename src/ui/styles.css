@@ -491,6 +491,24 @@ body,
 .hud-menu .hud-icon {
   height: 26px;
 }
+/* Olho: logo abaixo da engrenagem; esconde e mostra o resto do HUD. */
+.hud-eye {
+  position: absolute;
+  top: 4.3rem;
+  right: 0.8rem;
+  height: 3rem;
+  min-width: 3rem;
+}
+.hud-eye .hud-icon {
+  height: 26px;
+}
+/* HUD escondido: some tudo menos a noite, o olho e os avisos. */
+.hud-hidden > :not(.world-night):not(.hud-eye):not(.world-toasts) {
+  display: none;
+}
+.hud-hidden > .world-toasts {
+  top: 0.8rem;
+}
 
 .hud-controls {
   right: 0.6rem;
@@ -1079,7 +1097,7 @@ body,
 .dev-toggle,
 .dev-panel {
   position: absolute;
-  top: 4rem;
+  top: 7.8rem;
   right: 1rem;
   font-family: monospace;
   color: var(--sand);

@@ -177,6 +177,8 @@ export function WorldHud({ session, onExit }: Props) {
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
   const [zoom, setZoom] = useState<WorldZoom | null>(null);
   const [political, setPolitical] = useState(false);
+  /** HUD escondido: só o mapa, o botão de olho e os avisos ficam. */
+  const [hidden, setHidden] = useState(false);
   // A cena começa sempre com a visão política desligada; o HUD também.
   useEffect(() => () => gameEvents.emit('world-political', false), []);
   useEffect(() => {
@@ -187,7 +189,7 @@ export function WorldHud({ session, onExit }: Props) {
 
   useEffect(() => session.subscribe(rerender), [session]);
   useEffect(() => gameEvents.on('world-hover', setHover), []);
-  // Teclas: 1 a 4 escolhem a velocidade, espaço pausa e retoma.
+  // Teclas: 1 a 4 escolhem a velocidade, espaço pausa e retoma, H esconde o HUD.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && e.target.closest('input, select, textarea');
@@ -197,6 +199,7 @@ export function WorldHud({ session, onExit }: Props) {
         session.setPaused(!session.paused);
         return;
       }
+      if (e.key === 'h' || e.key === 'H') return setHidden((h) => !h);
       if (e.key === '+' || e.key === '=') return gameEvents.emit('world-zoom-to', { step: 1 });
       if (e.key === '-' || e.key === '_') return gameEvents.emit('world-zoom-to', { step: -1 });
       const n = Number(e.key);
@@ -227,7 +230,7 @@ export function WorldHud({ session, onExit }: Props) {
   else status = city ? `Em ${city.name}` : 'Parado no deserto';
 
   return (
-    <div className="hud">
+    <div className={`hud${hidden ? ' hud-hidden' : ''}`}>
       <div className="world-night" style={{ opacity: nightAlpha(world.hour) }} />
 
       <div className="hud-plate hud-clock">
@@ -259,6 +262,13 @@ export function WorldHud({ session, onExit }: Props) {
       </div>
 
       <HudButton className="hud-menu" icon="engrenagem" title="Menu principal (o jogo é salvo)" onClick={onExit} />
+      <HudButton
+        className="hud-eye"
+        icon="olho"
+        title={hidden ? 'Mostrar o HUD (H)' : 'Esconder o HUD (H)'}
+        pressed={hidden}
+        onClick={() => setHidden(!hidden)}
+      />
 
       <div className="hud-plate hud-controls">
         <div className={`hud-status${session.paused ? ' paused' : ''}`}>
