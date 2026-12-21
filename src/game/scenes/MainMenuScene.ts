@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { gameEvents } from '../events';
-import { drawDunes } from './drawing';
+import { paintBackdrop } from './menuBackdrop';
 
 /** Velocidade da caravana em pixels do sprite por segundo (combina com o passo da animação). */
 const CARAVAN_SPEED = 18;
@@ -12,11 +12,10 @@ const CAMEL_SPACING = 104;
  * atravessando as dunas. Os botões ficam no React, por cima do canvas.
  */
 export class MainMenuScene extends Phaser.Scene {
-  private sky!: Phaser.GameObjects.Graphics;
-  private farDunes!: Phaser.GameObjects.Graphics;
-  private midDunes!: Phaser.GameObjects.Graphics;
-  private nearDunes!: Phaser.GameObjects.Graphics;
-  private sun!: Phaser.GameObjects.Arc;
+  /** Céu, sol, ruínas e dunas de trás, pintados em pixel art (ver menuBackdrop). */
+  private back!: Phaser.GameObjects.Image;
+  /** Dunas da frente, por cima da caravana. */
+  private front!: Phaser.GameObjects.Image;
   private caravan!: Phaser.GameObjects.Container;
   private dust: Phaser.GameObjects.Arc[] = [];
   /** Silhuetas projetadas no chão, cada uma copiando o quadro do seu dono. */
@@ -27,13 +26,13 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.sky = this.add.graphics();
-    this.sun = this.add.circle(0, 0, 60, 0xffd27a, 0.95);
-    this.farDunes = this.add.graphics();
-    this.midDunes = this.add.graphics();
+    for (const key of ['menu-fundo', 'menu-frente']) {
+      if (!this.textures.exists(key)) this.textures.createCanvas(key, 1, 1);
+    }
+    this.back = this.add.image(0, 0, 'menu-fundo').setOrigin(0, 0);
     // A caravana passa entre as dunas do meio e as da frente, abaixo dos botões.
     this.caravan = this.buildCaravan();
-    this.nearDunes = this.add.graphics();
+    this.front = this.add.image(0, 0, 'menu-frente').setOrigin(0, 0);
 
     for (let i = 0; i < 40; i++) {
       const p = this.add.circle(0, 0, Phaser.Math.Between(1, 2), 0xffe2b0, Phaser.Math.FloatBetween(0.2, 0.6));
@@ -111,32 +110,33 @@ export class MainMenuScene extends Phaser.Scene {
   private layout(): void {
     const { width, height } = this.scale;
 
-    this.sky.clear();
-    this.sky.fillGradientStyle(0x3b1d4a, 0x3b1d4a, 0xf2914a, 0xf2914a, 1);
-    this.sky.fillRect(0, 0, width, height * 0.7);
-    this.sky.fillStyle(0xf2914a, 1);
-    this.sky.fillRect(0, height * 0.7, width, height * 0.3);
-
-    this.sun.setPosition(width * 0.72, height * 0.5);
-    this.sun.setRadius(Math.max(40, Math.min(width, height) * 0.09));
-
-    const horizon = height * 0.62;
-    this.farDunes.clear();
-    drawDunes(this.farDunes, width, height, horizon, height * 0.03, 0xb8643a, 1.7);
-
     // Pixel art só em escala inteira (1x, 2x ou 3x), para não deformar os pixels.
     const scale = Phaser.Math.Clamp(Math.floor(height / 360), 1, 3);
+    this.paintBackdrop(width, height, scale);
     this.caravan.setScale(scale);
     this.caravan.y = Math.round(height * 0.85);
     if (this.caravan.x === 0) this.caravan.x = width * 0.35;
 
-    this.midDunes.clear();
-    drawDunes(this.midDunes, width, height, height * 0.78, height * 0.04, 0x8a4128, 0.4);
-    this.nearDunes.clear();
-    drawDunes(this.nearDunes, width, height, height * 0.9, height * 0.03, 0x5e2a1c, 2.9);
-
     for (const p of this.dust) {
       p.setPosition(Phaser.Math.Between(0, width), Phaser.Math.Between(height * 0.45, height));
+    }
+  }
+
+  /** Pinta o cenário na resolução baixa (um pixel da arte = `scale` pixels da tela). */
+  private paintBackdrop(width: number, height: number, scale: number): void {
+    const art = paintBackdrop(Math.ceil(width / scale), Math.ceil(height / scale));
+    const pairs: [string, Uint8ClampedArray, Phaser.GameObjects.Image][] = [
+      ['menu-fundo', art.back, this.back],
+      ['menu-frente', art.front, this.front],
+    ];
+    for (const [key, pixels, image] of pairs) {
+      const tex = this.textures.get(key) as Phaser.Textures.CanvasTexture;
+      tex.setSize(art.width, art.height);
+      const data = tex.context.createImageData(art.width, art.height);
+      data.data.set(pixels);
+      tex.context.putImageData(data, 0, 0);
+      tex.refresh();
+      image.setTexture(key).setScale(scale);
     }
   }
 }
