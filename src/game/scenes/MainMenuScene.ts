@@ -24,6 +24,8 @@ const DROP: Record<string, Record<number, number>> = {
 const ANIM_FPS = 8;
 /** Deslocamento vertical da sombra projetada (o desfoque a empurra um pouco para baixo). */
 const CAST_Y = -12;
+/** Opacidade das sombras projetadas: suave, a areia aparece através dela. */
+const SHADOW_ALPHA = 0.45;
 /** Distância entre os camelos, em pixels do sprite. */
 const CAMEL_SPACING = 104;
 
@@ -171,7 +173,7 @@ export class MainMenuScene extends Phaser.Scene {
         .setScale(wide, -flat)
         .setAngle(lean)
         .setTint(0x2a1a14)
-        .setAlpha(0.8);
+        .setAlpha(SHADOW_ALPHA);
       // Bordas esfumaçadas: desfoque leve, só na sombra (o sprite continua nítido).
       c.enableFilters();
       c.filters?.internal.addBlur(1, 1.5, 1.5, 1);
@@ -184,8 +186,7 @@ export class MainMenuScene extends Phaser.Scene {
     walker.play('caravaneiro-andando-leste');
     walker.anims.timeScale = CARAVAN_SPEED / STRIDE['caravaneiro-andando-leste'] / ANIM_FPS;
     this.leaveTracks(walker, 'caravaneiro-andando-leste');
-    // Sol baixo à direita: a sombra do caravaneiro sai dos pés e se deita comprida para a esquerda.
-    this.shadows.add(cast(walker, 0.75, 55, 1.3));
+    this.shadows.add(cast(walker));
     container.add(walker);
 
     for (let i = 0; i < 3; i++) {
