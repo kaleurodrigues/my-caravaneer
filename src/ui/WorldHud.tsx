@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useReducer, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { gameEvents, type WorldHover, type WorldZoom } from '../game/events';
 import { SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/world/session';
 import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS } from '../game/world/worldMap';
@@ -41,6 +41,35 @@ function HudButton(props: {
       {props.icon && <Icon name={props.icon} />}
       {props.children && <span>{props.children}</span>}
     </button>
+  );
+}
+
+/**
+ * Menu do jogo, aberto pela engrenagem ou pela tecla Esc. O tempo fica pausado enquanto
+ * ele está aberto e volta como estava ao fechar.
+ */
+function GameMenu({ onResume, onSave, onExit }: { onResume: () => void; onSave: () => void; onExit: () => void }) {
+  return (
+    <div className="game-menu-backdrop" onClick={onResume}>
+      <div className="hud-plate game-menu" role="dialog" aria-label="Menu do jogo" onClick={(e) => e.stopPropagation()}>
+        <div className="hud-title game-menu-title">Jogo pausado</div>
+        <div className="menu-buttons">
+          <button className="menu-button" onClick={onResume} autoFocus>
+            Voltar ao jogo
+          </button>
+          <button className="menu-button" onClick={onSave}>
+            Salvar jogo
+          </button>
+          <button className="menu-button" disabled title="Em breve">
+            Opções
+          </button>
+          <button className="menu-button" onClick={onExit}>
+            Menu principal
+          </button>
+        </div>
+        <small className="game-menu-hint">Esc volta ao jogo · o jogo é salvo ao sair</small>
+      </div>
+    </div>
   );
 }
 
@@ -172,6 +201,18 @@ export function WorldHud({ session, onExit }: Props) {
   const [political, setPolitical] = useState(false);
   /** HUD escondido: só o mapa, o botão de olho e os avisos ficam. */
   const [hidden, setHidden] = useState(false);
+  /** Menu do jogo aberto; guarda se o tempo já estava pausado antes de abrir. */
+  const [menu, setMenu] = useState<{ wasPaused: boolean } | null>(null);
+  const openMenu = () => {
+    // Lido antes de pausar: o React só roda a função do setMenu depois.
+    const wasPaused = session.paused;
+    setMenu((m) => m ?? { wasPaused });
+    session.setPaused(true);
+  };
+  const closeMenu = () => {
+    if (menu && !menu.wasPaused) session.setPaused(false);
+    setMenu(null);
+  };
   // A cena começa sempre com a visão política desligada; o HUD também.
   useEffect(() => () => gameEvents.emit('world-political', false), []);
   useEffect(() => {
@@ -186,6 +227,9 @@ export function WorldHud({ session, onExit }: Props) {
   useEffect(() => gameEvents.emit('world-political', political), [political]);
   // Teclas: 1 a 4 escolhem a velocidade, H esconde o HUD. Espaço: um toque pausa e retoma;
   // segurado, com a caravana parada, faz o tempo correr (esperar) até a tecla ser solta.
+  // As teclas leem o estado do menu por aqui, sem recriar os ouvintes a cada mudança.
+  const menuKeys = useRef({ open: false, openMenu, closeMenu });
+  menuKeys.current = { open: menu !== null, openMenu, closeMenu };
   useEffect(() => {
     let holdTimer: number | undefined;
     let holdWaiting = false;
@@ -193,6 +237,13 @@ export function WorldHud({ session, onExit }: Props) {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && e.target.closest('input, select, textarea');
       if (e.ctrlKey || e.altKey || e.metaKey || typing) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        const m = menuKeys.current;
+        return m.open ? m.closeMenu() : m.openMenu();
+      }
+      // Com o menu aberto, as outras teclas do jogo ficam paradas.
+      if (menuKeys.current.open) return;
       if (e.key === ' ') {
         e.preventDefault();
         if (e.repeat || spaceDown) return;
@@ -314,7 +365,7 @@ export function WorldHud({ session, onExit }: Props) {
         </div>
       </div>
 
-      <HudButton className="hud-menu" icon="engrenagem" title="Menu principal (o jogo é salvo)" onClick={onExit} />
+      <HudButton className="hud-menu" icon="engrenagem" title="Menu (Esc)" onClick={openMenu} />
       <HudButton
         className="hud-eye"
         icon="olho"
@@ -383,6 +434,17 @@ export function WorldHud({ session, onExit }: Props) {
       </div>
 
       {zoom && <ZoomBar zoom={zoom} />}
+      {menu && (
+        <GameMenu
+          onResume={closeMenu}
+          onSave={() => {
+            session.save();
+            session.say('Jogo salvo.');
+            closeMenu();
+          }}
+          onExit={onExit}
+        />
+      )}
       {session.planning && <PlannerPanel session={session} />}
 
       {political && (

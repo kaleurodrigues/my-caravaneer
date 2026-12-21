@@ -495,7 +495,7 @@ body,
   height: 26px;
 }
 /* HUD escondido: some tudo menos a noite, o olho e os avisos. */
-.hud-hidden > :not(.hud-eye):not(.world-toasts) {
+.hud-hidden > :not(.hud-eye):not(.world-toasts):not(.game-menu-backdrop) {
   display: none;
 }
 .hud-hidden > .world-toasts {
@@ -1195,4 +1195,29 @@ body,
   margin-left: 0.45rem;
   height: 22px;
   cursor: help;
+}
+
+/* Menu do jogo (engrenagem ou Esc): placa no centro, sobre o mapa escurecido. */
+.hud > .game-menu-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 10, 6, 0.55);
+  z-index: 20;
+}
+.game-menu {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.6rem 1rem 0.4rem;
+}
+.game-menu-title {
+  font-size: 1.4rem;
+}
+.game-menu-hint {
+  color: #c9ab7c;
+  font-style: italic;
 }
