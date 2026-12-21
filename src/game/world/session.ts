@@ -40,9 +40,9 @@ export interface WorldState {
 /** Raio de visão da caravana de dia, em casas (à noite depende da lua; ver sky.ts). */
 export const VISION_RADIUS = DAY_VISION;
 /** Horas de jogo por segundo real enquanto a caravana anda. */
-export const TRAVEL_HOURS_PER_SECOND = 3;
+export const TRAVEL_HOURS_PER_SECOND = 1;
 /** Horas de jogo por segundo real enquanto espera ou acampa. */
-export const WAIT_HOURS_PER_SECOND = 6;
+export const WAIT_HOURS_PER_SECOND = 2;
 export const START_HOUR = 8;
 /** Velocidades do tempo que o jogador pode escolher. */
 export const SPEEDS = [1, 2, 3, 4] as const;

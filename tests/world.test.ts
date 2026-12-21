@@ -205,7 +205,7 @@ describe('sessão do mapa', () => {
     const s = newSession();
     const dest = far(1);
     s.travelTo(dest.x, dest.y);
-    s.tick(2);
+    s.tick(6);
     s.stop();
     expect(s.activity.kind).toBe('idle');
     expect(s.state.location).toBe('deserto');
