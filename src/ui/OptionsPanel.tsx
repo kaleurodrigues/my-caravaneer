@@ -1,8 +1,13 @@
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { loadSettings, saveSettings, type Settings } from '../save/settings';
 
 interface Props {
   onClose: () => void;
+}
+
+/** Quanto da trilha do controle deslizante fica preenchido (o CSS pinta até aqui). */
+function fill(value: number): CSSProperties {
+  return { '--fill': `${value}%` } as CSSProperties;
 }
 
 export function OptionsPanel({ onClose }: Props) {
@@ -21,7 +26,7 @@ export function OptionsPanel({ onClose }: Props) {
   };
 
   return (
-    <section className="panel" aria-label="Opções">
+    <section className="panel options" aria-label="Opções">
       <h2>Opções</h2>
       <label className="option-row">
         <span>Música</span>
@@ -30,6 +35,7 @@ export function OptionsPanel({ onClose }: Props) {
           min={0}
           max={100}
           value={settings.musicVolume}
+          style={fill(settings.musicVolume)}
           onChange={(e) => update({ musicVolume: Number(e.target.value) })}
         />
         <span className="option-value">{settings.musicVolume}</span>
@@ -41,6 +47,7 @@ export function OptionsPanel({ onClose }: Props) {
           min={0}
           max={100}
           value={settings.sfxVolume}
+          style={fill(settings.sfxVolume)}
           onChange={(e) => update({ sfxVolume: Number(e.target.value) })}
         />
         <span className="option-value">{settings.sfxVolume}</span>
@@ -49,6 +56,7 @@ export function OptionsPanel({ onClose }: Props) {
         <span>Tela cheia</span>
         <input
           type="checkbox"
+          className="metal-check"
           checked={settings.fullscreen}
           onChange={(e) => toggleFullscreen(e.target.checked)}
         />

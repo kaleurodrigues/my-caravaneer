@@ -173,8 +173,102 @@ body,
 .option-value {
   text-align: right;
 }
-.panel input[type='range'] {
-  accent-color: #c46a3a;
+/* Opções: trilha rebaixada que enche de cobre, e um puxador de chapa rebitada. */
+.options .option-row {
+  grid-template-columns: 7rem 1fr 3rem;
+}
+.options input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  margin: 0;
+  cursor: pointer;
+  background:
+    linear-gradient(#e0904f, #a8462a) 0 0 / var(--fill, 0%) 100% no-repeat,
+    #2a1810;
+  border: 2px solid #1a0e08;
+  border-radius: 2px;
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 228, 170, 0.25);
+}
+.options input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 30px;
+  background: var(--hud-botao) center / 100% 100%;
+  image-rendering: pixelated;
+  border: 2px solid #2a1a14;
+  border-radius: 3px;
+  box-shadow: 0 3px 0 rgba(20, 10, 6, 0.7);
+}
+.options input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 26px;
+  background: var(--hud-botao) center / 100% 100%;
+  image-rendering: pixelated;
+  border: 2px solid #2a1a14;
+  border-radius: 3px;
+  box-shadow: 0 3px 0 rgba(20, 10, 6, 0.7);
+}
+.options input[type='range']:hover::-webkit-slider-thumb {
+  filter: brightness(1.15);
+}
+.options input[type='range']:focus-visible {
+  outline: 3px solid var(--light);
+  outline-offset: 3px;
+}
+.options .option-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Caixa de marcar de chapa: vazia fica rebaixada; marcada ganha um X de cobre aceso. */
+.metal-check {
+  -webkit-appearance: none;
+  appearance: none;
+  justify-self: start;
+  position: relative;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  cursor: pointer;
+  background: #2a1810;
+  border: 2px solid #1a0e08;
+  border-radius: 3px;
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 228, 170, 0.25);
+}
+.metal-check::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background: var(--hud-botao) center / 100% 100%;
+  image-rendering: pixelated;
+  border-radius: 2px;
+  box-shadow: 0 2px 0 rgba(20, 10, 6, 0.6);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 80ms, transform 80ms;
+}
+.metal-check:checked::after {
+  opacity: 1;
+  transform: scale(1);
+}
+.metal-check:checked::before {
+  content: '✓';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  font-weight: bold;
+  font-size: 1.2rem;
+  color: var(--gold);
+  text-shadow: var(--text-outline);
+}
+.metal-check:hover {
+  border-color: #8a4128;
+}
+.metal-check:focus-visible {
+  outline: 3px solid var(--light);
+  outline-offset: 2px;
 }
 
 .version {
