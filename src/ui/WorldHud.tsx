@@ -237,16 +237,15 @@ export function WorldHud({ session, onExit }: Props) {
             </span>
           </span>
         </div>
-        <div className="hud-divider" />
         <div className="resources">
-          <span className="resource" title="Dinheiro">
+          <span className="resource r-money" title="Dinheiro">
             <Icon name="moeda" label="Dinheiro" />
             <span className="num">{state.money}</span>
           </span>
           {RESOURCES.map((r) => (
             <span
               key={r.key}
-              className={`resource${CONSUMED_ROWS.includes(r) && session.supplies[r.key] <= 0 ? ' short' : ''}`}
+              className={`resource r-${r.key}${CONSUMED_ROWS.includes(r) && session.supplies[r.key] <= 0 ? ' short' : ''}`}
               title={r.name}
             >
               <Icon name={r.icon} label={r.name} />
