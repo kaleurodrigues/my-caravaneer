@@ -3,6 +3,7 @@ import { gameEvents } from './events';
 import { BootScene } from './scenes/BootScene';
 import { CampScene } from './scenes/CampScene';
 import { MainMenuScene } from './scenes/MainMenuScene';
+import { TownScene } from './scenes/TownScene';
 import { WorldScene } from './scenes/WorldScene';
 
 export function createGame(parent: HTMLElement): Phaser.Game {
@@ -18,18 +19,19 @@ export function createGame(parent: HTMLElement): Phaser.Game {
       width: parent.clientWidth || 1280,
       height: parent.clientHeight || 720,
     },
-    scene: [BootScene, MainMenuScene, WorldScene, CampScene],
+    scene: [BootScene, MainMenuScene, WorldScene, CampScene, TownScene],
   });
 
   const off = gameEvents.on('change-scene', (key) => {
-    // O mapa dorme enquanto o acampamento está aberto: na volta, zoom e posição são os mesmos.
-    if (key === 'Camp') {
+    // O mapa dorme enquanto o acampamento ou a cidade está aberta: na volta, zoom e posição são os mesmos.
+    if (key === 'Camp' || key === 'Town') {
       game.scene.sleep('World');
-      game.scene.start('Camp');
+      game.scene.start(key);
       return;
     }
     if (key === 'World' && game.scene.isSleeping('World')) {
       game.scene.stop('Camp');
+      game.scene.stop('Town');
       game.scene.wake('World');
       return;
     }

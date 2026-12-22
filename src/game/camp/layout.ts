@@ -173,7 +173,7 @@ export function campLayout(members: number, transports: number): CampLayout {
 }
 
 /** Pedras e arbustos espalhados pela areia, sempre nos mesmos lugares e longe dos objetos. */
-function scatter(bounds: Rect, busy: { x: number; y: number }[]): CampObject[] {
+export function scatter(bounds: Rect, busy: { x: number; y: number }[]): CampObject[] {
   const arts = ['pedra-0', 'pedra-1', 'arbusto', 'arbusto'];
   const out: CampObject[] = [];
   const W = 130;

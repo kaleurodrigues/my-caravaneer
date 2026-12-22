@@ -1,0 +1,469 @@
+"""Desenha as construções das localidades por código (sem PixelLab), no mesmo estilo do acampamento.
+
+Usa os voxels de 09_acampamento.py. Cada facção tem duas casas, a banca do mercado, o muro (um
+trecho para cada eixo) e a torre; poço, palmeira e jarros servem para todas. Uma casa isométrica
+do chão mede 32 voxels de lado.
+
+Uso: python3 tools/13_cidades.py
+Saída: public/sprites/cidades/<objeto>.png, <objeto>-sombra.png e manifest.json.
+"""
+import importlib.util
+import json
+import math
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("acampamento", os.path.join(HERE, "09_acampamento.py"))
+iso = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(iso)
+iso.OUT = os.path.join(HERE, "..", "public", "sprites", "cidades")
+Model, rnd = iso.Model, iso.rnd
+
+EXTRA = {
+    "barro": ["dcae76", "c08a54", "95643a", "6b4428", "2f1c14"],
+    "arenito": ["e6c893", "caa56c", "9f7c4c", "745735", "35261a"],
+    "caiado": ["f6ead0", "dccbaa", "ac9676", "7c6950", "38291f"],
+    "concreto": ["9b988f", "7b7871", "57554f", "3e3c38", "1c1a18"],
+    "zinco": ["b9a99a", "93806f", "6a584b", "4b3d34", "231a16"],
+    "azul": ["7ea6b4", "557f90", "3a5b6b", "29424f", "17252d"],
+}
+for k, v in EXTRA.items():
+    iso.RAMPS[k] = [tuple(int(h[i : i + 2], 16) for i in (0, 2, 4)) for h in v]
+
+base_pattern = iso.pattern
+
+
+def pattern(m, x, y, z):
+    if m in ("arenito", "concreto"):  # blocos assentados em fiadas
+        row = z // 9
+        joint = z % 9 == 0 or (x + y + row * 8) % 17 == 0
+        return (0.55 if joint else 0) + (rnd((x + y + row * 8) // 17, row, x // 40, 3) - 0.5) * 0.4
+    if m in ("barro", "caiado"):  # reboco com manchas
+        return (0.3 if rnd(x // 7, y // 7, z // 6, 5) > 0.84 else 0) + (0.25 if z < 4 else 0)
+    if m == "zinco":  # chapa ondulada
+        return 0.45 if (x + y) % 5 == 0 else 0
+    return base_pattern(m, x, y, z)
+
+
+iso.pattern = pattern
+
+
+# --- Peças ---
+
+
+def walls(m, W, D, H, mat, parapet=5, x=0, y=0, z=0):
+    """Casa de teto reto com mureta em volta, centrada em (x, y)."""
+    m.box(x - W, y - D, z, 2 * W, 2 * D, H, mat)
+    m.box(x - W, y - D, z + H, 2 * W, 3, parapet, mat)
+    m.box(x - W, y - D, z + H, 3, 2 * D, parapet, mat)
+    m.box(x - W, y + D - 3, z + H, 2 * W, 3, parapet, mat)
+    m.box(x + W - 3, y - D, z + H, 3, 2 * D, parapet, mat)
+
+
+def door(m, x, y, w=12, h=26, frame="madeira2", z=0, leaf="escuro"):
+    """Porta na face da frente (y é a última fileira da parede)."""
+    m.box(x - w // 2 - 2, y, z, w + 4, 2, h + 2, frame)
+    m.box(x - w // 2, y + 1, z, w, 1, h, leaf)
+
+
+def window(m, x, y, z, side="y", s=8, frame="madeira2"):
+    if side == "y":
+        m.box(x - s // 2 - 1, y, z - 1, s + 2, 2, s + 2, frame)
+        m.box(x - s // 2, y + 1, z, s, 1, s, "escuro")
+    else:
+        m.box(x, y - s // 2 - 1, z - 1, 2, s + 2, s + 2, frame)
+        m.box(x + 1, y - s // 2, z, 1, s, s, "escuro")
+
+
+def awning(m, x0, x1, y0, depth, z, colors, posts=True):
+    """Toldo listrado que desce para a frente."""
+    for x in range(x0, x1):
+        for y in range(y0, y0 + depth):
+            m.box(x, y, z - (y - y0) // 3, 1, 1, 2, colors[((x - x0) // 7) % 2])
+        m.box(x, y0 + depth - 1, z - depth // 3 - 3, 1, 1, 4, colors[((x - x0) // 7) % 2])
+    if posts:
+        for x in (x0 + 1, x1 - 2):
+            m.rod((x, y0 + depth - 2, 0), (x, y0 + depth - 2, z - depth // 3), 1.2, "madeira2")
+
+
+def dome(m, x, y, z, r, mat, tip="metal"):
+    for a in range(-r, r + 1):
+        for b in range(-r, r + 1):
+            for c in range(0, r + 1):
+                if a * a + b * b + (c * 1.15) ** 2 <= r * r:
+                    m.put(x + a, y + b, z + c, mat)
+    m.rod((x, y, z + r - 4), (x, y, z + r + 5), 0.9, tip)
+
+
+def flag(m, x, y, z0, h, mat):
+    m.rod((x, y, z0), (x, y, z0 + h), 1.0, "madeira2")
+    for i in range(16):
+        for z in range(z0 + h - 13 + i // 5, z0 + h - 1 - i // 5):
+            m.put(x + 1 + i, y + round(math.sin(i / 3)), z, mat)
+
+
+# --- Casas ---
+
+
+def nomades_0():
+    """Casa de barro com telhado de lona em pirâmide e toldo listrado."""
+    m = Model()
+    m.box(-26, -26, 0, 52, 46, 32, "barro")
+    for z in range(26):
+        k = round(31 * (1 - z / 26) ** 1.15)
+        if k > 0:
+            m.box(-k, -k - 3, 32 + z, 2 * k, 2 * k, 1, "lona" if z % 9 else "lona2")
+    m.rod((0, -3, 54), (0, -3, 66), 1.1, "madeira2")
+    door(m, -10, 19)
+    window(m, 26, -4, 13, "x")
+    awning(m, -24, 24, 20, 14, 33, ("vermelho", "lona"))
+    return m
+
+
+def nomades_1():
+    """Tenda redonda de lona, com a porta aberta."""
+    m = Model()
+    m.cyl(0, 0, 0, 27, 24, "lona")
+    m.cyl(0, 0, 18, 27.6, 4, "vermelho")
+    for z in range(27):
+        m.cyl(0, 0, 24 + z, 30 * (1 - z / 27) ** 1.1 + 1, 1, "lona" if z % 9 else "lona2")
+    m.rod((0, 0, 48), (0, 0, 60), 1.1, "madeira2")
+    for x in range(-8, 9):
+        h = 21 - abs(x) // 3
+        y = int(math.sqrt(27 * 27 - x * x))
+        m.box(x, y - 1, 0, 1, 3, h, "escuro" if abs(x) < 7 else "madeira2")
+    for i, a in enumerate((20, 160, 200, 250, 320)):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        m.rod((c * 28, s * 28, 22), (c * 37, s * 37, 0), 0.6, "palha")
+    m.sack(27, 22, 0, "lona2", 0.8)
+    return m
+
+
+def aguadeiros_0():
+    """Casa de arenito com cúpula e porta azul."""
+    m = Model()
+    walls(m, 27, 25, 36, "arenito")
+    dome(m, 0, 0, 37, 20, "arenito", "agua")
+    m.box(-28, -26, 30, 56, 52, 3, "azul")
+    door(m, 0, 24, frame="arenito", leaf="azul")
+    window(m, -17, 24, 14, frame="azul", s=6)
+    window(m, 17, 24, 14, frame="azul", s=6)
+    window(m, 26, 0, 14, "x", frame="azul")
+    return m
+
+
+def aguadeiros_1():
+    """Casa baixa com a cisterna no alto."""
+    m = Model()
+    walls(m, 28, 25, 28, "arenito")
+    m.cyl(9, -5, 28, 14, 24, "arenito")
+    m.cyl(9, -5, 34, 14.8, 3, "azul")
+    m.cyl(9, -5, 46, 14.8, 3, "azul")
+    m.cyl(9, -5, 52, 12, 1, "agua")
+    m.rod((-6, 26, 0), (-6, 26, 32), 1.6, "azul")  # cano que desce da cisterna
+    door(m, -16, 24, h=22, frame="arenito", leaf="azul")
+    window(m, 10, 24, 11, frame="azul")
+    window(m, 27, 2, 11, "x", frame="azul")
+    return m
+
+
+def xerifes_0():
+    """Casa caiada de frente alta com varanda de madeira."""
+    m = Model()
+    walls(m, 27, 24, 34, "caiado")
+    m.box(-29, 20, 0, 58, 5, 48, "caiado")
+    m.box(-30, 19, 46, 60, 7, 3, "madeira2")
+    m.box(-18, 25, 36, 36, 1, 8, "madeira")
+    door(m, 0, 24)
+    window(m, -18, 24, 12)
+    window(m, 18, 24, 12)
+    window(m, 26, -4, 12, "x")
+    m.box(-29, 25, 28, 58, 14, 2, "madeira")
+    m.box(-29, 25, 0, 58, 14, 2, "madeira")
+    for x in (-28, -10, 9, 27):
+        m.rod((x, 37, 2), (x, 37, 28), 1.3, "madeira2")
+    return m
+
+
+def xerifes_1():
+    """Casa caiada de dois andares."""
+    m = Model()
+    walls(m, 28, 24, 30, "caiado")
+    walls(m, 17, 20, 28, "caiado", x=-10, y=-3, z=30)
+    m.box(-29, -25, 27, 58, 50, 2, "madeira2")
+    door(m, -8, 23)
+    window(m, 14, 23, 12, frame="azul")
+    window(m, 27, 0, 12, "x", frame="azul")
+    window(m, -10, 16, 42, frame="azul")
+    window(m, 6, -4, 42, "x", frame="azul")
+    awning(m, -26, 26, 24, 11, 28, ("azul", "caiado"), posts=False)
+    return m
+
+
+def sucateiros_0():
+    """Galpão de chapa com telhado de ferrugem e chaminé."""
+    m = Model()
+    m.box(-28, -24, 0, 56, 46, 30, "zinco")
+    for y in range(-28, 27):
+        z = 30 + round(20 * (1 - abs(y + 1) / 27))
+        m.box(-31, y, max(26, z - 4), 62, 1, 4, "ferrugem")
+        if abs(y + 1) < 23:
+            m.box(-28, y, 28, 56, 1, max(0, z - 30), "zinco")
+    m.cyl(-16, -12, 30, 5, 46, "metal2")
+    m.cyl(-16, -12, 74, 6, 3, "ferrugem")
+    m.box(-12, 22, 0, 26, 1, 25, "escuro")
+    m.box(-14, 22, 24, 30, 2, 3, "metal2")
+    m.box(14, 22, 0, 12, 2, 24, "ferrugem")
+    window(m, 27, 0, 12, "x", frame="metal2")
+    m.barrel(36, 14, m="ferrugem")
+    m.barrel(37, -2, m="metal")
+    return m
+
+
+def sucateiros_1():
+    """Barracão de meia-cana, feito de um tanque cortado."""
+    m = Model()
+    for x in range(-30, 31):
+        rib = x % 12 == 0
+        r = 26 if rib else 25
+        for y in range(-r, r + 1):
+            for z in range(0, int(math.sqrt(r * r - y * y) * 1.45) + 1):
+                m.put(x, y, z, "metal2" if rib else "ferrugem")
+    m.box(28, -11, 0, 4, 22, 24, "zinco")
+    m.box(31, -8, 0, 2, 16, 21, "escuro")
+    m.cyl(-14, 0, 32, 4, 22, "metal2")
+    m.box(-22, 26, 0, 14, 10, 12, "zinco")
+    m.box(-4, 27, 0, 10, 10, 9, "metal2")
+    for a in range(0, 360, 4):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        m.rod((16 + c * 9, 29, 10 + s * 9), (16 + c * 9, 31, 10 + s * 9), 1.5, "cinza")
+    return m
+
+
+def legiao_0():
+    """Bloco de concreto com ameias e estandarte vermelho."""
+    m = Model()
+    m.box(-27, -25, 0, 54, 50, 40, "concreto")
+    for i in range(-27, 27):
+        if (i + 27) % 12 < 7:
+            for y in (-25, 22):
+                m.box(i, y, 40, 1, 3, 6, "concreto")
+    for i in range(-25, 25):
+        if (i + 25) % 12 < 7:
+            for x in (-27, 24):
+                m.box(x, i, 40, 3, 1, 6, "concreto")
+    door(m, -8, 24, w=14, frame="metal2")
+    m.box(9, 25, 12, 11, 1, 24, "vermelho")
+    m.box(12, 26, 22, 5, 1, 5, "caiado")
+    for y in (-14, 0, 13):
+        window(m, 26, y, 22, "x", s=5, frame="metal2")
+    return m
+
+
+def legiao_1():
+    """Casamata baixa com vigia em cima."""
+    m = Model()
+    walls(m, 28, 26, 26, "concreto", 4)
+    walls(m, 14, 13, 30, "concreto", 5, x=-8, y=-8, z=26)
+    m.box(-22, 5, 44, 28, 1, 4, "escuro")
+    m.box(6, -20, 44, 1, 24, 4, "escuro")
+    door(m, 8, 25, w=14, h=20, frame="metal2")
+    m.box(-22, 26, 10, 16, 1, 4, "escuro")
+    window(m, 27, 2, 12, "x", s=5, frame="metal2")
+    flag(m, -16, -16, 56, 30, "vermelho")
+    for i, (x, z) in enumerate(((-24, 0), (-14, 0), (-19, 5))):
+        m.ell(x, 34, z + 3, 6, 4, 3.4, "lona2")
+    return m
+
+
+# --- Mercado, muros e torres ---
+
+STRIPES = {
+    "nomades": ("vermelho", "lona"),
+    "aguadeiros": ("azul", "lona"),
+    "xerifes": ("verde", "caiado"),
+    "sucateiros": ("ferrugem", "zinco"),
+    "legiao": ("vermelho", "concreto"),
+}
+STONE = {"nomades": "barro", "aguadeiros": "arenito", "xerifes": "caiado", "sucateiros": "zinco", "legiao": "concreto"}
+
+
+def market(f):
+    """Duas bancas cobertas por um toldo largo, com caixas, sacos e barris em volta."""
+    m = Model()
+    a, b = STRIPES[f]
+    for x in range(-46, 47):
+        for y in range(-26, 14):
+            z = 58 - abs(y + 6) // 2 - round(3 * math.sin((x + 46) / 92 * math.pi))
+            m.box(x, y, z, 1, 1, 2, a if ((x + 46) // 9) % 2 else b)
+        m.box(x, 13, 43 + ((x + 46) // 4) % 2, 1, 1, 5, a if ((x + 46) // 9) % 2 else b)
+    for x in (-44, 0, 43):
+        m.rod((x, -24, 0), (x, -24, 48), 1.5, "madeira2")
+        m.rod((x, 12, 0), (x, 12, 47), 1.5, "madeira2")
+    # Balcões, com o que está à venda em cima.
+    for x0 in (-40, 6):
+        m.box(x0, -2, 14, 35, 13, 3, "madeira")
+        m.box(x0 + 1, -1, 0, 33, 11, 14, "madeira2")
+    goods = ("vermelho", "palha", "planta", "ferrugem", "agua", "lona")
+    for i in range(6):
+        x = -37 + i * 6 if i < 3 else 10 + (i - 3) * 11
+        m.box(x, 1, 17, 5 if i < 3 else 9, 8, 3, "madeira")
+        m.ell(x + (2 if i < 3 else 4), 5, 20, 2.6 if i < 3 else 4, 3.4, 2.6, goods[i])
+    for i, c in enumerate(("couro", "papel", "azul")):
+        m.box(-17, 1, 17 + i * 3, 10, 8, 3, c)
+    # Prateleira do fundo.
+    m.box(-42, -22, 0, 84, 7, 4, "madeira2")
+    m.crate(-38, -23, 0, 18, 14, 16)
+    m.crate(-18, -23, 0, 16, 14, 14)
+    m.crate(14, -23, 0, 20, 14, 17)
+    # Mercadorias na frente.
+    m.sack(-36, 24, 0, "lona2", 0.9)
+    m.sack(-24, 27, 0, "lona", 0.8)
+    m.barrel(37, 23, lid="agua")
+    m.crate(16, 18, 0, 14, 12, 12)
+    return m
+
+
+def wall(f, axis):
+    """Trecho de muro de duas casas de chão."""
+    m = Model()
+    mat = STONE[f]
+    H = 34
+    for i in range(-32, 32):
+        h = H + (6 if f != "sucateiros" and (i + 32) % 16 < 9 else 0)
+        if f == "sucateiros":
+            h = H + round(rnd((i + 32) // 13, 9) * 9)
+        for t in range(-5, 5):
+            top = h if t < -1 or t > 1 or f == "sucateiros" else H
+            for z in range(top):
+                c = mat
+                if f == "sucateiros" and rnd((i + 32) // 13, 4) > 0.5:
+                    c = "ferrugem"
+                if f == "aguadeiros" and 26 <= z < 29:
+                    c = "azul"
+                m.put(*((i, t) if axis == "x" else (t, i)), z, c)
+    return m
+
+
+def tower(f):
+    m = Model()
+    mat = STONE[f]
+    m.box(-13, -13, 0, 26, 26, 56, mat)
+    m.box(-15, -15, 52, 30, 30, 5, "ferrugem" if f == "sucateiros" else mat)
+    for i in range(-15, 15):
+        if (i + 15) % 11 < 7:
+            for k in (-15, 12):
+                m.box(i, k, 57, 1, 3, 6, mat)
+                m.box(k, i, 57, 3, 1, 6, mat)
+    m.box(-3, 13, 32, 6, 1, 10, "escuro")
+    m.box(13, -3, 32, 1, 6, 10, "escuro")
+    if f == "aguadeiros":
+        dome(m, 0, 0, 57, 11, mat, "agua")
+    else:
+        flag(m, 0, 0, 57, 26, STRIPES[f][0])
+    return m
+
+
+# --- Enfeites ---
+
+
+def poco():
+    """Poço de pedra com telhadinho, roldana e balde."""
+    m = Model()
+    m.cyl(0, 0, 0, 16, 15, "pedra")
+    for x in range(-12, 13):
+        for y in range(-12, 13):
+            if x * x + y * y <= 130:
+                for z in (12, 13, 14):
+                    m.v.pop((x, y, z), None)
+                m.put(x, y, 11, "agua")
+    for x in (-15, 15):
+        m.rod((x, 0, 12), (x, 0, 44), 1.5, "madeira2")
+    m.rod((-15, 0, 33), (15, 0, 33), 1.6, "madeira")
+    for y in range(-13, 14):
+        m.box(-20, y, 52 - abs(y) * 2 // 3, 40, 1, 2, "madeira" if y % 5 else "madeira2")
+    m.rod((0, 0, 33), (0, 0, 22), 0.5, "palha")
+    m.cyl(0, 0, 17, 4, 6, "metal2")
+    return m
+
+
+def palmeira(seed):
+    m = Model()
+    h = 62 + seed * 12
+    lean = 7 if seed else -5
+    top = (lean, 2, h)
+    for z in range(h):
+        t = z / h
+        m.cyl(round(lean * t * t), round(2 * t), z, 2.6 - t * 0.7, 1, "madeira2" if z % 5 == 0 else "madeira")
+    for i in range(9):
+        a = i / 9 * math.tau + seed
+        for s in range(27):
+            t = s / 26
+            x = top[0] + math.cos(a) * 27 * t
+            y = top[1] + math.sin(a) * 27 * t
+            z = top[2] + 9 * math.sin(t * 2.6) - 15 * t * t
+            w = 3.2 * math.sin(min(1, t * 1.2 + 0.15) * math.pi) + 0.6
+            for k in range(-int(w) - 1, int(w) + 2):
+                if abs(k) <= w:
+                    m.put(round(x - math.sin(a) * k), round(y + math.cos(a) * k), round(z - abs(k) * 0.7), "planta")
+    for i in range(4):
+        a = i / 4 * math.tau
+        m.ell(round(top[0] + math.cos(a) * 3), round(top[1] + math.sin(a) * 3), h - 4, 2, 2, 2.4, "couro")
+    return m
+
+
+def jarros():
+    m = Model()
+    for x, y, s, c in ((-9, -3, 1, "ferrugem"), (6, -5, 1.2, "barro"), (2, 9, 0.8, "azul")):
+        m.ell(x, y, round(7 * s), 6 * s, 6 * s, 7 * s, c)
+        m.cyl(x, y, round(12 * s), 2.6 * s, round(4 * s), c)
+        m.cyl(x, y, round(16 * s), 3.4 * s, 2, c)
+    return m
+
+
+def carroca():
+    """Carroça de duas rodas, encostada."""
+    m = Model()
+    m.box(-22, -12, 13, 44, 24, 3, "madeira")
+    for y in (-12, 10):
+        m.box(-22, y, 16, 44, 2, 8, "madeira2")
+    m.box(-22, -12, 16, 2, 24, 8, "madeira2")
+    for y in (-15, 14):
+        for a in range(0, 360, 4):
+            c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+            m.rod((-2 + c * 11, y, 12 + s * 11), (-2 + c * 11, y + 1, 12 + s * 11), 1.3, "madeira2")
+        for a in range(0, 180, 45):
+            c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+            m.rod((-2 - c * 11, y, 12 - s * 11), (-2 + c * 11, y, 12 + s * 11), 0.8, "madeira")
+    for y in (-8, 7):
+        m.rod((22, y, 14), (44, y, 3), 1.2, "madeira")
+    m.sack(-10, 0, 16, "lona2", 0.9)
+    m.sack(6, -1, 16, "lona", 0.9)
+    return m
+
+
+HOUSES = {
+    "nomades": (nomades_0, nomades_1),
+    "aguadeiros": (aguadeiros_0, aguadeiros_1),
+    "xerifes": (xerifes_0, xerifes_1),
+    "sucateiros": (sucateiros_0, sucateiros_1),
+    "legiao": (legiao_0, legiao_1),
+}
+
+if __name__ == "__main__":
+    objects = {}
+    for f, houses in HOUSES.items():
+        for i, house in enumerate(houses):
+            objects[f"{f}-casa-{i}"] = house()
+        objects[f"{f}-mercado"] = market(f)
+        objects[f"{f}-muro-x"] = wall(f, "x")
+        objects[f"{f}-muro-y"] = wall(f, "y")
+        objects[f"{f}-torre"] = tower(f)
+    objects.update({"poco": poco(), "palmeira-0": palmeira(0), "palmeira-1": palmeira(1), "jarros": jarros(), "carroca": carroca()})
+    manifest = {}
+    for name, model in objects.items():
+        manifest[name] = iso.render(name, model)
+    with open(os.path.join(iso.OUT, "manifest.json"), "w") as out:
+        json.dump(manifest, out, indent=1)
+        out.write("\n")
+    print(len(manifest), "objetos")

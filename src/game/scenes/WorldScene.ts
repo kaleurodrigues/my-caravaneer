@@ -235,7 +235,13 @@ export class WorldScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     if (!this.session) return;
+    const travelling = this.session.activity.kind === 'travel';
     this.session.tick(Math.min(delta, 100) / 1000);
+    // Chegou ao fim da viagem numa localidade: entra nela.
+    if (travelling && this.session.activity.kind === 'idle' && this.session.cityHere) {
+      gameEvents.emit('town-enter');
+      return;
+    }
     this.stepZoom(Math.min(delta, 100) / 1000);
     if (this.session.fogVersion !== this.fogVersion) this.refreshFog();
     if (this.session.settlementsVersion !== this.settlementsVersion) this.refreshIcons();
@@ -1019,6 +1025,8 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     const result = this.session.travelTo(x, y);
+    // Já está nela: entra.
+    if (!result.ok && result.reason === 'aqui' && place) gameEvents.emit('town-enter');
     // A câmera fica onde o jogador deixou; só volta à caravana pelo botão de centralizar.
     if (!result.ok && result.reason !== 'aqui') this.session.say(REFUSALS[result.reason]);
   }

@@ -1,4 +1,5 @@
 import type { CampStationId } from './camp/layout';
+import type { TownPlaceId } from './town/layout';
 
 /**
  * Ponte de eventos entre o Phaser (canvas) e o React (menus).
@@ -23,6 +24,10 @@ export interface GameEvents {
   'world-political': boolean;
   /** Objeto do acampamento clicado: abre a parte da gestão que ele representa. */
   'camp-open': CampStationId;
+  /** A caravana entra na localidade em que está. */
+  'town-enter': void;
+  /** Lugar da localidade clicado. */
+  'town-open': TownPlaceId;
 }
 
 /**
@@ -47,7 +52,7 @@ export interface WorldHover {
   kind: string | null;
 }
 
-export type SceneKey = 'MainMenu' | 'World' | 'Camp';
+export type SceneKey = 'MainMenu' | 'World' | 'Camp' | 'Town';
 
 type Handler<T> = (payload: T) => void;
 

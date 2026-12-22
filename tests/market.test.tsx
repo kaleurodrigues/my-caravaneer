@@ -1,10 +1,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act } from 'react';
 import { GOOD_IDS } from '../src/game/items/goods';
 import { PRODUCTS, productById } from '../src/game/items/products';
 import { FACTION_TRADE, FORBIDDEN, Market, recover } from '../src/game/world/market';
 import { WorldSession } from '../src/game/world/session';
 import { createNewGameState, type GameState } from '../src/save/saveManager';
-import { WorldHud } from '../src/ui/WorldHud';
+import { gameEvents } from '../src/game/events';
+import { TownHud } from '../src/ui/TownHud';
 
 afterEach(cleanup);
 
@@ -80,13 +82,17 @@ describe('mercado', () => {
 
   it('a tela compra a quantidade escolhida, e Esc fecha', () => {
     const s = new WorldSession(createNewGameState(), () => {});
-    render(<WorldHud session={s} onExit={() => {}} onCamp={() => {}} />);
-    fireEvent.click(screen.getByText('Mercado'));
+    const onLeave = vi.fn();
+    render(<TownHud session={s} onLeave={onLeave} />);
+    act(() => gameEvents.emit('town-open', 'mercado'));
     fireEvent.click(screen.getByText('Lã'));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Quantidade para comprar' }), { target: { value: '4' } });
     fireEvent.click(screen.getByText(/^Comprar 4 por/));
     expect(s.goods.la).toBe(4);
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onLeave).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onLeave).toHaveBeenCalledOnce();
   });
 });

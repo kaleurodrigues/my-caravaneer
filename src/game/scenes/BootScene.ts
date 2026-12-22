@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CAMP_ART } from '../camp/layout';
+import { TOWN_ART } from '../town/layout';
 import { iconFiles } from '../world/settlementIcons';
 
 /** Caminhadas para leste: chave da animação e pasta dos quadros em public/sprites. */
@@ -25,9 +26,13 @@ export class BootScene extends Phaser.Scene {
     for (const { key, path } of iconFiles()) this.load.image(key, path);
     // Objetos do acampamento e as sombras deles (tools/09_acampamento.py).
     this.load.json('camp-manifest', 'sprites/acampamento/manifest.json');
-    for (const art of CAMP_ART) {
-      this.load.image(`camp-${art}`, `sprites/acampamento/${art}.png`);
-      this.load.image(`camp-${art}-sombra`, `sprites/acampamento/${art}-sombra.png`);
+    // Construções das localidades (tools/13_cidades.py).
+    this.load.json('town-manifest', 'sprites/cidades/manifest.json');
+    for (const [dir, arts] of [['acampamento', CAMP_ART], ['cidades', TOWN_ART]] as const) {
+      for (const art of arts) {
+        this.load.image(`iso-${art}`, `sprites/${dir}/${art}.png`);
+        this.load.image(`iso-${art}-sombra`, `sprites/${dir}/${art}-sombra.png`);
+      }
     }
     this.load.spritesheet('camp-chama', 'sprites/acampamento/chama.png', { frameWidth: 24, frameHeight: 34 });
     // Cenário do menu feito no PixelLab (céu, sol, ruínas e dunas numa imagem só).

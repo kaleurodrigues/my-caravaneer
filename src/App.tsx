@@ -8,13 +8,14 @@ import { CampHud } from './ui/CampHud';
 import { DevPanel } from './ui/DevPanel';
 import { GameOver } from './ui/GameOver';
 import { MainMenu } from './ui/MainMenu';
+import { TownHud } from './ui/TownHud';
 import { WorldHud } from './ui/WorldHud';
 
 const saves = new SaveManager(window.localStorage);
 
-type Mode = 'loading' | 'menu' | 'world' | 'camp';
+type Mode = 'loading' | 'menu' | 'world' | 'camp' | 'town';
 
-const SCENES = { menu: 'MainMenu', world: 'World', camp: 'Camp' } as const;
+const SCENES = { menu: 'MainMenu', world: 'World', camp: 'Camp', town: 'Town' } as const;
 
 export function App() {
   const gameParent = useRef<HTMLDivElement>(null);
@@ -71,6 +72,17 @@ export function App() {
     goTo('camp');
   };
 
+  // Clicar na localidade em que a caravana está, ou chegar a ela, abre o cenário dela.
+  useEffect(
+    () =>
+      gameEvents.on('town-enter', () => {
+        if (!session?.cityHere || session.dead) return;
+        session.stop();
+        goTo('town');
+      }),
+    [session],
+  );
+
   const exitToMenu = () => {
     session?.stop();
     session?.save();
@@ -96,6 +108,7 @@ export function App() {
         {generating && <div className="world-loading">Desenhando o mundo…</div>}
         {mode === 'world' && session && <WorldHud session={session} onExit={exitToMenu} onCamp={openCamp} />}
         {mode === 'camp' && session && <CampHud session={session} onLeave={() => goTo('world')} />}
+        {mode === 'town' && session && <TownHud session={session} onLeave={() => goTo('world')} />}
         {session && <GameOver session={session} checkpoints={() => saves.checkpoints(saveId)} onRestore={restore} onExit={exitToMenu} />}
         {import.meta.env.DEV && mode === 'world' && session && <DevPanel session={session} />}
       </div>
