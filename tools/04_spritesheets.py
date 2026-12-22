@@ -30,14 +30,11 @@ ITEM_MAP = {
     "camisa-inicial": ("camisa", "inicial"),
     "cabelo-curto": ("cabelo", "curto"),
     "cabelo-rabo": ("cabelo", "rabo"),
-    # No corpo masculino, a primeira armadura ficou boa parada e a segunda, andando: a segunda vem
-    # depois, na ordem dos nomes, e só troca a caminhada.
-    "armadura-parada": ("camisa", "armadura-sucata"),
     "armadura-sucata": ("camisa", "armadura-sucata"),
     "rifle-sucata": ("maos", "rifle-sucata"),
 }
 # Peças cuja animação do PixelLab veio com falhas: ficam paradas, com o desenho das rotações.
-STILL = {"masculino/rifle-sucata"}
+STILL = set()
 
 
 def anim_name(folder):

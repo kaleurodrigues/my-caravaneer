@@ -48,6 +48,7 @@
     },
     "maos": {
      "rifle-sucata": {
+      "andando": "masculino/maos-rifle-sucata-andando.png",
       "parado": "masculino/maos-rifle-sucata-parado.png"
      }
     },
@@ -116,7 +117,5 @@
    }
   }
  },
- "still": [
-  "masculino/rifle-sucata"
- ]
+ "still": []
 }

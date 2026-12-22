@@ -92,8 +92,8 @@ def animate(body, anim, name):
         print(body, anim, name, "pronto", flush=True)
 
 
-# O plano (Tier 1) aceita 8 jobs ao mesmo tempo.
-with ThreadPoolExecutor(8) as pool:
+# Um job por vez, a pedido do kaleu: com vários ao mesmo tempo, as animações vieram com falhas.
+with ThreadPoolExecutor(1) as pool:
     jobs = []
     if MODE != "animar":
         jobs += [pool.submit(create, b, n) for n in ITEMS for b in state]
