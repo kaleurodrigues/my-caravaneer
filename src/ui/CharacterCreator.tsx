@@ -23,6 +23,7 @@ import {
   type Attributes,
 } from '../game/characters/attributes';
 import { SKILLS, type SkillId } from '../game/characters/stats';
+import { AttributeName } from './hudParts';
 import { DRAWBACKS, SPECIALTY_BONUS, type DrawbackId } from '../game/characters/traits';
 import { CharacterSprites, DIRECTIONS8, type Direction8 } from '../game/characters/sprites';
 
@@ -333,7 +334,7 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
             <div className="attributes-grid">
               {ATTRIBUTES.map((a) => (
                 <div key={a.id} className="attribute" title={a.hint} onMouseEnter={() => setHintId(a.id)}>
-                  <span className="attribute-label">{a.label}</span>
+                  <AttributeName id={a.id} className="attribute-label" />
                   <button
                     className="menu-button small"
                     aria-label={`Diminuir ${a.label}`}

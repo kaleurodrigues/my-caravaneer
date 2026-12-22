@@ -1285,7 +1285,7 @@ body,
   inset: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: 8.5rem minmax(0, 1fr) 15rem 11rem;
+  grid-template-columns: 8.5rem minmax(0, 1fr) 16.5rem 11rem;
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas: 'top top top top' 'members body stats cargo' 'members details stats cargo';
   gap: 0.6rem;
@@ -1486,7 +1486,7 @@ body,
 }
 @media (max-width: 1180px) {
   .hud > .equip-screen {
-    grid-template-columns: 7.5rem minmax(0, 1fr) 13rem 9.5rem;
+    grid-template-columns: 6.6rem minmax(0, 1fr) 14.9rem 9.5rem;
     gap: 0.4rem;
   }
   .equip-figure {
@@ -1642,4 +1642,44 @@ body,
 .skill-effect {
   display: block;
   color: #d9c4a0;
+}
+
+.overload {
+  display: block;
+  text-align: center;
+}
+
+/* Ícones dos atributos: 16 x 16, sempre no tamanho da arte. */
+.attr-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.attr-name .hud-icon,
+.skill-attrs .hud-icon {
+  height: 16px;
+}
+.skill-attrs {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+}
+/* O secundário conta metade do principal. */
+.skill-attrs .hud-icon + .hud-icon {
+  opacity: 0.55;
+}
+.equip-stats .equip-attributes .camp-row,
+.equip-skills .camp-row,
+.skill-row {
+  gap: 0.4rem;
+}
+.equip-skills .skill-attrs + .num,
+.skill-row .skill-attrs + .num {
+  min-width: 1.6rem;
+  text-align: right;
+}
+.equip-skills .skill-attrs + .points-edit {
+  margin-left: 0.5rem;
 }

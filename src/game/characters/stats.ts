@@ -1,3 +1,4 @@
+import { equipmentWeight, type Equipment } from '../items/items';
 import type { AttributeId, Attributes } from './attributes';
 import { SPECIALTY_BONUS, type DrawbackId } from './traits';
 
@@ -49,6 +50,8 @@ export interface MemberStats {
   /** Perícia que começa com bônus. */
   specialty?: SkillId;
   drawback?: DrawbackId;
+  /** O que veste em cada campo. */
+  equipment?: Equipment;
   /** Valor atual de cada status que já mudou. */
   status?: Partial<Record<StatusId, number>>;
   /** Pontos ganhos em cada perícia, além do valor inicial. */
@@ -59,9 +62,10 @@ export interface MemberStats {
   spent?: { attribute: number; skill: number };
 }
 
-export function statusMax({ attributes, drawback }: MemberStats, id: StatusId): number {
+export function statusMax(member: MemberStats, id: StatusId): number {
+  const { attributes, drawback } = member;
   if (id === 'saude') return 50 + 10 * attributes.vigor - (drawback === 'fragil' ? 20 : 0);
-  if (id === 'ap') return 6 + Math.floor(attributes.reflexos / 2) - (drawback === 'lento' ? 1 : 0);
+  if (id === 'ap') return Math.max(1, 6 + Math.floor(attributes.reflexos / 2) - (drawback === 'lento' ? 1 : 0) - overloadAp(member));
   return 100;
 }
 
@@ -84,4 +88,12 @@ export function skillOf(member: MemberStats, id: SkillId): number {
 export function carryLimit({ attributes, drawback }: MemberStats): number {
   const full = 10 + 3 * attributes.vigor;
   return drawback === 'costas-ruins' ? Math.max(5, full - 8) : full;
+}
+
+/** AP perdidos por carregar peso demais: 1 a cada 10% (começados) acima da carga pessoal. */
+export function overloadAp(member: MemberStats): number {
+  const limit = carryLimit(member);
+  // Arredonda antes: a soma dos pesos traz restos como 11,000000000000002.
+  const over = Math.round((equipmentWeight(member.equipment ?? {}) - limit) * 1000) / 1000;
+  return over > 0 ? Math.ceil(over / (limit / 10)) : 0;
 }

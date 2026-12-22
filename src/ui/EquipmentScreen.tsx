@@ -12,12 +12,12 @@ import {
   xpForLevel,
   type Allocation,
 } from '../game/characters/progress';
-import { SKILLS, STATUS, carryLimit, skillOf, statusOf, type SkillId } from '../game/characters/stats';
+import { SKILLS, STATUS, carryLimit, overloadAp, skillOf, statusOf, type SkillId } from '../game/characters/stats';
 import { DRAWBACKS } from '../game/characters/traits';
 import { EQUIP_SLOTS, cargoList, equipmentWeight, itemById, type EquipSlot, type Item } from '../game/items/items';
 import type { WorldSession } from '../game/world/session';
 import type { PlayerData } from '../save/saveManager';
-import { HudButton } from './hudParts';
+import { AttributeName, HudButton, SkillAttributes } from './hudParts';
 
 interface Props {
   session: WorldSession;
@@ -153,7 +153,7 @@ function Stats({ member, onDistribute }: { member: PlayerData; onDistribute: (dr
       <div className="equip-attributes">
         {ATTRIBUTES.map((a) => (
           <div key={a.id} className="camp-row" title={a.hint}>
-            <span>{a.label}</span>
+            <AttributeName id={a.id} />
             {draft ? (
               <PointButtons
                 label={a.label}
@@ -179,6 +179,7 @@ function Stats({ member, onDistribute }: { member: PlayerData; onDistribute: (dr
         {skills.map((s) => (
           <div key={s.id} className={`camp-row${s.id === member.specialty ? ' specialty' : ''}`} title={`${s.id === member.specialty ? 'Especialidade · ' : ''}${attributeLabel(s.main)} (principal) e ${attributeLabel(s.second)}`}>
             <span>{s.label}</span>
+            <SkillAttributes id={s.id} />
             {draft ? (
               <PointButtons
                 label={s.label}
@@ -238,6 +239,7 @@ export function EquipmentScreen({ session, onClose }: Props) {
   const members = session.members;
   const member = members[memberIndex] ?? members[0];
   const worn = member.equipment ?? {};
+  const overload = overloadAp(member);
   const cargo = cargoList(session.items, filter);
 
   const selected = selection && itemById(selection.from === 'cargo' ? selection.id : worn[selection.slot]);
@@ -326,8 +328,9 @@ export function EquipmentScreen({ session, onClose }: Props) {
               <HudButton title="Girar para a esquerda" className="small" onClick={() => turn(-1)}>
                 ‹
               </HudButton>
-              <span className={equipmentWeight(worn) > carryLimit(member) ? 'short' : undefined} title="Carga pessoal = 10 + 3 × Vigor">
+              <span className={overload ? 'short' : undefined} title="Carga pessoal = 10 + 3 × Vigor. Cada 10% acima dela tira 1 AP">
                 Peso {equipmentWeight(worn).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}/{kg(carryLimit(member))}
+                {overload > 0 && <small className="overload">−{overload} AP</small>}
               </span>
               <HudButton title="Girar para a direita" className="small" onClick={() => turn(1)}>
                 ›

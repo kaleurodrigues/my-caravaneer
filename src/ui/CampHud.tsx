@@ -9,7 +9,7 @@ import type { WorldSession } from '../game/world/session';
 import { CAMEL_PER_DAY } from '../game/world/supplies';
 import { cargoList } from '../game/items/items';
 import { EquipmentScreen } from './EquipmentScreen';
-import { HudButton, Icon, RESOURCES } from './hudParts';
+import { AttributeName, HudButton, Icon, RESOURCES, SkillAttributes } from './hudParts';
 
 interface Props {
   session: WorldSession;
@@ -35,11 +35,12 @@ function CaravanSkills({ session }: { session: WorldSession }) {
         <span>Perícias da caravana</span>
       </div>
       {CARAVAN_SKILLS.map((id) => (
-        <div className="camp-row" key={id}>
+        <div className="camp-row skill-row" key={id}>
           <span>
             {SKILLS.find((s) => s.id === id)!.label}
             {effect[id] && <small className="skill-effect">{effect[id]}</small>}
           </span>
+          <SkillAttributes id={id} />
           <span className="num">{num(caravanSkill(session.members, id))}</span>
         </div>
       ))}
@@ -67,7 +68,7 @@ function Members({ session }: { session: WorldSession }) {
       {player?.attributes &&
         ATTRIBUTES.map((a) => (
           <div className="camp-row" key={a.id} title={a.hint}>
-            <span>{a.label}</span>
+            <AttributeName id={a.id} />
             <span className="num">{player.attributes[a.id]}</span>
           </div>
         ))}

@@ -76,4 +76,13 @@ describe('status e perícias', () => {
     expect(changeDraft(m, d, 'attributes', 'pontaria', 1)).toBe(d); // já está em 10
     expect(changeDraft(m, d, 'skills', 'rifles', -1)).toBe(d);
   });
+
+  it('peso acima da carga pessoal tira 1 AP a cada 10% de excesso', () => {
+    const heavy = { tronco: 'armadura-sucata', pernas: 'calca-lona', maos: 'rifle-sucata' }; // 11 kg
+    const ap = (vigor: number, drawback?: 'costas-ruins') => statusOf({ attributes: attrs(vigor, 4, 4, 4), equipment: heavy, drawback }, 'ap').max;
+    expect(ap(1)).toBe(8); // limite 13
+    expect(ap(3, 'costas-ruins')).toBe(8); // limite 11, justo
+    expect(ap(2, 'costas-ruins')).toBe(4); // limite 8: 37,5% acima
+    expect(ap(1, 'costas-ruins')).toBe(1); // limite 5: nunca menos de 1 AP
+  });
 });

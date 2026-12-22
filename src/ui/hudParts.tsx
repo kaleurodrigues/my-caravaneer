@@ -1,9 +1,33 @@
 import type { ReactNode } from 'react';
+import { ATTRIBUTES, type AttributeId } from '../game/characters/attributes';
+import { SKILLS, type SkillId } from '../game/characters/stats';
 import type { SupplyKey } from '../game/world/supplies';
 import { HUD_PATH } from './hudAssets';
 
 export function Icon({ name, label }: { name: string; label?: string }) {
   return <img className="hud-icon" src={`${HUD_PATH}${name}.png`} alt={label ?? ''} aria-hidden={label ? undefined : true} />;
+}
+
+/** Nome do atributo com o ícone dele na frente. */
+export function AttributeName({ id, className = '' }: { id: AttributeId; className?: string }) {
+  return (
+    <span className={`attr-name ${className}`}>
+      <Icon name={`atributo-${id}`} />
+      {ATTRIBUTES.find((a) => a.id === id)!.label}
+    </span>
+  );
+}
+
+/** Atributos que influenciam uma perícia: o principal aceso e o secundário apagado. */
+export function SkillAttributes({ id }: { id: SkillId }) {
+  const { main, second } = SKILLS.find((s) => s.id === id)!;
+  const label = (a: AttributeId) => ATTRIBUTES.find((x) => x.id === a)!.label;
+  return (
+    <span className="skill-attrs" role="img" aria-label={`${label(main)} (principal) e ${label(second)}`} title={`${label(main)} (principal, conta em dobro) e ${label(second)}`}>
+      <Icon name={`atributo-${main}`} />
+      <Icon name={`atributo-${second}`} />
+    </span>
+  );
 }
 
 /** Botão de chapa de metal; `pressed` deixa afundado (opção escolhida). */
