@@ -1258,3 +1258,219 @@ body,
   text-align: center;
   color: #d9b98a;
 }
+
+/* Equipamento: tela cheia com membros, boneco com os campos, carga e detalhes. */
+.hud > .equip-screen {
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr) 20rem;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'top top top' 'members body cargo' 'members details cargo';
+  gap: 0.6rem;
+  filter: none;
+}
+.equip-top {
+  grid-area: top;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.equip-members { grid-area: members; }
+.equip-body { grid-area: body; }
+.equip-details { grid-area: details; }
+.equip-cargo { grid-area: cargo; }
+.equip-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.6rem;
+  background: rgba(20, 10, 6, 0.35);
+  border: 2px solid rgba(20, 10, 6, 0.6);
+  border-radius: 2px;
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+.equip-panel h3 {
+  margin: 0;
+  text-align: center;
+  font-size: 1.05rem;
+  color: #ffd27a;
+}
+.equip-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: #a8784a rgba(20, 10, 6, 0.4);
+  scrollbar-width: thin;
+}
+.equip-muted {
+  margin: 0;
+  color: #d9b98a;
+}
+/* Membros, campos e itens são botões de couro; o marcado fica com a borda dourada. */
+.equip-member,
+.equip-slot,
+.equip-item {
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+  background: rgba(20, 10, 6, 0.4);
+  border: 2px solid rgba(168, 120, 74, 0.45);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.equip-member:hover,
+.equip-slot:hover,
+.equip-item:hover {
+  background: rgba(168, 98, 47, 0.3);
+}
+.equip-member.on,
+.equip-slot.on,
+.equip-item.on {
+  border-color: #ffd27a;
+  background: rgba(168, 98, 47, 0.4);
+}
+.equip-member:focus-visible,
+.equip-slot:focus-visible,
+.equip-item:focus-visible {
+  outline: 2px solid #fff3d0;
+  outline-offset: -4px;
+}
+.equip-member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0.4rem;
+  overflow-wrap: anywhere;
+}
+.equip-face {
+  width: 104px;
+  height: 96px;
+  image-rendering: pixelated;
+}
+.equip-doll-row {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 13rem) auto minmax(0, 13rem);
+  justify-content: space-evenly;
+  align-items: center;
+  gap: 0.5rem;
+}
+.equip-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.equip-slot {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem;
+  text-align: left;
+}
+.equip-slot-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.equip-slot-text strong {
+  color: #ffd27a;
+}
+.item-box {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: rgba(217, 185, 138, 0.16);
+  border: 1px solid rgba(20, 10, 6, 0.6);
+}
+.item-box.big {
+  width: 84px;
+  height: 84px;
+}
+.item-icon {
+  width: 40px;
+  height: 40px;
+  image-rendering: pixelated;
+}
+.item-box.big .item-icon {
+  width: 80px;
+  height: 80px;
+}
+.item-count {
+  position: absolute;
+  right: 3px;
+  bottom: 0;
+  font-weight: bold;
+}
+.equip-doll {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.equip-figure {
+  width: 296px;
+  height: 288px;
+  image-rendering: pixelated;
+  background: radial-gradient(ellipse 45% 9% at 50% 92%, rgba(20, 10, 6, 0.55) 60%, transparent 62%);
+}
+@media (min-height: 860px) and (min-width: 1400px) {
+  .equip-figure {
+    width: 444px;
+    height: 432px;
+  }
+}
+.equip-turn {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.equip-details {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 6.6rem;
+}
+.equip-details-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.equip-details-text strong {
+  font-size: 1.15rem;
+  color: #ffd27a;
+}
+.equip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  align-content: start;
+  gap: 0.5rem;
+}
+.equip-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.4rem 0.2rem;
+  line-height: 1.2;
+}
+@media (max-width: 1180px) {
+  .hud > .equip-screen {
+    grid-template-columns: 8.5rem minmax(0, 1fr) 11rem;
+  }
+  .equip-figure {
+    width: 222px;
+    height: 216px;
+  }
+  .equip-slot {
+    gap: 0.4rem;
+  }
+}

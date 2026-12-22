@@ -1,4 +1,7 @@
-import type { GameState } from '../../save/saveManager';
+import type { GameState, PlayerData } from '../../save/saveManager';
+import { defaultAppearance } from '../characters/appearance';
+import { startingAttributes } from '../characters/attributes';
+import { START_EQUIPMENT, START_ITEMS, equipItem, itemById, unequipSlot, type CargoItems, type EquipSlot } from '../items/items';
 import { Fog } from './fog';
 import { findPath, smoothPosition, stepHours, type Path } from './pathfinding';
 import { CONSUMED, START_CAMELS, consumption, withDefaults, type Supplies } from './supplies';
@@ -134,6 +137,19 @@ export class WorldSession {
     // Cópia própria: o objeto inicial não pode ser compartilhado entre jogos.
     state.supplies = withDefaults(state.supplies);
     state.camels ??= START_CAMELS;
+    state.items ??= { ...START_ITEMS };
+    // Saves de antes da criação de personagem não têm jogador.
+    state.player ??= {
+      name: 'Viajante sem nome',
+      appearance: defaultAppearance('masculino', { hair: [], beard: [] }),
+      attributes: startingAttributes(),
+    };
+    state.player.equipment ??= { ...START_EQUIPMENT };
+    // Itens que não existem mais (os provisórios da primeira versão da tela): volta ao conjunto inicial.
+    if ([...Object.keys(state.items), ...Object.values(state.player.equipment)].some((id) => !itemById(id))) {
+      state.items = { ...START_ITEMS };
+      state.player.equipment = { ...START_EQUIPMENT };
+    }
   }
 
   /** Sol, lua e alcance da visão agora. */
@@ -158,10 +174,37 @@ export class WorldSession {
     return Math.max(MIN_REVEAL, this.visionRadius);
   }
 
-  /** Pessoas na caravana (por enquanto só o jogador). */
-  get crew(): number {
-    return 1;
+  /** Membros da caravana (por enquanto só o jogador). */
+  get members(): PlayerData[] {
+    return [this.state.player!];
   }
+  /** Quantas pessoas há na caravana. */
+  get crew(): number {
+    return this.members.length;
+  }
+  /** Itens equipáveis soltos na carga. */
+  get items(): CargoItems {
+    return this.state.items!;
+  }
+
+  /** Veste num membro um item da carga; o que estava no campo volta para a carga. */
+  equip(member: number, itemId: string): boolean {
+    const worn = this.members[member]?.equipment;
+    if (!worn || !equipItem(this.items, worn, itemId)) return false;
+    this.save();
+    this.notify();
+    return true;
+  }
+
+  /** Tira o item de um campo do membro e guarda na carga. */
+  unequip(member: number, slot: EquipSlot): boolean {
+    const worn = this.members[member]?.equipment;
+    if (!worn || !unequipSlot(this.items, worn, slot)) return false;
+    this.save();
+    this.notify();
+    return true;
+  }
+
   get camels(): number {
     return this.state.camels ?? START_CAMELS;
   }

@@ -1,0 +1,87 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { existsSync, readFileSync } from 'node:fs';
+import { act } from 'react';
+import { gameEvents } from '../src/game/events';
+import { EQUIP_SLOTS, ITEMS, START_EQUIPMENT, START_ITEMS, equipItem, itemById, unequipSlot, wornLayers } from '../src/game/items/items';
+import { WorldSession } from '../src/game/world/session';
+import { createNewGameState, type GameState } from '../src/save/saveManager';
+import { CampHud } from '../src/ui/CampHud';
+
+afterEach(cleanup);
+
+describe('equipamento', () => {
+  it('todo item tem ícone, campo válido e desenho nos dois corpos', () => {
+    const { bodies } = JSON.parse(readFileSync('public/sprites/personagens/manifest.json', 'utf8'));
+    for (const i of ITEMS) {
+      for (const b of ['masculino', 'feminino']) {
+        const file = bodies[b].layers[i.worn.layer][i.worn.option].parado;
+        expect(existsSync(`public/sprites/personagens/${file}`)).toBe(true);
+      }
+      expect(existsSync(`public/sprites/itens/${i.id}.png`)).toBe(true);
+      expect(EQUIP_SLOTS.some((s) => s.id === i.slot)).toBe(true);
+    }
+    for (const id of [...Object.keys(START_ITEMS), ...Object.values(START_EQUIPMENT)]) expect(itemById(id)).toBeDefined();
+  });
+
+  it('equipar tira da carga e devolve o que estava no campo', () => {
+    const cargo = { 'armadura-sucata': 2 };
+    const worn = { ...START_EQUIPMENT };
+    expect(equipItem(cargo, worn, 'armadura-sucata')).toBe(true);
+    expect(worn.tronco).toBe('armadura-sucata');
+    expect(cargo).toEqual({ 'armadura-sucata': 1, 'camisa-lona': 1 });
+    // Trocar por um igual não cria nem perde item.
+    expect(equipItem(cargo, worn, 'armadura-sucata')).toBe(true);
+    expect(cargo).toEqual({ 'armadura-sucata': 1, 'camisa-lona': 1 });
+    expect(equipItem(cargo, worn, 'rifle-sucata')).toBe(false);
+    expect(unequipSlot(cargo, worn, 'tronco')).toBe(true);
+    expect(unequipSlot(cargo, worn, 'tronco')).toBe(false);
+    expect(cargo).toEqual({ 'armadura-sucata': 2, 'camisa-lona': 1 });
+  });
+
+  it('armadura e rifle ainda não têm animação do PixelLab', () => {
+    const { still } = JSON.parse(readFileSync('public/sprites/personagens/manifest.json', 'utf8'));
+    expect(still).toEqual(['armadura-sucata', 'rifle-sucata']);
+  });
+
+  it('a roupa desenhada no corpo segue o equipamento', () => {
+    expect(wornLayers(START_EQUIPMENT)).toEqual({ camisa: 'inicial', calca: 'inicial' });
+    expect(wornLayers({})).toEqual({});
+    expect(wornLayers({ tronco: 'armadura-sucata', maos: 'rifle-sucata' })).toEqual({ camisa: 'armadura-sucata', maos: 'rifle-sucata' });
+  });
+
+  it('saves antigos ganham roupa e itens, e cada jogo tem a sua cópia', () => {
+    const a = new WorldSession(createNewGameState(), () => {});
+    expect(a.members).toHaveLength(1);
+    a.equip(0, 'armadura-sucata');
+    const b = new WorldSession(createNewGameState(), () => {});
+    expect(b.members[0].equipment).toEqual(START_EQUIPMENT);
+    expect(b.items).toEqual(START_ITEMS);
+    // Item que não existe mais: volta ao conjunto inicial.
+    const old = new WorldSession({ ...createNewGameState(), items: { turbante: 1 } }, () => {});
+    expect(old.items).toEqual(START_ITEMS);
+    expect(old.members[0].equipment).toEqual(START_EQUIPMENT);
+  });
+
+  it('a tela equipa, retira, filtra pelo campo e grava no save', () => {
+    let saved: GameState | null = null;
+    const session = new WorldSession(createNewGameState(), (s) => (saved = JSON.parse(JSON.stringify(s))));
+    render(<CampHud session={session} onLeave={() => {}} />);
+    act(() => gameEvents.emit('camp-open', 'equipamento'));
+    fireEvent.click(screen.getByRole('button', { name: 'Armadura de sucata' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Equipar' }));
+    expect(screen.getByRole('button', { name: 'Tronco: Armadura de sucata' })).toBeTruthy();
+    expect(saved!.player!.equipment!.tronco).toBe('armadura-sucata');
+    expect(saved!.items!['camisa-lona']).toBe(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tronco: Armadura de sucata' }));
+    expect(screen.getByRole('button', { name: 'Camisa de lona' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Rifle de sucata' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirar' }));
+    expect(screen.getByRole('button', { name: 'Tronco: vazio' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar todos' }));
+    fireEvent.doubleClick(screen.getByRole('button', { name: 'Rifle de sucata' }));
+    expect(screen.getByRole('button', { name: 'Mãos: Rifle de sucata' })).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});

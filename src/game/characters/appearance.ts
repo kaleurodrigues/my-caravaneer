@@ -6,7 +6,7 @@
 export type BodyType = 'masculino' | 'feminino';
 
 /** Ordem de desenho das camadas, de baixo para cima. */
-export const LAYER_ORDER = ['corpo', 'calca', 'camisa', 'barba', 'cabelo'] as const;
+export const LAYER_ORDER = ['corpo', 'calca', 'camisa', 'maos', 'barba', 'cabelo'] as const;
 export type LayerSlot = (typeof LAYER_ORDER)[number];
 
 export interface Appearance {

@@ -1,8 +1,7 @@
 import Phaser from 'phaser';
 import { CAMP_FIRE, CAMP_PLAYER, campLayout, campScale, campToScreen, type CampCamel, type CampLayout, type CampStation } from '../camp/layout';
 import { paintCampGround } from '../camp/ground';
-import { defaultAppearance, type Appearance } from '../characters/appearance';
-import { CharacterSprites } from '../characters/sprites';
+import { sharedCharacterSprites, type CharacterSprites } from '../characters/sprites';
 import { gameEvents } from '../events';
 import { getActiveSession, type WorldSession } from '../world/session';
 import { pixelShadowTexture } from './drawing';
@@ -36,8 +35,6 @@ interface StationView {
   label: Phaser.GameObjects.Text;
 }
 
-let characters: Promise<CharacterSprites> | null = null;
-
 /** Acampamento da caravana em visão isométrica: cada objeto abre uma parte da gestão. */
 export class CampScene extends Phaser.Scene {
   private session!: WorldSession;
@@ -49,7 +46,7 @@ export class CampScene extends Phaser.Scene {
   private glow!: Phaser.GameObjects.Image;
   private views = new Map<string, StationView>();
   private hovered: StationView | null = null;
-  private player: { sprites: CharacterSprites; look: Appearance; frame: number } | null = null;
+  private player: { sprites: CharacterSprites; frame: number } | null = null;
 
   constructor() {
     super('Camp');
@@ -172,22 +169,18 @@ export class CampScene extends Phaser.Scene {
 
   /** O personagem do jogador, com a aparência escolhida na criação, em pé junto da fogueira. */
   private async placePlayer(): Promise<void> {
-    characters ??= CharacterSprites.load(`${import.meta.env.BASE_URL}sprites/personagens/`);
     let sprites: CharacterSprites;
     try {
-      sprites = await characters;
+      sprites = await sharedCharacterSprites();
     } catch {
-      characters = null; // tenta de novo na próxima vez que o acampamento abrir
-      return;
+      return; // sem as folhas, o acampamento funciona sem o personagem
     }
     // O acampamento pode ter sido fechado enquanto as folhas carregavam.
     if (!this.sys.isActive() || this.player) return;
-    // Saves antigos não têm personagem: usa a aparência padrão.
-    const look = this.session.state.player?.appearance ?? defaultAppearance('masculino', sprites.catalog('masculino'));
-    const info = sprites.animation(look.body, 'parado');
+    const info = sprites.animation(this.session.members[0].appearance.body, 'parado');
     if (this.textures.exists(PLAYER_KEY)) this.textures.remove(PLAYER_KEY);
     this.textures.createCanvas(PLAYER_KEY, info.frameWidth, info.frameHeight);
-    this.player = { sprites, look, frame: -1 };
+    this.player = { sprites, frame: -1 };
     this.drawPlayer(0);
     const { x, y } = campToScreen(CAMP_PLAYER.tx, CAMP_PLAYER.ty);
     this.add.image(x + 1, y, pixelShadowTexture(this, 26, 10)).setDepth(DEPTH.shadow);
@@ -206,9 +199,10 @@ export class CampScene extends Phaser.Scene {
     if (!p || p.frame === frame) return;
     p.frame = frame;
     const tex = this.textures.get(PLAYER_KEY) as Phaser.Textures.CanvasTexture;
-    const info = p.sprites.animation(p.look.body, 'parado');
+    const { appearance: look, equipment } = this.session.members[0];
+    const info = p.sprites.animation(look.body, 'parado');
     tex.context.clearRect(0, 0, info.frameWidth, info.frameHeight);
-    p.sprites.draw(tex.context, p.look, 'parado', 'south-west', frame, info.frameWidth / 2, info.footY ?? info.frameHeight, 1);
+    p.sprites.draw(tex.context, look, 'parado', 'south-west', frame, info.frameWidth / 2, info.footY ?? info.frameHeight, 1, equipment);
     tex.refresh();
   }
 

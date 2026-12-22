@@ -46,6 +46,7 @@ src/
     events.ts        ponte de eventos entre Phaser e React
     scenes/          cenas do Phaser (Boot, MainMenu, World, Camp)
     camp/            objetos e chão do acampamento da caravana
+    items/           itens equipáveis, campos do corpo e regras de equipar
   save/              saves e configurações no localStorage
   ui/                componentes React (menu, opções, créditos, HUD)
 tests/               testes do Vitest

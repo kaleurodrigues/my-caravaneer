@@ -1,4 +1,5 @@
 import { LAYER_ORDER, type Appearance, type BodyCatalog, type BodyType, type LayerSlot } from './appearance';
+import { START_EQUIPMENT, wornLayers, type Equipment } from '../items/items';
 import { isSkin, recolor, type PixelFilter } from './recolor';
 
 /** As 8 direções, girando no sentido horário a partir do sul. */
@@ -15,6 +16,8 @@ export interface AnimationInfo {
 export interface CharacterManifest {
   directions: string[];
   mirrored: Record<string, string>;
+  /** Opções ainda sem animação do PixelLab: com elas, o personagem fica parado no primeiro quadro. */
+  still?: string[];
   bodies: Record<
     BodyType,
     {
@@ -25,7 +28,8 @@ export interface CharacterManifest {
   >;
 }
 
-const COLOR_OF: Record<LayerSlot, (a: Appearance) => string> = {
+/** Cor escolhida para cada camada; as que não estão aqui ficam com a cor da arte. */
+const COLOR_OF: Partial<Record<LayerSlot, (a: Appearance) => string>> = {
   corpo: (a) => a.skin,
   calca: (a) => a.pantsColor,
   camisa: (a) => a.shirtColor,
@@ -35,9 +39,28 @@ const COLOR_OF: Record<LayerSlot, (a: Appearance) => string> = {
 
 const FILTER_OF: Partial<Record<LayerSlot, PixelFilter>> = { corpo: isSkin };
 
-/** Qual opção de cada camada a aparência usa (null = camada vazia). */
-export function layerOptions(a: Appearance): Record<LayerSlot, string | null> {
-  return { corpo: 'base', calca: 'inicial', camisa: 'inicial', barba: a.beard, cabelo: a.hair };
+/** Qual opção de cada camada a aparência e a roupa usam (null = camada vazia). */
+export function layerOptions(a: Appearance, equipment: Equipment = START_EQUIPMENT): Record<LayerSlot, string | null> {
+  const worn = wornLayers(equipment);
+  return {
+    corpo: 'base',
+    calca: worn.calca ?? null,
+    camisa: worn.camisa ?? null,
+    maos: worn.maos ?? null,
+    barba: a.beard,
+    cabelo: a.hair,
+  };
+}
+
+let shared: Promise<CharacterSprites> | null = null;
+
+/** Folhas dos personagens carregadas uma vez só, para o acampamento e as telas. */
+export function sharedCharacterSprites(): Promise<CharacterSprites> {
+  shared ??= CharacterSprites.load(`${import.meta.env.BASE_URL}sprites/personagens/`).catch((e: unknown) => {
+    shared = null; // tenta de novo no próximo pedido
+    throw e;
+  });
+  return shared;
 }
 
 /**
@@ -86,7 +109,7 @@ export class CharacterSprites {
     return this.manifest.bodies[body].animations[anim];
   }
 
-  private layerCanvas(body: BodyType, slot: LayerSlot, option: string, anim: string, color: string) {
+  private layerCanvas(body: BodyType, slot: LayerSlot, option: string, anim: string, color: string | undefined) {
     const file = this.manifest.bodies[body].layers[slot]?.[option]?.[anim];
     if (!file) return null;
     const key = `${file}|${color}`;
@@ -98,15 +121,17 @@ export class CharacterSprites {
       canvas.height = img.height;
       const ctx = canvas.getContext('2d')!;
       ctx.drawImage(img, 0, 0);
-      const data = ctx.getImageData(0, 0, img.width, img.height);
-      recolor(data.data, color, FILTER_OF[slot]);
-      ctx.putImageData(data, 0, 0);
+      if (color) {
+        const data = ctx.getImageData(0, 0, img.width, img.height);
+        recolor(data.data, color, FILTER_OF[slot]);
+        ctx.putImageData(data, 0, 0);
+      }
       this.painted.set(key, canvas);
     }
     return canvas;
   }
 
-  /** Desenha o personagem com os pés em (x, y). */
+  /** Desenha o personagem com os pés em (x, y), vestindo `equipment` (a roupa inicial, se não vier). */
   draw(
     ctx: CanvasRenderingContext2D,
     a: Appearance,
@@ -116,15 +141,18 @@ export class CharacterSprites {
     x: number,
     y: number,
     scale: number,
+    equipment: Equipment = START_EQUIPMENT,
   ): void {
     const info = this.animation(a.body, anim);
     const source = this.manifest.mirrored[dir] ?? dir;
     const row = this.manifest.directions.indexOf(source);
     const mirrored = source !== dir;
-    const f = frame % info.frames;
     const { frameWidth: w, frameHeight: h } = info;
     const footY = info.footY ?? h;
-    const options = layerOptions(a);
+    const options = layerOptions(a, equipment);
+    // As animações vêm sempre do PixelLab; peça que ainda não tem a sua deixa o personagem parado.
+    const still = LAYER_ORDER.some((slot) => this.manifest.still?.includes(options[slot] ?? ''));
+    const f = still ? 0 : frame % info.frames;
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -133,7 +161,9 @@ export class CharacterSprites {
     for (const slot of LAYER_ORDER) {
       const option = options[slot];
       if (!option) continue;
-      const canvas = this.layerCanvas(a.body, slot, option, anim, COLOR_OF[slot](a));
+      // A cor da roupa é a do conjunto inicial; armadura e arma usam a cor da própria arte.
+      const plain = (slot === 'camisa' || slot === 'calca') && option !== 'inicial';
+      const canvas = this.layerCanvas(a.body, slot, option, anim, plain ? undefined : COLOR_OF[slot]?.(a));
       if (!canvas) continue;
       ctx.drawImage(canvas, f * w, row * h, w, h, (-w / 2) * scale, -footY * scale, w * scale, h * scale);
     }

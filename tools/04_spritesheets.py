@@ -4,6 +4,7 @@ Saída: public/sprites/personagens/<corpo>/<camada>-<animacao>.png
   linhas = direções (sul, sudeste, leste, nordeste, norte); colunas = quadros.
   As direções oeste, sudoeste e noroeste são espelhadas no jogo.
 e public/sprites/personagens/manifest.json.
+Depois dele, rodar o 10_itens.py, que acrescenta a armadura e o rifle.
 Os ZIPs originais ficam em assets/personagens/<corpo>/equipamento/.
 """
 import glob

@@ -50,6 +50,14 @@
      "inicial": {
       "andando": "masculino/camisa-inicial-andando.png",
       "parado": "masculino/camisa-inicial-parado.png"
+     },
+     "armadura-sucata": {
+      "parado": "masculino/camisa-armadura-sucata-parado.png"
+     }
+    },
+    "maos": {
+     "rifle-sucata": {
+      "parado": "masculino/maos-rifle-sucata-parado.png"
      }
     }
    }
@@ -92,9 +100,21 @@
      "inicial": {
       "andando": "feminino/camisa-inicial-andando.png",
       "parado": "feminino/camisa-inicial-parado.png"
+     },
+     "armadura-sucata": {
+      "parado": "feminino/camisa-armadura-sucata-parado.png"
+     }
+    },
+    "maos": {
+     "rifle-sucata": {
+      "parado": "feminino/maos-rifle-sucata-parado.png"
      }
     }
    }
   }
- }
+ },
+ "still": [
+  "armadura-sucata",
+  "rifle-sucata"
+ ]
 }
