@@ -5,10 +5,11 @@ import { pointsAvailable, withAllocation, xpGain, type Allocation } from '../cha
 import { gatheredPerDay, visionFactor } from '../characters/caravanSkills';
 import { extraPerDay } from '../characters/traits';
 import { START_EQUIPMENT, START_ITEMS, ITEMS, equipItem, itemById, unequipSlot, type CargoItems, type EquipSlot } from '../items/items';
-import { cargoLimit, cargoWeight, type TransportCount } from '../items/cargo';
+import { SUPPLY_UNIT, cargoLimit, cargoWeight, supplyUnits, type StockKey, type TransportCount } from '../items/cargo';
+import { FOODS, FOOD_IDS, HUNTED, HUNTED_KCAL, START_FOODS, eat, foodKcal, type FoodId, type FoodStock } from '../items/foods';
 import { Fog } from './fog';
 import { findPath, smoothPosition, stepHours, type Path } from './pathfinding';
-import { CONSUMED, START_CAMELS, consumption, withDefaults, type Supplies, type SupplyKey } from './supplies';
+import { START_CAMELS, consumption, withDefaults, type Supplies } from './supplies';
 import { seenSignals, type SeenSignal } from './signals';
 import { MOON_CYCLE, skyAt, type Sky } from './sky';
 import { BASE_KMH } from './terrain';
@@ -138,7 +139,11 @@ export class WorldSession {
     this.world = state.world;
     this.fog = Fog.decode(this.map.width, this.map.height, this.world.explored);
     // Cópia própria: o objeto inicial não pode ser compartilhado entre jogos.
+    // Saves antigos tinham um alimento só, em kg.
+    state.foods ??= state.supplies ? { 'carne-cabra': state.supplies.food } : { ...START_FOODS };
     state.supplies = withDefaults(state.supplies);
+    // A comida dos suprimentos é sempre a soma das calorias dos alimentos.
+    Object.defineProperty(state.supplies, 'food', { get: () => foodKcal(this.foods), enumerable: true });
     state.camels ??= START_CAMELS;
     state.items ??= { ...START_ITEMS };
     // Saves de antes da criação de personagem não têm jogador.
@@ -212,9 +217,10 @@ export class WorldSession {
     return true;
   }
 
-  /** Põe um de cada item na carga (ferramenta de desenvolvimento). */
+  /** Põe um de cada item e de cada alimento na carga (ferramenta de desenvolvimento). */
   devItems(): void {
     for (const { id } of ITEMS) this.items[id] = (this.items[id] ?? 0) + 1;
+    for (const id of FOOD_IDS) this.foods[id] = (this.foods[id] ?? 0) + FOODS[id].unit;
     this.save();
     this.notify();
   }
@@ -249,6 +255,10 @@ export class WorldSession {
   get supplies(): Supplies {
     return this.state.supplies!;
   }
+  /** Alimentos da carga, em kg de cada um. */
+  get foods(): FoodStock {
+    return this.state.foods!;
+  }
 
   // --- Carga ---
 
@@ -258,9 +268,9 @@ export class WorldSession {
   }
   /** Peso da carga e o máximo que a caravana aguenta, em kg. */
   get cargo(): { weight: number; limit: number } {
-    return { weight: cargoWeight(this.supplies, this.items), limit: cargoLimit(this.members, this.transports) };
+    return { weight: cargoWeight(this.supplies, this.foods, this.items), limit: cargoLimit(this.members, this.transports) };
   }
-  /** O que a caça e a coleta trazem por dia. Sem animais, ninguém perde tempo juntando feno. */
+  /** O que a caça e a coleta trazem por dia, em kg. Sem animais, ninguém perde tempo juntando feno. */
   get gathered(): { food: number; hay: number } {
     const { food, hay } = gatheredPerDay(this.members);
     return { food, hay: this.camels > 0 ? hay : 0 };
@@ -270,10 +280,22 @@ export class WorldSession {
     return this.consumptionFor(24);
   }
 
-  /** Joga fora parte de um suprimento. */
-  discardSupply(key: SupplyKey, amount: number): boolean {
-    if (!(amount > 0) || this.supplies[key] <= 0) return false;
-    this.supplies[key] = Math.max(0, this.supplies[key] - amount);
+  /** Joga fora unidades de um suprimento, começando pela que já está aberta. */
+  discardSupply(key: StockKey, units: number): boolean {
+    if (!(units > 0) || this.supplies[key] <= 0) return false;
+    this.supplies[key] = Math.max(0, supplyUnits(key, this.supplies[key]) - units) * SUPPLY_UNIT[key];
+    this.save();
+    this.notify();
+    return true;
+  }
+
+  /** Joga fora unidades de um alimento. */
+  discardFood(id: FoodId, units: number): boolean {
+    const have = this.foods[id] ?? 0;
+    if (!(units > 0) || have <= 0) return false;
+    const left = have - units * FOODS[id].unit;
+    if (left > 1e-9) this.foods[id] = left;
+    else delete this.foods[id];
     this.save();
     this.notify();
     return true;
@@ -652,11 +674,14 @@ export class WorldSession {
   private useSupplies(hours: number): void {
     const s = this.supplies;
     const use = this.consumptionFor(hours);
-    const found: Partial<Supplies> = this.gathered;
-    for (const k of CONSUMED) {
+    const found = this.gathered;
+    if (s.food > 0 && s.food + (found.food * HUNTED_KCAL * hours) / 24 <= use.food) this.say(RAN_OUT.food!);
+    if (found.food > 0) for (const id of HUNTED) this.foods[id] = (this.foods[id] ?? 0) + (found.food * hours) / 24 / HUNTED.length;
+    eat(this.foods, use.food);
+    for (const k of ['water', 'hay'] as const) {
       // Vale o que havia antes de juntar mais: senão o aviso se repetiria a cada instante.
       const had = s[k] > 0;
-      s[k] = Math.max(0, s[k] + ((found[k] ?? 0) * hours) / 24 - use[k]);
+      s[k] = Math.max(0, s[k] + ((k === 'hay' ? found.hay : 0) * hours) / 24 - use[k]);
       if (had && s[k] <= 0) this.say(RAN_OUT[k] ?? 'Um suprimento acabou!');
     }
   }

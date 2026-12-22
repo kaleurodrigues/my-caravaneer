@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGameState } from '../src/save/saveManager';
+import { HUNTED_KCAL, START_FOODS, foodKcal } from '../src/game/items/foods';
 import { WorldSession } from '../src/game/world/session';
 import { CAMEL_PER_DAY, PERSON_PER_DAY, START_SUPPLIES, consumption } from '../src/game/world/supplies';
 import { BASE_KMH } from '../src/game/world/terrain';
@@ -19,7 +20,7 @@ describe('suprimentos', () => {
     const state = createNewGameState();
     state.supplies = { food: 5, water: 7 } as never;
     const s = new WorldSession(state, () => {});
-    expect(s.supplies.food).toBe(5);
+    expect(s.foods).toEqual({ 'carne-cabra': 5 });
     expect(s.supplies.hay).toBe(START_SUPPLIES.hay);
     expect(s.supplies.fuel).toBe(0);
   });
@@ -27,8 +28,8 @@ describe('suprimentos', () => {
   it('cada jogo novo tem os seus próprios suprimentos', () => {
     const a = newSession();
     const b = newSession();
-    a.supplies.food = 1;
-    expect(b.supplies.food).toBe(START_SUPPLIES.food);
+    a.foods['queijo-cabra'] = 0.5;
+    expect(b.foods).toEqual(START_FOODS);
   });
 
   it('gasta comida e água com o tempo e avisa quando acaba', () => {
@@ -39,7 +40,7 @@ describe('suprimentos', () => {
     for (let i = 0; i < 100 && s.activity.kind !== 'idle'; i++) s.tick(1);
     const day = consumption(24, s.crew, s.camels);
     const found = s.gathered;
-    expect(s.supplies.food).toBeCloseTo(START_SUPPLIES.food - day.food + found.food);
+    expect(s.supplies.food).toBeCloseTo(foodKcal(START_FOODS) - day.food + found.food * HUNTED_KCAL);
     expect(s.supplies.hay).toBeCloseTo(START_SUPPLIES.hay - day.hay + found.hay);
     expect(s.supplies.water).toBeCloseTo(START_SUPPLIES.water - day.water);
 
@@ -49,7 +50,7 @@ describe('suprimentos', () => {
     expect(s.supplies.water).toBe(0);
     expect(said.filter((t) => t === 'A água acabou!')).toHaveLength(1);
     // Com a caça trazendo menos do que se come, o aviso também aparece uma vez só.
-    s.supplies.food = 0.01;
+    s.state.foods = { 'carne-cabra': 0.01 };
     s.wait(24, 'Esperando');
     for (let i = 0; i < 100 && s.activity.kind !== 'idle'; i++) s.tick(0.1);
     expect(said.filter((t) => t === 'A comida acabou!')).toHaveLength(1);

@@ -599,6 +599,9 @@ body,
   min-width: 6.2ch;
   text-align: left;
 }
+.r-food .num {
+  min-width: 10ch;
+}
 .r-money .num {
   min-width: 5ch;
 }

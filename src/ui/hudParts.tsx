@@ -54,12 +54,13 @@ export function HudButton(props: {
 }
 
 const kg = (n: number) => `${Math.ceil(n)} kg`;
+const calorias = (n: number) => `${Math.ceil(n).toLocaleString('pt-BR')} kcal`;
 const litros = (n: number) => `${Math.ceil(n)} L`;
 
 /** Recursos do painel: ícone, nome e unidade. */
 export const RESOURCES: { key: SupplyKey; icon: string; name: string; fmt: (n: number) => string }[] = [
   { key: 'water', icon: 'agua', name: 'Água', fmt: litros },
-  { key: 'food', icon: 'comida', name: 'Comida', fmt: kg },
+  { key: 'food', icon: 'comida', name: 'Comida', fmt: calorias },
   { key: 'hay', icon: 'feno', name: 'Feno', fmt: kg },
   { key: 'medicine', icon: 'remedio', name: 'Remédios', fmt: (n) => `${Math.floor(n)}` },
   { key: 'fuel', icon: 'combustivel', name: 'Combustível', fmt: litros },

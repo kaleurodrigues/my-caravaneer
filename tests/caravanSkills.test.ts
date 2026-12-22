@@ -1,4 +1,5 @@
 import { caravanSkill, gatheredPerDay } from '../src/game/characters/caravanSkills';
+import { FOODS, HUNTED_KCAL, eat, foodKcal } from '../src/game/items/foods';
 import { DAY_VISION_KM } from '../src/game/world/sky';
 import { WorldSession } from '../src/game/world/session';
 import { PERSON_PER_DAY, consumption } from '../src/game/world/supplies';
@@ -35,7 +36,8 @@ describe('perícias da caravana', () => {
       const s = new WorldSession(createNewGameState(), () => {});
       Object.assign(s.members[0], member(100));
       s.state.camels = 1;
-      Object.assign(s.supplies, { food: 30, water: 300, hay: 100 });
+      Object.assign(s.supplies, { water: 300, hay: 100 });
+      s.state.foods = { 'carne-bovina': 30 };
       return s;
     };
     const s = start();
@@ -43,18 +45,48 @@ describe('perícias da caravana', () => {
     s.wait(24, 'Teste');
     s.tick(12);
     const day = consumption(24, 1, s.camels);
-    expect(s.supplies.food).toBeCloseTo(30 - day.food + 2);
+    expect(s.supplies.food).toBeCloseTo(30 * 1740 - day.food + 2 * HUNTED_KCAL);
     expect(s.supplies.hay).toBeCloseTo(100 - day.hay + 10);
     expect(s.supplies.water).toBeCloseTo(300 - day.water);
 
     const t = start();
     expect([[1, 0], [0, 1], [-1, 0], [0, -1]].some(([dx, dy]) => t.travelTo(t.tileX + dx * 4, t.tileY + dy * 4).ok)).toBe(true);
     t.tick(1);
-    expect(t.supplies.food).toBeCloseTo(30 + (2 - PERSON_PER_DAY.food) / 24);
+    expect(t.supplies.food).toBeCloseTo(30 * 1740 + (2 * HUNTED_KCAL - PERSON_PER_DAY.food) / 24);
+    expect(t.foods['carne-cobra']).toBeGreaterThan(0);
 
     // Sem animais, a coleta não junta feno.
     const alone = start();
     alone.state.camels = 0;
     expect(alone.gathered).toEqual({ food: 2, hay: 0 });
+  });
+
+  it('come a mesma parte de cada alimento, contando as calorias', () => {
+    expect(Object.keys(FOODS)).toHaveLength(27);
+    const stock = { 'queijo-cabra': 2, 'carne-cabra': 1 };
+    eat(stock, foodKcal(stock) / 2);
+    expect(stock['queijo-cabra']).toBeCloseTo(1);
+    expect(stock['carne-cabra']).toBeCloseTo(0.5);
+    eat(stock, 99999);
+    expect(stock).toEqual({});
+  });
+
+  it('avisa uma vez só que a comida acabou', () => {
+    const s = new WorldSession(createNewGameState(), () => {});
+    Object.assign(s.members[0], member(5));
+    const said: string[] = [];
+    s.onMessage((m) => said.push(m));
+    s.supplies.water = 999;
+    s.wait(24 * 12, 'Teste');
+    for (let i = 0; i < 400; i++) s.tick(0.5);
+    expect(said).toEqual(['A comida acabou!']);
+  });
+
+  it('save antigo, com a comida em kg, vira carne de cabra', () => {
+    const state = createNewGameState();
+    state.supplies = { food: 4, water: 1, hay: 0, medicine: 0, fuel: 0, electricity: 0 };
+    const s = new WorldSession(state, () => {});
+    expect(s.foods).toEqual({ 'carne-cabra': 4 });
+    expect(JSON.parse(JSON.stringify(state)).supplies.food).toBe(7800);
   });
 });

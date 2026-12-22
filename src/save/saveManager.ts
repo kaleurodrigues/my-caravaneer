@@ -2,6 +2,7 @@ import type { Appearance } from '../game/characters/appearance';
 import type { MemberStats } from '../game/characters/stats';
 import type { CargoItems } from '../game/items/items';
 import newGameData from '../data/newGame.json';
+import type { FoodStock } from '../game/items/foods';
 import type { Supplies } from '../game/world/supplies';
 import { readJson, type KeyValueStorage } from './storage';
 import type { WorldState } from '../game/world/session';
@@ -24,6 +25,8 @@ export interface GameState {
   world?: WorldState;
   /** Comida e água da caravana (saves antigos não têm: começam com o inicial). */
   supplies?: Supplies;
+  /** Alimentos da carga, em kg de cada um. Saves antigos só têm `supplies.food`, em kg. */
+  foods?: FoodStock;
   /** Itens equipáveis soltos na carga (saves antigos não têm: começam com o inicial). */
   items?: CargoItems;
   /** Camelos da caravana. */

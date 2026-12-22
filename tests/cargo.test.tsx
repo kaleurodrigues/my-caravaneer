@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { act } from 'react';
 import { gameEvents } from '../src/game/events';
-import { cargoLimit, cargoWeight, membersLoad } from '../src/game/items/cargo';
+import { cargoLimit, cargoWeight, membersLoad, supplyUnits } from '../src/game/items/cargo';
+import { START_FOODS } from '../src/game/items/foods';
 import { WorldSession } from '../src/game/world/session';
 import { START_SUPPLIES } from '../src/game/world/supplies';
 import { createNewGameState, type GameState } from '../src/save/saveManager';
@@ -11,8 +12,8 @@ afterEach(cleanup);
 
 describe('carga da caravana', () => {
   it('soma o peso dos suprimentos e dos itens', () => {
-    expect(cargoWeight(START_SUPPLIES, {})).toBe(15);
-    expect(cargoWeight(START_SUPPLIES, { 'armadura-sucata': 2, 'rifle-sucata': 1 })).toBeCloseTo(31.2);
+    expect(cargoWeight(START_SUPPLIES, START_FOODS, {})).toBe(15);
+    expect(cargoWeight(START_SUPPLIES, START_FOODS, { 'armadura-sucata': 2, 'rifle-sucata': 1 })).toBeCloseTo(31.2);
   });
 
   it('o limite soma os transportes e a sobra da carga pessoal', () => {
@@ -34,11 +35,24 @@ describe('carga da caravana', () => {
     expect(membersLoad([{ ...s.members[0], attributes: { ...s.members[0].attributes, vigor: 1 }, drawback: 'costas-ruins' }])).toBe(0);
   });
 
+  it('os alimentos pesam o que são, e o fardo aberto ainda pesa inteiro', () => {
+    const s = new WorldSession(createNewGameState(), () => {});
+    s.state.foods = { 'ovo-cobra': 0.22, 'carne-cabra': 2.3 };
+    s.supplies.hay = 12;
+    expect(supplyUnits('hay', 12)).toBe(2);
+    expect(s.cargo.weight).toBeCloseTo(12 + 20 + 2.52);
+    s.discardFood('ovo-cobra', 4);
+    expect(s.foods['ovo-cobra']).toBeCloseTo(0.132);
+    expect(s.discardFood('carne-cabra', 3)).toBe(true);
+    expect(s.discardFood('carne-cabra', 1)).toBe(false);
+    expect(s.foods['carne-cabra']).toBeUndefined();
+  });
+
   it('descartar nunca passa do que existe', () => {
     const s = new WorldSession(createNewGameState(), () => {});
-    expect(s.discardSupply('food', 999)).toBe(true);
-    expect(s.supplies.food).toBe(0);
-    expect(s.discardSupply('food', 1)).toBe(false);
+    expect(s.discardSupply('water', 999)).toBe(true);
+    expect(s.supplies.water).toBe(0);
+    expect(s.discardSupply('water', 1)).toBe(false);
     expect(s.discardSupply('water', -5)).toBe(false);
     s.items['rifle-sucata'] = 1;
     expect(s.discardItem('rifle-sucata', 3)).toBe(true);
@@ -57,7 +71,10 @@ describe('carga da caravana', () => {
     expect(screen.queryByRole('button', { name: 'Água: 12 L' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Tudo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Água: 12 L' }));
-    expect(screen.getByRole('region', { name: 'Detalhes' }).textContent).toContain('Dura 5 dias');
+    expect(screen.getByRole('region', { name: 'Detalhes' }).textContent).not.toContain('Dura');
+    fireEvent.click(screen.getByRole('button', { name: 'Queijo de cabra: 2' }));
+    expect(screen.getByRole('region', { name: 'Detalhes' }).textContent).toContain('Calorias em 100 g364Porcentagem de água45%Sabor+9');
+    fireEvent.click(screen.getByRole('button', { name: 'Água: 12 L' }));
     fireEvent.change(screen.getByRole('slider'), { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Descartar 5 L' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));

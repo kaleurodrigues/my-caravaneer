@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { SUPPLY_WEIGHT, TRANSPORTS, membersLoad, type TransportId } from '../game/items/cargo';
+import { SUPPLY_WEIGHT, TRANSPORTS, membersLoad, supplyUnits, type StockKey, type TransportId } from '../game/items/cargo';
+import { FOODS, FOOD_IDS } from '../game/items/foods';
 import { EQUIP_SLOTS, cargoList } from '../game/items/items';
 import type { WorldSession } from '../game/world/session';
-import { FOOD_KCAL, PERSON_KCAL } from '../game/world/supplies';
 import { HUD_PATH } from './hudAssets';
 import { HudButton, RESOURCES } from './hudParts';
 
@@ -13,6 +13,7 @@ interface Props {
 
 const CATEGORIES = [
   { id: 'tudo', label: 'Tudo' },
+  { id: 'alimentos', label: 'Alimentos' },
   { id: 'suprimentos', label: 'Suprimentos' },
   { id: 'equipamentos', label: 'Equipamentos' },
 ] as const;
@@ -25,40 +26,71 @@ interface Entry {
   name: string;
   icon: string;
   amount: number;
-  /** Quantidade com a unidade, como "30 kg" ou "2". */
+  /** Quantidade com a unidade, como "12 L", "3 fardos" ou "2". */
   fmt: (n: number) => string;
+  /** Peso de uma unidade, em kg. */
   weight: number;
-  description: string;
+  /** Se é contado por peça, e não por litro: mostra o peso de cada uma. */
+  eachWeight: boolean;
+  description?: string;
+  /** Linhas a mais nos detalhes, como as calorias de um alimento. */
+  facts?: [label: string, value: string][];
   discard: (n: number) => void;
 }
 
 const kg = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg`;
 
-const SUPPLY_TEXT: Record<string, string> = {
+/** Peso de peças: abaixo de 1 kg, em gramas. */
+const pieceKg = (n: number) => (n < 1 ? `${Math.round(n * 1000)} g` : kg(n));
+
+const SUPPLY_TEXT: Record<StockKey, string> = {
   water: 'Para as pessoas e os animais.',
-  food: `Ração seca, com ${FOOD_KCAL.toLocaleString('pt-BR')} calorias por kg. Cada pessoa gasta ${PERSON_KCAL.toLocaleString('pt-BR')} por dia.`,
   hay: 'Alimenta os animais.',
   medicine: 'Para tratar doenças e ferimentos.',
   fuel: 'Move os veículos.',
   electricity: 'Alimenta os aparelhos.',
 };
 
+/** Suprimentos contados por peça: singular e plural. */
+const UNIT_NAME: Partial<Record<StockKey, [string, string]>> = { hay: ['fardo', 'fardos'] };
+
 /** Tudo que está na carga agora; o que acabou não aparece. */
 function entries(session: WorldSession): Entry[] {
-  const use = session.dailyUse;
-  const supplies = RESOURCES.filter((r) => session.supplies[r.key] > 0).map((r): Entry => {
-    const amount = session.supplies[r.key];
-    const days = use[r.key] > 0 ? Math.floor(amount / use[r.key]) : null;
-    const lasts = days === null ? '' : days < 1 ? ' Dura menos de 1 dia.' : ` Dura ${days} ${days === 1 ? 'dia' : 'dias'}.`;
+  const foods = FOOD_IDS.filter((id) => (session.foods[id] ?? 0) > 0).map((id): Entry => {
+    const { name, kcal, moisture, taste, unit } = FOODS[id];
+    // Ovos são contados inteiros; o resto, até o décimo de unidade.
+    const step = unit < 1 ? 1 : 10;
+    return {
+      id,
+      category: 'alimentos',
+      name,
+      // Todos com o mesmo ícone até cada um ter a sua arte.
+      icon: `${HUD_PATH}comida.png`,
+      amount: Math.ceil((session.foods[id]! / unit) * step - 1e-9) / step,
+      fmt: (n) => n.toLocaleString('pt-BR'),
+      eachWeight: true,
+      weight: unit,
+      facts: [
+        ['Calorias em 100 g', (kcal / 10).toLocaleString('pt-BR')],
+        ['Porcentagem de água', `${Math.round(moisture * 100)}%`],
+        ['Sabor', taste > 0 ? `+${taste}` : `${taste}`],
+      ],
+      discard: (n) => session.discardFood(id, n),
+    };
+  });
+  const stocks = RESOURCES.flatMap((r) => (r.key === 'food' ? [] : [{ ...r, key: r.key }]));
+  const supplies = stocks.filter((r) => session.supplies[r.key] > 0).map((r): Entry => {
+    const count = UNIT_NAME[r.key];
     return {
       id: r.key,
       category: 'suprimentos',
       name: r.name,
       icon: `${HUD_PATH}${r.icon}.png`,
-      amount,
-      fmt: r.fmt,
+      amount: supplyUnits(r.key, session.supplies[r.key]),
+      fmt: count ? (n) => `${n} ${n === 1 ? count[0] : count[1]}` : r.fmt,
+      eachWeight: !!count,
       weight: SUPPLY_WEIGHT[r.key],
-      description: SUPPLY_TEXT[r.key] + lasts,
+      description: SUPPLY_TEXT[r.key],
       discard: (n) => session.discardSupply(r.key, n),
     };
   });
@@ -70,10 +102,11 @@ function entries(session: WorldSession): Entry[] {
     amount: count,
     fmt: (n) => `${n}`,
     weight: item.weight,
+    eachWeight: true,
     description: `${item.description} Vai no campo ${EQUIP_SLOTS.find((s) => s.id === item.slot)!.label}.`,
     discard: (n) => session.discardItem(item.id, n),
   }));
-  return [...supplies, ...items];
+  return [...foods, ...supplies, ...items];
 }
 
 /** Detalhes do que está marcado, com o descarte em dois passos: escolher quanto e confirmar. */
@@ -82,35 +115,47 @@ function Details({ entry }: { entry: Entry }) {
   const [chosen, setChosen] = useState(1);
   const [confirming, setConfirming] = useState(false);
   const count = Math.min(chosen, max);
+  // O último pedaço pode ser menos que uma unidade.
+  const discarded = entry.fmt(Math.min(count, entry.amount));
   return (
     <>
       <span className="item-box big">
         <img className="item-icon" src={entry.icon} alt="" />
       </span>
       <strong className="cargo-name">{entry.name}</strong>
-      <p className="cargo-text">{entry.description}</p>
+      {entry.description && <p className="cargo-text">{entry.description}</p>}
       <div className="cargo-facts">
         <div className="camp-row">
           <span>Quantidade</span>
           <span className="num">{entry.fmt(entry.amount)}</span>
         </div>
-        {entry.category === 'equipamentos' && (
+        {entry.eachWeight && (
           <div className="camp-row">
             <span>Peso de cada</span>
-            <span className="num">{kg(entry.weight)}</span>
+            <span className="num">{pieceKg(entry.weight)}</span>
           </div>
         )}
         <div className="camp-row">
           <span>Peso total</span>
-          <span className="num">{kg(entry.amount * entry.weight)}</span>
+          <span className="num">{pieceKg(entry.amount * entry.weight)}</span>
         </div>
       </div>
+      {entry.facts && (
+        <div className="cargo-facts">
+          {entry.facts.map(([label, value]) => (
+            <div className="camp-row" key={label}>
+              <span>{label}</span>
+              <span className="num">{value}</span>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="cargo-discard">
         {max > 1 && (
           <input
             type="range"
             aria-label={`Quanto descartar de ${entry.name}`}
-            aria-valuetext={entry.fmt(count)}
+            aria-valuetext={discarded}
             min={1}
             max={max}
             value={count}
@@ -122,7 +167,7 @@ function Details({ entry }: { entry: Entry }) {
         )}
         {confirming ? (
           <>
-            <span>Jogar fora {entry.fmt(count)}? Não dá para recuperar.</span>
+            <span>Jogar fora {discarded}? Não dá para recuperar.</span>
             <div className="points-actions">
               <HudButton title="Não jogar nada fora" onClick={() => setConfirming(false)}>
                 Cancelar
@@ -141,7 +186,7 @@ function Details({ entry }: { entry: Entry }) {
           </>
         ) : (
           <HudButton title="Jogar fora para aliviar o peso" onClick={() => setConfirming(true)}>
-            Descartar {entry.fmt(count)}
+            Descartar {discarded}
           </HudButton>
         )}
       </div>
@@ -218,7 +263,7 @@ export function CargoScreen({ session, onClose }: Props) {
                 <img className="item-icon" src={e.icon} alt="" />
               </span>
               <span>{e.name}</span>
-              <strong>{e.category === 'equipamentos' ? `x${e.amount}` : e.fmt(e.amount)}</strong>
+              <strong>{e.category === 'suprimentos' ? e.fmt(e.amount) : `x${e.fmt(e.amount)}`}</strong>
             </button>
           ))}
         </div>
