@@ -40,21 +40,32 @@ function ItemIcon({ item }: { item: Item }) {
   return <img className="item-icon" src={`${import.meta.env.BASE_URL}sprites/itens/${item.id}.png`} alt="" />;
 }
 
-/** Desenha o membro parado num canvas de pixels da arte; o CSS amplia. */
-function Figure({ sprites, member, view, dir, className }: {
+/** Quadros por segundo da respiração, como no acampamento. */
+const BREATH_FPS = 6;
+
+/** Desenha o membro num canvas de pixels da arte (o CSS amplia); com `breathing`, na animação de parado. */
+function Figure({ sprites, member, view, dir, className, breathing = false }: {
   sprites: CharacterSprites | null;
   member: PlayerData;
   view: { w: number; h: number; foot: number };
   dir: Direction8;
   className: string;
+  breathing?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  // Sem lista de dependências: vestir muda o membro no lugar, e a tela só redesenha quando algo muda.
+  // Sem lista de dependências: vestir muda o membro no lugar, e a tela só refaz isto quando algo muda.
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
     if (!ctx || !sprites) return;
-    ctx.clearRect(0, 0, view.w, view.h);
-    sprites.draw(ctx, member.appearance, 'parado', dir, 0, view.w / 2, view.foot, 1, member.equipment);
+    const paint = () => {
+      const frame = breathing ? Math.floor((performance.now() / 1000) * BREATH_FPS) : 0;
+      ctx.clearRect(0, 0, view.w, view.h);
+      sprites.draw(ctx, member.appearance, 'parado', dir, frame, view.w / 2, view.foot, 1, member.equipment);
+    };
+    paint();
+    if (!breathing) return;
+    const timer = setInterval(paint, 1000 / BREATH_FPS);
+    return () => clearInterval(timer);
   });
   return <canvas ref={ref} className={className} width={view.w} height={view.h} aria-hidden />;
 }
@@ -326,7 +337,7 @@ export function EquipmentScreen({ session, onClose }: Props) {
         <div className="equip-doll-row">
           {slots('left')}
           <div className="equip-doll">
-            <Figure sprites={sprites} member={member} view={DOLL} dir={DIRECTIONS8[dirIndex]} className="equip-figure" />
+            <Figure sprites={sprites} member={member} view={DOLL} dir={DIRECTIONS8[dirIndex]} className="equip-figure" breathing />
             <div className="equip-turn">
               <HudButton title="Girar para a esquerda" className="small" onClick={() => turn(-1)}>
                 ‹
