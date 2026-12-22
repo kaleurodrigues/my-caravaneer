@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SUPPLY_WEIGHT, TRANSPORTS, membersLoad, supplyUnits, type StockKey, type TransportId } from '../game/items/cargo';
 import { FOODS, FOOD_IDS } from '../game/items/foods';
+import { GOODS, GOOD_IDS } from '../game/items/goods';
 import { EQUIP_SLOTS, cargoList } from '../game/items/items';
 import type { WorldSession } from '../game/world/session';
 import { HUD_PATH } from './hudAssets';
@@ -15,6 +16,7 @@ const CATEGORIES = [
   { id: 'tudo', label: 'Tudo' },
   { id: 'alimentos', label: 'Alimentos' },
   { id: 'suprimentos', label: 'Suprimentos' },
+  { id: 'comercio', label: 'Comércio' },
   { id: 'equipamentos', label: 'Equipamentos' },
 ] as const;
 type CategoryId = (typeof CATEGORIES)[number]['id'];
@@ -94,6 +96,19 @@ function entries(session: WorldSession): Entry[] {
       discard: (n) => session.discardSupply(r.key, n),
     };
   });
+  const goods = GOOD_IDS.filter((id) => (session.goods[id] ?? 0) > 0).map((id): Entry => ({
+    id,
+    category: 'comercio',
+    name: GOODS[id].name,
+    // Sem arte própria ainda.
+    icon: `${HUD_PATH}moeda.png`,
+    amount: session.goods[id]!,
+    fmt: (n) => `${n}`,
+    weight: GOODS[id].weight,
+    eachWeight: true,
+    description: 'Mercadoria para vender.',
+    discard: (n) => session.discardGood(id, n),
+  }));
   const items = cargoList(session.items).map(({ item, count }): Entry => ({
     id: item.id,
     category: 'equipamentos',
@@ -106,7 +121,7 @@ function entries(session: WorldSession): Entry[] {
     description: `${item.description} Vai no campo ${EQUIP_SLOTS.find((s) => s.id === item.slot)!.label}.`,
     discard: (n) => session.discardItem(item.id, n),
   }));
-  return [...foods, ...supplies, ...items];
+  return [...foods, ...supplies, ...goods, ...items];
 }
 
 /** Detalhes do que está marcado, com o descarte em dois passos: escolher quanto e confirmar. */

@@ -9,7 +9,10 @@ import { extraPerDay } from '../characters/traits';
 import { START_EQUIPMENT, START_ITEMS, ITEMS, equipItem, itemById, unequipSlot, type CargoItems, type EquipSlot } from '../items/items';
 import { SUPPLY_UNIT, cargoLimit, cargoWeight, supplyUnits, type StockKey, type TransportCount } from '../items/cargo';
 import { FOODS, FOOD_IDS, HUNTED, START_FOODS, averageTaste, eat, foodKcal, waterPerKcal, type FoodId, type FoodStock } from '../items/foods';
+import { GOODS, type GoodId, type GoodStock } from '../items/goods';
+import { productById, type Product } from '../items/products';
 import { Fog } from './fog';
+import { Market, recover } from './market';
 import { findPath, smoothPosition, stepHours, type Path } from './pathfinding';
 import { CAMEL_PER_DAY, START_CAMELS, consumption, withDefaults, type Supplies } from './supplies';
 import { seenSignals, type SeenSignal } from './signals';
@@ -149,6 +152,8 @@ export class WorldSession {
     // A comida dos suprimentos é sempre a soma das calorias dos alimentos.
     Object.defineProperty(state.supplies, 'food', { get: () => foodKcal(this.foods), enumerable: true });
     state.camels ??= START_CAMELS;
+    state.goods ??= {};
+    state.markets ??= {};
     state.items ??= { ...START_ITEMS };
     // Saves de antes da criação de personagem não têm jogador.
     state.player ??= {
@@ -268,6 +273,60 @@ export class WorldSession {
     return this.state.foods!;
   }
 
+  /** Mercadorias de comércio na carga. */
+  get goods(): GoodStock {
+    return this.state.goods!;
+  }
+
+  // --- Mercado ---
+
+  /** Mercado da localidade em que a caravana está parada. */
+  get market(): Market | null {
+    const place = this.cityHere;
+    if (!place || this.activity.kind === 'travel') return null;
+    const now = this.state.day + this.world.hour / 24;
+    const state = this.state.markets![place.id] ?? { at: now, delta: {} };
+    recover(state, now);
+    return new Market(place, this.settlementType(place), state, Math.max(...this.members.map((m) => m.attributes.astucia)));
+  }
+
+  /** Unidades inteiras de um produto que a caravana tem. */
+  holding(p: Product): number {
+    if (p.category === 'alimentos') return Math.floor((this.foods[p.food] ?? 0) / p.weight + 1e-9);
+    if (p.category === 'suprimentos') return Math.floor(this.supplies[p.stock] / SUPPLY_UNIT[p.stock] + 1e-9);
+    if (p.category === 'comercio') return this.goods[p.good] ?? 0;
+    return this.items[p.id] ?? 0;
+  }
+
+  private change(p: Product, n: number): void {
+    const put = <K extends string>(box: Partial<Record<K, number>>, key: K, amount: number) => {
+      const left = (box[key] ?? 0) + amount;
+      if (left > 1e-9) box[key] = left;
+      else delete box[key];
+    };
+    if (p.category === 'alimentos') put(this.foods, p.food, n * p.weight);
+    else if (p.category === 'suprimentos') this.supplies[p.stock] = Math.max(0, this.supplies[p.stock] + n * SUPPLY_UNIT[p.stock]);
+    else if (p.category === 'comercio') put(this.goods, p.good, n);
+    else put(this.items, p.id, n);
+  }
+
+  /** Compra (n > 0) ou vende (n < 0) no mercado daqui. Recusa se faltar dinheiro, estoque ou produto. */
+  trade(id: string, n: number): boolean {
+    const { market } = this;
+    const p = productById(id);
+    const offer = p && market?.offer(p);
+    if (!market || !offer || !Number.isInteger(n) || n === 0) return false;
+    if (n > 0 ? n > market.affordable(offer, this.state.money) : -n > this.holding(p)) return false;
+    const coins = n > 0 ? -market.buyTotal(offer, n) : market.sellTotal(offer, -n);
+    this.state.money = Math.round((this.state.money + coins) * 100) / 100;
+    this.change(p, n);
+    market.move(id, -n);
+    this.state.markets![market.place.id] = market.state;
+    this.save();
+    this.notify();
+    return true;
+  }
+
   // --- Carga ---
 
   /** Quantos transportes há de cada tipo (por enquanto só camelos). */
@@ -276,7 +335,7 @@ export class WorldSession {
   }
   /** Peso da carga e o máximo que a caravana aguenta, em kg. */
   get cargo(): { weight: number; limit: number } {
-    return { weight: cargoWeight(this.supplies, this.foods, this.items), limit: cargoLimit(this.members, this.transports) };
+    return { weight: cargoWeight(this.supplies, this.foods, this.items, this.goods), limit: cargoLimit(this.members, this.transports) };
   }
   /** O que a caça e a coleta trazem por dia, em kg. Sem animais, ninguém perde tempo juntando feno. */
   get gathered(): { food: number; hay: number } {
@@ -304,6 +363,17 @@ export class WorldSession {
     const left = have - units * FOODS[id].unit;
     if (left > 1e-9) this.foods[id] = left;
     else delete this.foods[id];
+    this.save();
+    this.notify();
+    return true;
+  }
+
+  /** Joga fora unidades de uma mercadoria. */
+  discardGood(id: GoodId, units: number): boolean {
+    const have = this.goods[id] ?? 0;
+    if (!(id in GOODS) || !(units > 0) || have <= 0) return false;
+    if (units >= have) delete this.goods[id];
+    else this.goods[id] = have - units;
     this.save();
     this.notify();
     return true;

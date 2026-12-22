@@ -3,6 +3,8 @@ import type { MemberStats } from '../game/characters/stats';
 import type { CargoItems } from '../game/items/items';
 import newGameData from '../data/newGame.json';
 import type { FoodStock } from '../game/items/foods';
+import type { GoodStock } from '../game/items/goods';
+import type { MarketState } from '../game/world/market';
 import type { DeathCause } from '../game/characters/health';
 import type { Supplies } from '../game/world/supplies';
 import { readJson, type KeyValueStorage } from './storage';
@@ -31,6 +33,10 @@ export interface GameState {
   supplies?: Supplies;
   /** Alimentos da carga, em kg de cada um. Saves antigos só têm `supplies.food`, em kg. */
   foods?: FoodStock;
+  /** Mercadorias de comércio na carga. */
+  goods?: GoodStock;
+  /** Mercados em que o jogador negociou, pelo id da localidade. */
+  markets?: Record<string, MarketState>;
   /** Itens equipáveis soltos na carga (saves antigos não têm: começam com o inicial). */
   items?: CargoItems;
   /** Camelos da caravana. */

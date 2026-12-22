@@ -1,0 +1,158 @@
+import { PRODUCTS, type Product } from '../items/products';
+import type { Faction, Settlement, SettlementType } from './worldMap';
+
+/**
+ * Preços dos mercados. Cada localidade tem um estoque normal de cada produto: grande do que a facção
+ * produz, pequeno do que ela precisa. O preço sai do estoque, então comprar encarece e vender barateia,
+ * e com os dias tudo volta ao normal.
+ */
+
+const MILK = ['leite-vaca', 'leite-cabra', 'leite-ovelha'];
+const CHEESE = ['queijo-vaca', 'queijo-cabra', 'queijo-ovelha'];
+const MEAT = ['carne-bovina', 'carne-cabra', 'carne-cordeiro'];
+const VEGETABLES = ['feijao', 'ervilha', 'batata', 'cenoura', 'cogumelo'];
+const CLOTHES = ['camisa', 'calca', 'sapatos', 'chapeu', 'jaqueta', 'colete', 'turbante', 'jaqueta-couro', 'colete-couro', 'camisa-lona', 'calca-lona'];
+const FOOD = [...MILK, ...CHEESE, ...MEAT, ...VEGETABLES, 'insetos', 'carne-jerboa', 'carne-lagarto', 'carne-cobra'];
+
+/** O que cada facção vende barato e o que ela paga bem para ter. */
+export const FACTION_TRADE: Record<Faction, { makes: string[]; needs: string[] }> = {
+  nomades: { makes: [...MEAT, ...MILK, ...CHEESE, 'la', 'pele', 'sebo'], needs: ['hay', 'water', 'medicine', ...CLOTHES] },
+  aguadeiros: { makes: ['water', 'hay', ...VEGETABLES, 'algodao', 'cannabis'], needs: [...MEAT, ...CHEESE, 'fuel', ...CLOTHES] },
+  xerifes: { makes: ['tecido', 'fio', 'couro', 'vela', 'sabao', 'papel', 'medicine', ...CLOTHES], needs: ['algodao', 'la', 'pele', 'sebo', 'soda'] },
+  legiao: { makes: ['sal', 'soda', 'calcario', 'cal', 'cimento', 'rifle-sucata', 'armadura-sucata'], needs: [...FOOD, 'water', 'alcool', ...CLOTHES] },
+  sucateiros: { makes: ['petroleo', 'fuel', 'lubrificante', 'alcool'], needs: [...FOOD, 'water', 'hay'] },
+};
+/** O que cada facção proíbe de comprar e vender. */
+export const FORBIDDEN: Partial<Record<Faction, string[]>> = { xerifes: ['alcool', 'cannabis'] };
+/** À venda em qualquer lugar, para ninguém ficar preso sem mantimentos. */
+const ESSENTIAL = ['water', 'hay', 'medicine', 'feijao', 'ervilha', 'insetos', 'carne-lagarto'];
+/** Só aparece à venda se alguém tiver vendido ali. */
+const NEVER_SOLD = ['ouro', 'carne-camelo', 'leite-camela', 'carne-burro', 'leite-burra', 'carne-cavalo', 'leite-egua'];
+
+/** Valor, em moedas, do estoque de referência de cada produto. */
+const SIZE: Record<SettlementType, number> = {
+  'vilarejo-pequeno': 200,
+  'vilarejo-medio': 350,
+  'vilarejo-grande': 600,
+  cidade: 1500,
+  'forte-pequeno': 250,
+  'forte-medio': 500,
+};
+/** Estoque normal, em relação ao de referência. */
+const LEVEL = { makes: 1.4, normal: 1, needs: 0.4 };
+/** Parte da diferença para o normal que some a cada dia. */
+export const RECOVERY = 0.15;
+
+/** O que o jogador mudou no estoque de uma localidade; `at` é quando, em dias. */
+export interface MarketState {
+  at: number;
+  delta: Record<string, number>;
+}
+
+/** Sorteio fixo de 0 a 1 para cada lugar e produto. */
+function noise(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
+
+export interface Offer {
+  product: Product;
+  /** Unidades à venda. */
+  stock: number;
+  role: 'makes' | 'normal' | 'needs';
+}
+
+export class Market {
+  constructor(
+    readonly place: Pick<Settlement, 'id' | 'faction'>,
+    private readonly type: SettlementType,
+    readonly state: MarketState,
+    /** Astúcia de quem negocia. */
+    private readonly cunning: number,
+  ) {}
+
+  /** Ganho do mercador em cada compra ou venda: 20%, menos 1% por ponto de Astúcia. */
+  get margin(): number {
+    return Math.max(0.05, 0.2 - 0.01 * this.cunning);
+  }
+
+  /** Oferta de um produto, ou null se ele é proibido aqui. */
+  offer(product: Product): Offer | null {
+    const { faction } = this.place;
+    if (FORBIDDEN[faction]?.includes(product.id)) return null;
+    const { makes, needs } = FACTION_TRADE[faction];
+    const role = makes.includes(product.id) ? 'makes' : needs.includes(product.id) ? 'needs' : 'normal';
+    const sold = role === 'makes' || ESSENTIAL.includes(product.id) || (this.type === 'cidade' && !NEVER_SOLD.includes(product.id));
+    const usual = sold ? this.reference(product) * LEVEL[role] : 0;
+    return { product, stock: Math.max(0, Math.floor(usual + this.delta(product) + 1e-9)), role };
+  }
+
+  private delta(p: Product): number {
+    return this.state.delta[p.id] ?? 0;
+  }
+
+  /** Estoque de referência: com ele, o preço é o médio. */
+  private reference(p: Product): number {
+    return Math.max(4, Math.round(SIZE[this.type] / p.price));
+  }
+
+  /** Preço de uma unidade com `extra` unidades a mais (ou a menos) no estoque. */
+  private unitPrice({ product: p, role }: Offer, extra: number): number {
+    const stock = this.reference(p) * LEVEL[role] + this.delta(p) + extra;
+    const scarcity = Math.min(2, Math.max(0.3, 2 - stock / this.reference(p)));
+    return p.price * scarcity * (0.9 + 0.2 * noise(`${this.place.id}/${p.id}`));
+  }
+
+  /** Quanto custa comprar `n` unidades; cada uma sai mais cara que a anterior. */
+  buyTotal(offer: Offer, n: number): number {
+    let sum = 0;
+    for (let i = 1; i <= n; i++) sum += this.unitPrice(offer, -i);
+    return this.charge(sum);
+  }
+
+  private charge(sum: number): number {
+    return Math.ceil(sum * (1 + this.margin) * 100 - 1e-6) / 100;
+  }
+
+  /** Quanto o mercado paga por `n` unidades; cada uma vale menos que a anterior. */
+  sellTotal(offer: Offer, n: number): number {
+    let sum = 0;
+    for (let i = 1; i <= n; i++) sum += this.unitPrice(offer, i);
+    return Math.floor(sum * (1 - this.margin) * 100 + 1e-6) / 100;
+  }
+
+  /** Quantas unidades dá para comprar com esse dinheiro. */
+  affordable(offer: Offer, money: number): number {
+    let sum = 0;
+    for (let n = 1; n <= offer.stock; n++) {
+      sum += this.unitPrice(offer, -n);
+      if (this.charge(sum) > money + 1e-9) return n - 1;
+    }
+    return offer.stock;
+  }
+
+  /** Muda o estoque depois de uma venda (+) ou compra (-) do jogador. */
+  move(id: string, n: number): void {
+    this.state.delta[id] = (this.state.delta[id] ?? 0) + n;
+  }
+
+  /** Tudo que está à venda, mais o que o jogador tem para vender. */
+  offers(holding: (p: Product) => number): Offer[] {
+    return PRODUCTS.flatMap((p) => {
+      const offer = this.offer(p);
+      return offer && (offer.stock > 0 || holding(p) > 0) ? [offer] : [];
+    });
+  }
+}
+
+/** Traz o estoque de volta para o normal pelo tempo que passou. */
+export function recover(state: MarketState, now: number): void {
+  const left = (1 - RECOVERY) ** Math.max(0, now - state.at);
+  for (const id of Object.keys(state.delta)) {
+    state.delta[id] *= left;
+    if (Math.abs(state.delta[id]) < 0.5) delete state.delta[id];
+  }
+  state.at = now;
+}

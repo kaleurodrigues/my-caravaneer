@@ -1,0 +1,92 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { GOOD_IDS } from '../src/game/items/goods';
+import { PRODUCTS, productById } from '../src/game/items/products';
+import { FACTION_TRADE, FORBIDDEN, Market, recover } from '../src/game/world/market';
+import { WorldSession } from '../src/game/world/session';
+import { createNewGameState, type GameState } from '../src/save/saveManager';
+import { WorldHud } from '../src/ui/WorldHud';
+
+afterEach(cleanup);
+
+type F = keyof typeof FACTION_TRADE;
+const market = (faction: F, cunning = 4) => new Market({ id: 'teste', faction }, 'vilarejo-grande', { at: 1, delta: {} }, cunning);
+const offer = (m: Market, id: string) => m.offer(productById(id)!)!;
+
+describe('mercado', () => {
+  it('todo produto tem preço, e as listas das facções só citam produtos que existem', () => {
+    expect(GOOD_IDS).toHaveLength(29);
+    for (const p of PRODUCTS) expect(p.price, p.id).toBeGreaterThan(0);
+    const listed = Object.values(FACTION_TRADE).flatMap((t) => [...t.makes, ...t.needs]);
+    for (const id of [...listed, ...Object.values(FORBIDDEN).flat()]) expect(productById(id), id).toBeTruthy();
+  });
+
+  it('quem produz vende barato e quem precisa paga mais: há lucro na rota', () => {
+    const [from, to] = [market('nomades'), market('xerifes')];
+    expect(to.sellTotal(offer(to, 'pele'), 5)).toBeGreaterThan(1.3 * from.buyTotal(offer(from, 'pele'), 5));
+    expect(to.offer(productById('alcool')!)).toBeNull();
+    expect(productById('carne-humana')).toBeUndefined();
+  });
+
+  it('comprar e vender no mesmo lugar nunca dá lucro', () => {
+    for (const cunning of [0, 4, 20]) {
+      for (const faction of Object.keys(FACTION_TRADE) as F[]) {
+        for (const p of PRODUCTS) {
+          const m = market(faction, cunning);
+          const o = m.offer(p);
+          if (!o || o.stock < 1) continue;
+          const n = Math.min(5, o.stock);
+          const paid = m.buyTotal(o, n);
+          m.move(p.id, -n);
+          expect(m.sellTotal(offer(m, p.id), n), `${faction} ${p.id}`).toBeLessThan(paid);
+        }
+      }
+    }
+  });
+
+  it('Astúcia melhora os preços, e o estoque volta ao normal com os dias', () => {
+    const [dull, sharp] = [market('nomades', 0), market('nomades', 10)];
+    expect(sharp.buyTotal(offer(sharp, 'la'), 3)).toBeLessThan(dull.buyTotal(offer(dull, 'la'), 3));
+    expect(sharp.sellTotal(offer(sharp, 'la'), 3)).toBeGreaterThan(dull.sellTotal(offer(dull, 'la'), 3));
+    const before = sharp.sellTotal(offer(sharp, 'la'), 1);
+    sharp.move('la', 20);
+    expect(sharp.sellTotal(offer(sharp, 'la'), 1)).toBeLessThan(before);
+    const state = { at: 1, delta: { la: 40 } };
+    recover(state, 2);
+    expect(state.delta.la).toBeCloseTo(34);
+    recover(state, 60);
+    expect(state.delta).toEqual({});
+  });
+
+  it('compra e vende na localidade, e o save guarda tudo', () => {
+    let saved: GameState | null = null;
+    const s = new WorldSession(createNewGameState(), (x) => (saved = JSON.parse(JSON.stringify(x))));
+    const place = s.cityHere!.id;
+    expect(s.trade('water', 5)).toBe(true);
+    expect(s.supplies.water).toBeCloseTo(17);
+    expect(s.state.money).toBeLessThan(500);
+    expect(s.trade('la', 3)).toBe(true);
+    expect(s.cargo.weight).toBeCloseTo(15 + 5 + 3);
+    expect(s.trade('la', -4)).toBe(false);
+    expect(s.trade('la', 1.5)).toBe(false);
+    expect(s.trade('queijo-vaca', 9999)).toBe(false);
+    expect(s.trade('la', -3)).toBe(true);
+    expect(s.goods).toEqual({});
+    expect(saved!.markets![place].delta.water).toBeCloseTo(-5);
+    // Fora da localidade não há mercado.
+    s.teleport(s.tileX + 12, s.tileY);
+    expect(s.market).toBeNull();
+    expect(s.trade('water', 1)).toBe(false);
+  });
+
+  it('a tela compra a quantidade escolhida, e Esc fecha', () => {
+    const s = new WorldSession(createNewGameState(), () => {});
+    render(<WorldHud session={s} onExit={() => {}} onCamp={() => {}} />);
+    fireEvent.click(screen.getByText('Mercado'));
+    fireEvent.click(screen.getByText('Lã'));
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Quantidade para comprar' }), { target: { value: '4' } });
+    fireEvent.click(screen.getByText(/^Comprar 4 por/));
+    expect(s.goods.la).toBe(4);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});

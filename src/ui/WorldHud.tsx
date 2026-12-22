@@ -4,6 +4,7 @@ import { SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/
 import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS } from '../game/world/worldMap';
 import { HUD_PATH } from './hudAssets';
 import { HudButton, Icon, RESOURCES } from './hudParts';
+import { MarketScreen } from './MarketScreen';
 
 interface Props {
   session: WorldSession;
@@ -163,6 +164,13 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
   const [political, setPolitical] = useState(false);
   /** HUD escondido: só o mapa, o botão de olho e os avisos ficam. */
   const [hidden, setHidden] = useState(false);
+  const [marketOpen, setMarketOpen] = useState(false);
+  const openMarket = () => {
+    if (!session.market) return;
+    // O tempo não corre dentro do mercado.
+    session.stop();
+    setMarketOpen(true);
+  };
   /** Menu do jogo aberto; guarda se o tempo já estava pausado antes de abrir. */
   const [menu, setMenu] = useState<{ wasPaused: boolean } | null>(null);
   const openMenu = () => {
@@ -190,8 +198,8 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
   // Teclas: 1 a 4 escolhem a velocidade, H esconde o HUD. Espaço: um toque pausa e retoma;
   // segurado, com a caravana parada, faz o tempo correr (esperar) até a tecla ser solta.
   // As teclas leem o estado do menu por aqui, sem recriar os ouvintes a cada mudança.
-  const menuKeys = useRef({ open: false, openMenu, closeMenu, onCamp });
-  menuKeys.current = { open: menu !== null, openMenu, closeMenu, onCamp };
+  const menuKeys = useRef({ open: false, market: false, openMenu, closeMenu, onCamp, openMarket });
+  menuKeys.current = { open: menu !== null, market: marketOpen, openMenu, closeMenu, onCamp, openMarket };
   useEffect(() => {
     let holdTimer: number | undefined;
     let holdWaiting = false;
@@ -202,10 +210,11 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
       if (e.key === 'Escape') {
         e.preventDefault();
         const m = menuKeys.current;
+        if (m.market) return setMarketOpen(false);
         return m.open ? m.closeMenu() : m.openMenu();
       }
       // Com o menu aberto, as outras teclas do jogo ficam paradas.
-      if (menuKeys.current.open) return;
+      if (menuKeys.current.open || menuKeys.current.market) return;
       if (e.key === ' ') {
         e.preventDefault();
         if (e.repeat || spaceDown) return;
@@ -225,6 +234,7 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
       if (key === 'e' && session.activity.kind !== 'travel') return session.toggleWait();
       // Viajando não dá para acampar: é preciso parar antes (o botão também some).
       if (key === 'a' && !e.repeat && session.activity.kind !== 'travel') return menuKeys.current.onCamp();
+      if (key === 'm') return menuKeys.current.openMarket();
       if (key === 's' && session.activity.kind !== 'idle') return session.stop();
       if (key === 'p') return session.setPlanning(!session.planning);
       if (key === 'v') return setPolitical((p) => !p);
@@ -313,7 +323,7 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
         <div className="resources">
           <span className="resource r-money" title="Dinheiro">
             <Icon name="moeda" label="Dinheiro" />
-            <span className="num">{state.money}</span>
+            <span className="num">{Math.floor(state.money)}</span>
           </span>
           {RESOURCES.map((r) => (
             <span
@@ -408,6 +418,9 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
           onExit={onExit}
         />
       )}
+      {marketOpen && city && session.market && (
+        <MarketScreen session={session} market={session.market} placeName={city.name} onClose={() => setMarketOpen(false)} />
+      )}
       {session.planning && <PlannerPanel session={session} />}
 
       {political && (
@@ -429,7 +442,12 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
           {session.paused ? `Pausado · ${status}` : status}
         </div>
         {city && activity.kind !== 'travel' && (
-          <div className="hud-kind">{SETTLEMENT_LABELS[session.settlementType(city)]}</div>
+          <>
+            <div className="hud-kind">{SETTLEMENT_LABELS[session.settlementType(city)]}</div>
+            <HudButton title="Comprar e vender (M)" onClick={openMarket}>
+              Mercado
+            </HudButton>
+          </>
         )}
         {hover && (
           <div className="hud-hover">
