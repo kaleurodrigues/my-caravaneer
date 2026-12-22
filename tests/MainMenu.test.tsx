@@ -28,11 +28,15 @@ describe('MainMenu', () => {
     expect(start).toHaveProperty('disabled', true); // ainda há pontos para distribuir
     fireEvent.click(screen.getByRole('button', { name: 'Atributos aleatórios' }));
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: '  Samira  ' } });
+    fireEvent.change(screen.getByLabelText('Especialidade'), { target: { value: 'rifles' } });
+    expect(start).toHaveProperty('disabled', true); // a especialidade exige uma desvantagem
+    fireEvent.change(screen.getByLabelText('Desvantagem'), { target: { value: 'sedento' } });
     fireEvent.click(start);
     const [save] = saves.list();
     const player = save.state.player;
     expect(player?.appearance.body).toBe('feminino');
     expect(player?.name).toBe('Samira');
+    expect([player?.specialty, player?.drawback]).toEqual(['rifles', 'sedento']);
     expect(Object.values(player!.attributes).reduce((a, b) => a + b, 0)).toBe(20);
     expect(onStart).toHaveBeenCalledExactlyOnceWith(save.id);
   });

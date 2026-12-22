@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { act } from 'react';
 import { gameEvents } from '../src/game/events';
 import { EQUIP_SLOTS, ITEMS, START_EQUIPMENT, START_ITEMS, equipItem, itemById, unequipSlot, wornLayers } from '../src/game/items/items';
+import { SKILLS } from '../src/game/characters/stats';
 import { WorldSession } from '../src/game/world/session';
 import { createNewGameState, type GameState } from '../src/save/saveManager';
 import { CampHud } from '../src/ui/CampHud';
@@ -60,6 +61,19 @@ describe('equipamento', () => {
     const old = new WorldSession({ ...createNewGameState(), items: { turbante: 1 } }, () => {});
     expect(old.items).toEqual(START_ITEMS);
     expect(old.members[0].equipment).toEqual(START_EQUIPMENT);
+  });
+
+  it('a tela mostra status, atributos iniciais e todas as perícias do membro', () => {
+    const session = new WorldSession(createNewGameState(), () => {});
+    session.members[0].status = { saude: 40 };
+    session.members[0].skills = { rifles: 7 };
+    render(<CampHud session={session} onLeave={() => {}} />);
+    act(() => gameEvents.emit('camp-open', 'equipamento'));
+    const stats = screen.getByRole('region', { name: 'Atributos' }).textContent!;
+    for (const t of ['Saúde40/90', 'Moral70/100', 'AP8/8', 'Vigor4', 'Astúcia4', 'Rifles7', 'Visão12']) expect(stats).toContain(t);
+    expect(SKILLS).toHaveLength(22);
+    expect(new Set(SKILLS.map((s) => s.id)).size).toBe(22);
+    for (const s of SKILLS) expect(stats).toContain(s.label);
   });
 
   it('a tela equipa, retira, filtra pelo campo e grava no save', () => {

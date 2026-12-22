@@ -1,6 +1,7 @@
 import type { GameState, PlayerData } from '../../save/saveManager';
 import { defaultAppearance } from '../characters/appearance';
 import { startingAttributes } from '../characters/attributes';
+import { extraPerDay } from '../characters/traits';
 import { START_EQUIPMENT, START_ITEMS, equipItem, itemById, unequipSlot, type CargoItems, type EquipSlot } from '../items/items';
 import { Fog } from './fog';
 import { findPath, smoothPosition, stepHours, type Path } from './pathfinding';
@@ -289,9 +290,13 @@ export class WorldSession {
       hours,
       arrivalDay: this.state.day + Math.floor(end / 24),
       arrivalHour: end % 24,
-      need: consumption(hours, this.crew, this.camels),
+      need: this.consumptionFor(hours),
       have: this.supplies,
     };
+  }
+
+  private consumptionFor(hours: number): Supplies {
+    return consumption(hours, this.crew, this.camels, extraPerDay(this.members));
   }
 
   private replan(): void {
@@ -568,7 +573,7 @@ export class WorldSession {
    */
   private consume(hours: number): void {
     const s = this.supplies;
-    const use = consumption(hours, this.crew, this.camels);
+    const use = this.consumptionFor(hours);
     for (const k of CONSUMED) {
       const had = s[k] > 0;
       s[k] = Math.max(0, s[k] - use[k]);

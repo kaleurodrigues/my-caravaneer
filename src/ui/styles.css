@@ -1041,6 +1041,27 @@ body,
   font-size: 0.95rem;
   color: #d9c4a0;
 }
+.traits {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.5rem;
+}
+.trait {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.trait select {
+  width: 100%;
+}
+.creator-preview .traits,
+.creator-preview .attribute-hint {
+  width: 320px;
+}
+.creator-preview .traits {
+  gap: 0.75rem;
+}
 .creator .blocker {
   font-size: 0.95rem;
   color: #d9c4a0;
@@ -1264,9 +1285,9 @@ body,
   inset: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: 11rem minmax(0, 1fr) 20rem;
+  grid-template-columns: 8.5rem minmax(0, 1fr) 15rem 11rem;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'top top top' 'members body cargo' 'members details cargo';
+  grid-template-areas: 'top top top top' 'members body stats cargo' 'members details stats cargo';
   gap: 0.6rem;
   filter: none;
 }
@@ -1280,6 +1301,7 @@ body,
 .equip-body { grid-area: body; }
 .equip-details { grid-area: details; }
 .equip-cargo { grid-area: cargo; }
+.equip-stats { grid-area: stats; }
 .equip-panel {
   display: flex;
   flex-direction: column;
@@ -1464,13 +1486,94 @@ body,
 }
 @media (max-width: 1180px) {
   .hud > .equip-screen {
-    grid-template-columns: 8.5rem minmax(0, 1fr) 11rem;
+    grid-template-columns: 7.5rem minmax(0, 1fr) 13rem 9.5rem;
+    gap: 0.4rem;
   }
   .equip-figure {
     width: 222px;
     height: 216px;
+    margin: 0 -24px;
   }
+  /* Sem espaço para o nome do item: fica só o ícone e o nome do campo. */
   .equip-slot {
-    gap: 0.4rem;
+    gap: 0.3rem;
+    padding: 0.2rem;
+    font-size: 0.8rem;
   }
+  .equip-doll-row {
+    gap: 0;
+  }
+  .equip-face {
+    width: 78px;
+    height: 72px;
+  }
+  .hud .equip-attributes {
+    grid-template-columns: 1fr;
+  }
+  .equip-slot .item-box {
+    width: 42px;
+    height: 42px;
+  }
+  .equip-slot-text span {
+    display: none;
+  }
+}
+@media (min-width: 1500px) {
+  .hud > .equip-screen {
+    grid-template-columns: 11rem minmax(0, 1fr) 18rem 20rem;
+  }
+}
+/* Atributos do membro: só a lista de perícias rola. */
+.equip-stats .num {
+  font-weight: bold;
+}
+.equip-stats h4 {
+  margin: 0;
+  padding-top: 0.4rem;
+  border-top: 2px solid rgba(20, 10, 6, 0.6);
+  font-size: 1rem;
+  color: #ffd27a;
+}
+.equip-status {
+  margin-bottom: 0.3rem;
+}
+.equip-bar {
+  height: 8px;
+  background: rgba(20, 10, 6, 0.7);
+  border: 1px solid rgba(168, 120, 74, 0.45);
+}
+.equip-bar > div {
+  height: 100%;
+}
+.fill-saude {
+  background: #b5452e;
+}
+.fill-moral {
+  background: #d9a441;
+}
+.fill-ap {
+  background: #6f8f86;
+}
+.equip-drawback {
+  gap: 0.5rem;
+}
+.equip-drawback .num {
+  text-align: right;
+  white-space: normal;
+}
+.equip-skills .specialty {
+  color: var(--gold);
+}
+.equip-attributes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 0.9rem;
+}
+.equip-skills {
+  padding-right: 0.4rem;
+}
+.equip-skills .camp-row {
+  padding: 0.15rem 0;
+  line-height: 1.2;
+  border-bottom: 1px solid rgba(168, 120, 74, 0.2);
 }

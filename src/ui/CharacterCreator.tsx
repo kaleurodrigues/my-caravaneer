@@ -22,6 +22,8 @@ import {
   type AttributeId,
   type Attributes,
 } from '../game/characters/attributes';
+import { SKILLS, type SkillId } from '../game/characters/stats';
+import { DRAWBACKS, SPECIALTY_BONUS, type DrawbackId } from '../game/characters/traits';
 import { CharacterSprites, DIRECTIONS8, type Direction8 } from '../game/characters/sprites';
 
 /** O que a criação de personagem entrega ao começar o jogo. */
@@ -29,6 +31,8 @@ export interface PlayerCharacter {
   name: string;
   appearance: Appearance;
   attributes: Attributes;
+  specialty?: SkillId;
+  drawback?: DrawbackId;
 }
 
 const OPTION_LABELS: Record<string, string> = {
@@ -124,6 +128,30 @@ function Cycler({
   );
 }
 
+const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+
+/** Lista de escolha única, em que também dá para ficar sem nada. */
+function Choice<T extends string>({ name, options, value, onChange }: {
+  name: string;
+  options: readonly { id: T; label: string }[];
+  value: T | undefined;
+  onChange: (id: T | undefined) => void;
+}) {
+  return (
+    <label className="trait">
+      <span className="creator-label">{name}</span>
+      <select className="text-input" value={value ?? ''} onChange={(e) => onChange((e.target.value || undefined) as T | undefined)}>
+        <option value="">Nenhuma</option>
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** Sombra de contato em pixels do sprite (cada um vira um quadrado de `scale` pixels). */
 function drawPixelShadow(ctx: CanvasRenderingContext2D, cx: number, cy: number, w: number, h: number, scale: number) {
   const x0 = cx - Math.round(w / 2) * scale;
@@ -144,10 +172,18 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
   const [anim, setAnim] = useState('parado');
   const [name, setName] = useState(() => randomName('masculino'));
   const [attributes, setAttributes] = useState<Attributes>(startingAttributes);
+  const [specialty, setSpecialty] = useState<SkillId>();
+  const [drawback, setDrawback] = useState<DrawbackId>();
   const [hintId, setHintId] = useState<AttributeId>(ATTRIBUTES[0].id);
   const left = pointsLeft(attributes);
   const trimmedName = name.trim();
-  const blocker = !trimmedName ? 'Dê um nome ao personagem.' : left > 0 ? `Distribua os ${left} pontos restantes.` : null;
+  const blocker = !trimmedName
+    ? 'Dê um nome ao personagem.'
+    : left > 0
+      ? `Distribua os ${left} pontos restantes.`
+      : specialty && !drawback
+        ? 'A especialidade exige uma desvantagem.'
+        : null;
 
   const catalogs = (s: CharacterSprites | null): Record<BodyType, BodyCatalog> => ({
     masculino: s?.catalog('masculino') ?? EMPTY,
@@ -221,6 +257,15 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
               ⟳
             </button>
           </div>
+          <div className="traits">
+            <Choice name="Especialidade" options={SKILLS} value={specialty} onChange={setSpecialty} />
+            <Choice name="Desvantagem" options={DRAWBACKS} value={drawback} onChange={setDrawback} />
+          </div>
+          <p className="attribute-hint">
+            {[specialty && `+${SPECIALTY_BONUS} em ${SKILLS.find((s) => s.id === specialty)!.label}.`, DRAWBACKS.find((d) => d.id === drawback)?.hint]
+              .filter(Boolean)
+              .join(' ') || `A especialidade dá +${SPECIALTY_BONUS} em uma perícia e exige uma desvantagem.`}
+          </p>
         </div>
 
         <div className="creator-options">
@@ -328,6 +373,8 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
             setAppearance(a);
             setName(randomName(a.body));
             setAttributes(randomAttributes());
+            setSpecialty(pick(SKILLS).id);
+            setDrawback(pick(DRAWBACKS).id);
           }}
         >
           Personagem aleatório
@@ -339,7 +386,7 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
         <button
           className="menu-button"
           disabled={blocker !== null}
-          onClick={() => onConfirm({ name: trimmedName, appearance, attributes })}
+          onClick={() => onConfirm({ name: trimmedName, appearance, attributes, specialty, drawback })}
         >
           Começar jornada
         </button>

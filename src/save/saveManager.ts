@@ -1,5 +1,5 @@
 import type { Appearance } from '../game/characters/appearance';
-import type { Attributes } from '../game/characters/attributes';
+import type { MemberStats } from '../game/characters/stats';
 import type { CargoItems, Equipment } from '../game/items/items';
 import newGameData from '../data/newGame.json';
 import type { Supplies } from '../game/world/supplies';
@@ -30,10 +30,9 @@ export interface GameState {
   camels?: number;
 }
 
-export interface PlayerData {
+export interface PlayerData extends MemberStats {
   name: string;
   appearance: Appearance;
-  attributes: Attributes;
   /** O que veste em cada campo (saves antigos não têm: começam com a roupa inicial). */
   equipment?: Equipment;
 }

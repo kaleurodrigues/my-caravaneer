@@ -1,0 +1,82 @@
+import type { AttributeId, Attributes } from './attributes';
+import { SPECIALTY_BONUS, type DrawbackId } from './traits';
+
+/**
+ * Status, carga pessoal e perícias de um membro, calculados a partir dos atributos iniciais.
+ * Só o que mudou durante o jogo fica no save; o resto é sempre recalculado, então dá para ajustar
+ * o balanceamento aqui sem mexer nos saves.
+ */
+
+export const STATUS = [
+  { id: 'saude', label: 'Saúde', hint: 'Máximo = 50 + 10 × Vigor' },
+  { id: 'moral', label: 'Moral', hint: 'Vai de 0 a 100 e não depende dos atributos' },
+  { id: 'ap', label: 'AP', hint: 'Pontos de ação por turno = 6 + metade dos Reflexos' },
+] as const;
+export type StatusId = (typeof STATUS)[number]['id'];
+
+/** Cada perícia começa em 2 × atributo principal + atributo secundário e vai até 100. */
+export const SKILLS = [
+  { id: 'medicina', label: 'Medicina', main: 'astucia', second: 'reflexos' },
+  { id: 'veterinaria', label: 'Veterinária', main: 'astucia', second: 'vigor' },
+  { id: 'mecanica', label: 'Mecânica', main: 'astucia', second: 'pontaria' },
+  { id: 'primeiros-socorros', label: 'Primeiros socorros', main: 'reflexos', second: 'astucia' },
+  { id: 'pistolas', label: 'Pistolas', main: 'pontaria', second: 'reflexos' },
+  { id: 'rifles', label: 'Rifles', main: 'pontaria', second: 'astucia' },
+  { id: 'bestas', label: 'Bestas', main: 'pontaria', second: 'astucia' },
+  { id: 'submetralhadoras', label: 'Submetralhadoras', main: 'reflexos', second: 'pontaria' },
+  { id: 'escopetas', label: 'Escopetas', main: 'reflexos', second: 'vigor' },
+  { id: 'metralhadoras', label: 'Metralhadoras', main: 'vigor', second: 'pontaria' },
+  { id: 'lanca-chamas', label: 'Lança-chamas', main: 'vigor', second: 'astucia' },
+  { id: 'lanca-foguetes', label: 'Lança-foguetes', main: 'astucia', second: 'pontaria' },
+  { id: 'arremessar', label: 'Arremessar', main: 'reflexos', second: 'pontaria' },
+  { id: 'facas', label: 'Facas', main: 'reflexos', second: 'pontaria' },
+  { id: 'espadas', label: 'Espadas', main: 'reflexos', second: 'vigor' },
+  { id: 'contusao', label: 'Armas de contusão', main: 'vigor', second: 'reflexos' },
+  { id: 'desarmada', label: 'Luta desarmada', main: 'vigor', second: 'reflexos' },
+  { id: 'tolerancia-dor', label: 'Tolerância à dor', main: 'vigor', second: 'astucia' },
+  { id: 'caca', label: 'Caça', main: 'pontaria', second: 'reflexos' },
+  { id: 'coleta', label: 'Coleta', main: 'astucia', second: 'vigor' },
+  { id: 'contrabando', label: 'Contrabando', main: 'astucia', second: 'reflexos' },
+  { id: 'visao', label: 'Visão', main: 'pontaria', second: 'astucia' },
+] as const satisfies readonly { id: string; label: string; main: AttributeId; second: AttributeId }[];
+export type SkillId = (typeof SKILLS)[number]['id'];
+
+export const START_MORALE = 70;
+const MYOPIC_VISION_MAX = 30;
+
+export interface MemberStats {
+  attributes: Attributes;
+  /** Perícia que começa com bônus. */
+  specialty?: SkillId;
+  drawback?: DrawbackId;
+  /** Valor atual de cada status que já mudou. */
+  status?: Partial<Record<StatusId, number>>;
+  /** Nível de cada perícia que já mudou. */
+  skills?: Partial<Record<SkillId, number>>;
+}
+
+export function statusMax({ attributes, drawback }: MemberStats, id: StatusId): number {
+  if (id === 'saude') return 50 + 10 * attributes.vigor - (drawback === 'fragil' ? 20 : 0);
+  if (id === 'ap') return 6 + Math.floor(attributes.reflexos / 2) - (drawback === 'lento' ? 1 : 0);
+  return 100;
+}
+
+/** Valor atual e máximo de um status. */
+export function statusOf(member: MemberStats, id: StatusId): { now: number; max: number } {
+  const max = statusMax(member, id);
+  const now = member.status?.[id] ?? (id === 'moral' ? (member.drawback === 'pessimista' ? 50 : START_MORALE) : max);
+  return { now: Math.min(now, max), max };
+}
+
+export function skillOf(member: MemberStats, id: SkillId): number {
+  const { main, second } = SKILLS.find((s) => s.id === id)!;
+  const start = 2 * member.attributes[main] + member.attributes[second] + (member.specialty === id ? SPECIALTY_BONUS : 0);
+  const level = member.skills?.[id] ?? start;
+  return id === 'visao' && member.drawback === 'miope' ? Math.min(level, MYOPIC_VISION_MAX) : level;
+}
+
+/** Quanto a pessoa consegue levar no corpo, em kg. */
+export function carryLimit({ attributes, drawback }: MemberStats): number {
+  const full = 10 + 3 * attributes.vigor;
+  return drawback === 'costas-ruins' ? Math.max(5, full - 8) : full;
+}

@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { ATTRIBUTES, type AttributeId } from '../game/characters/attributes';
 import { CharacterSprites, DIRECTIONS8, sharedCharacterSprites, type Direction8 } from '../game/characters/sprites';
+import { SKILLS, STATUS, carryLimit, skillOf, statusOf } from '../game/characters/stats';
+import { DRAWBACKS } from '../game/characters/traits';
 import { EQUIP_SLOTS, cargoList, equipmentWeight, itemById, type EquipSlot, type Item } from '../game/items/items';
 import type { WorldSession } from '../game/world/session';
 import type { PlayerData } from '../save/saveManager';
@@ -19,6 +22,7 @@ const DOLL = { w: 74, h: 72, foot: 66 };
 const FACE = { w: 26, h: 24, foot: 61 };
 
 const kg = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg`;
+const attributeLabel = (id: AttributeId) => ATTRIBUTES.find((a) => a.id === id)!.label;
 const slotLabel = (id: EquipSlot) => EQUIP_SLOTS.find((s) => s.id === id)!.label;
 
 function ItemIcon({ item }: { item: Item }) {
@@ -44,9 +48,62 @@ function Figure({ sprites, member, view, dir, className }: {
   return <canvas ref={ref} className={className} width={view.w} height={view.h} aria-hidden />;
 }
 
+/** Coluna de atributos: status e atributos iniciais sempre à vista, perícias numa lista que rola. */
+function Stats({ member }: { member: PlayerData }) {
+  // A especialidade vem no topo da lista, em destaque.
+  const skills = [...SKILLS].sort((a, b) => Number(b.id === member.specialty) - Number(a.id === member.specialty));
+  const drawback = DRAWBACKS.find((d) => d.id === member.drawback);
+  return (
+    <section className="equip-panel equip-stats" aria-label="Atributos">
+      <h3>Atributos</h3>
+      <div>
+        {STATUS.map((s) => {
+          const { now, max } = statusOf(member, s.id);
+          return (
+            <div key={s.id} className="equip-status" title={s.hint}>
+              <div className="camp-row">
+                <span>{s.label}</span>
+                <span className="num">
+                  {now}/{max}
+                </span>
+              </div>
+              <div className="equip-bar">
+                <div className={`fill-${s.id}`} style={{ width: `${max > 0 ? (now / max) * 100 : 0}%` }} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="equip-attributes">
+        {ATTRIBUTES.map((a) => (
+          <div key={a.id} className="camp-row" title={a.hint}>
+            <span>{a.label}</span>
+            <span className="num">{member.attributes[a.id]}</span>
+          </div>
+        ))}
+      </div>
+      {drawback && (
+        <div className="camp-row equip-drawback" title={drawback.hint}>
+          <span>Desvantagem</span>
+          <span className="num">{drawback.label}</span>
+        </div>
+      )}
+      <h4>Perícias</h4>
+      <div className="equip-scroll equip-skills" tabIndex={0} role="group" aria-label="Perícias">
+        {skills.map((s) => (
+          <div key={s.id} className={`camp-row${s.id === member.specialty ? ' specialty' : ''}`} title={`${s.id === member.specialty ? 'Especialidade · ' : ''}${attributeLabel(s.main)} (principal) e ${attributeLabel(s.second)}`}>
+            <span>{s.label}</span>
+            <span className="num">{skillOf(member, s.id)}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /**
- * Tela cheia de equipamento: membros à esquerda, o boneco com os campos no centro, os itens
- * da carga à direita e, embaixo, os detalhes do que está marcado.
+ * Tela cheia de equipamento: membros à esquerda, o boneco com os campos no centro, os atributos
+ * ao lado dele, os itens da carga à direita e, embaixo, os detalhes do que está marcado.
  */
 export function EquipmentScreen({ session, onClose }: Props) {
   const [sprites, setSprites] = useState<CharacterSprites | null>(null);
@@ -147,7 +204,9 @@ export function EquipmentScreen({ session, onClose }: Props) {
               <HudButton title="Girar para a esquerda" className="small" onClick={() => turn(-1)}>
                 ‹
               </HudButton>
-              <span>Peso {kg(equipmentWeight(worn))}</span>
+              <span className={equipmentWeight(worn) > carryLimit(member) ? 'short' : undefined} title="Carga pessoal = 10 + 3 × Vigor">
+                Peso {equipmentWeight(worn).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}/{kg(carryLimit(member))}
+              </span>
               <HudButton title="Girar para a direita" className="small" onClick={() => turn(1)}>
                 ›
               </HudButton>
@@ -156,6 +215,8 @@ export function EquipmentScreen({ session, onClose }: Props) {
           {slots('right')}
         </div>
       </section>
+
+      <Stats member={member} />
 
       <section className="equip-panel equip-details" aria-label="Detalhes">
         {selected ? (
