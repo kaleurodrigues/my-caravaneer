@@ -2,6 +2,8 @@ import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { campLayout, type CampStationId } from '../game/camp/layout';
 import { MAX_MEMBERS, MAX_TRANSPORTS, tentsFor } from '../game/camp/limits';
 import { ATTRIBUTES } from '../game/characters/attributes';
+import { CARAVAN_SKILLS, caravanSkill, gatheredPerDay, visionFactor } from '../game/characters/caravanSkills';
+import { SKILLS } from '../game/characters/stats';
 import { gameEvents } from '../game/events';
 import type { WorldSession } from '../game/world/session';
 import { CAMEL_PER_DAY } from '../game/world/supplies';
@@ -16,6 +18,34 @@ interface Props {
 }
 
 const Pending = ({ children }: { children: ReactNode }) => <p className="camp-pending">{children}</p>;
+
+const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+/** Perícias da caravana inteira, com o efeito das que já funcionam. */
+function CaravanSkills({ session }: { session: WorldSession }) {
+  const { food, hay } = gatheredPerDay(session.members);
+  const effect: Partial<Record<string, string>> = {
+    visao: `+${num((visionFactor(session.members) - 1) * 100)}% de visão`,
+    caca: `${num(food)} kg de comida por dia`,
+    coleta: `${num(hay)} kg de feno por dia`,
+  };
+  return (
+    <>
+      <div className="camp-row camp-head" title="O melhor membro conta inteiro, o segundo pela metade, o terceiro por um terço... Na visão vale só o melhor.">
+        <span>Perícias da caravana</span>
+      </div>
+      {CARAVAN_SKILLS.map((id) => (
+        <div className="camp-row" key={id}>
+          <span>
+            {SKILLS.find((s) => s.id === id)!.label}
+            {effect[id] && <small className="skill-effect">{effect[id]}</small>}
+          </span>
+          <span className="num">{num(caravanSkill(session.members, id))}</span>
+        </div>
+      ))}
+    </>
+  );
+}
 
 function Members({ session }: { session: WorldSession }) {
   const player = session.state.player;
@@ -41,6 +71,7 @@ function Members({ session }: { session: WorldSession }) {
             <span className="num">{player.attributes[a.id]}</span>
           </div>
         ))}
+      <CaravanSkills session={session} />
     </>
   );
 }

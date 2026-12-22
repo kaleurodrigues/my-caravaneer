@@ -1,3 +1,4 @@
+import { gatheredPerDay } from '../src/game/characters/caravanSkills';
 import { describe, expect, it } from 'vitest';
 import { createNewGameState } from '../src/save/saveManager';
 import { WorldSession } from '../src/game/world/session';
@@ -38,8 +39,9 @@ describe('suprimentos', () => {
     s.wait(24, 'Acampando');
     for (let i = 0; i < 100 && s.activity.kind !== 'idle'; i++) s.tick(1);
     const day = consumption(24, s.crew, s.camels);
-    expect(s.supplies.food).toBeCloseTo(START_SUPPLIES.food - day.food);
-    expect(s.supplies.hay).toBeCloseTo(START_SUPPLIES.hay - day.hay);
+    const found = gatheredPerDay(s.members);
+    expect(s.supplies.food).toBeCloseTo(START_SUPPLIES.food - day.food + found.food);
+    expect(s.supplies.hay).toBeCloseTo(START_SUPPLIES.hay - day.hay + found.hay);
     expect(s.supplies.water).toBeCloseTo(START_SUPPLIES.water - day.water);
 
     s.supplies.water = 1;

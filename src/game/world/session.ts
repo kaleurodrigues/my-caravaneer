@@ -1,6 +1,8 @@
 import type { GameState, PlayerData } from '../../save/saveManager';
 import { defaultAppearance } from '../characters/appearance';
 import { startingAttributes } from '../characters/attributes';
+import { pointsAvailable, withAllocation, xpGain, type Allocation } from '../characters/progress';
+import { gatheredPerDay, visionFactor } from '../characters/caravanSkills';
 import { extraPerDay } from '../characters/traits';
 import { START_EQUIPMENT, START_ITEMS, equipItem, itemById, unequipSlot, type CargoItems, type EquipSlot } from '../items/items';
 import { Fog } from './fog';
@@ -134,7 +136,6 @@ export class WorldSession {
     state.world.moonOffset ??= Math.random() * MOON_CYCLE;
     this.world = state.world;
     this.fog = Fog.decode(this.map.width, this.map.height, this.world.explored);
-    this.fog.reveal(this.tileX, this.tileY, this.revealRadius);
     // Cópia própria: o objeto inicial não pode ser compartilhado entre jogos.
     state.supplies = withDefaults(state.supplies);
     state.camels ??= START_CAMELS;
@@ -151,11 +152,15 @@ export class WorldSession {
       state.items = { ...START_ITEMS };
       state.player.equipment = { ...START_EQUIPMENT };
     }
+    // Por último: o raio de visão depende da perícia dos membros.
+    this.fog.reveal(this.tileX, this.tileY, this.revealRadius);
   }
 
-  /** Sol, lua e alcance da visão agora. */
+  /** Sol, lua e alcance da visão agora, já com a perícia Visão da caravana. */
   get sky(): Sky {
-    return skyAt(this.state.day, this.world.hour, this.world.moonOffset ?? 0);
+    const sky = skyAt(this.state.day, this.world.hour, this.world.moonOffset ?? 0);
+    const factor = visionFactor(this.members);
+    return { ...sky, vision: sky.vision * factor, visionKm: sky.visionKm * factor };
   }
 
   /** Raio de visão da caravana agora, em casas: menor à noite, maior com a lua alta e cheia. */
@@ -201,6 +206,30 @@ export class WorldSession {
   unequip(member: number, slot: EquipSlot): boolean {
     const worn = this.members[member]?.equipment;
     if (!worn || !unequipSlot(this.items, worn, slot)) return false;
+    this.save();
+    this.notify();
+    return true;
+  }
+
+  /** Dá experiência a um membro e devolve quanto ele aproveitou. */
+  addXp(member: number, base: number): number {
+    const m = this.members[member];
+    if (!m) return 0;
+    const gain = xpGain(m, base);
+    m.xp = (m.xp ?? 0) + gain;
+    this.save();
+    this.notify();
+    return gain;
+  }
+
+  /** Confirma os pontos distribuídos. Recusa se passar do que o membro tem. */
+  distribute(member: number, draft: Allocation): boolean {
+    const m = this.members[member];
+    if (!m) return false;
+    const left = pointsAvailable(m, draft);
+    if (left.attribute < 0 || left.skill < 0) return false;
+    const { attributes, skills, spent } = withAllocation(m, draft);
+    Object.assign(m, { attributes, skills, spent });
     this.save();
     this.notify();
     return true;
@@ -540,6 +569,7 @@ export class WorldSession {
   }
 
   private advanceClock(hours: number): void {
+    this.gather(hours);
     this.consume(hours);
     this.world.hour += hours;
     while (this.world.hour >= 24) {
@@ -579,6 +609,13 @@ export class WorldSession {
       s[k] = Math.max(0, s[k] - use[k]);
       if (had && s[k] <= 0) this.say(RAN_OUT[k] ?? "Um suprimento acabou!");
     }
+  }
+
+  /** Caça e coleta rendem sempre que o tempo passa, andando ou esperando (como no Caravaneer 2). */
+  private gather(hours: number): void {
+    const { food, hay } = gatheredPerDay(this.members);
+    this.supplies.food += (food * hours) / 24;
+    this.supplies.hay += (hay * hours) / 24;
   }
 
   /** Mostra um aviso na tela (o HUD escuta). */

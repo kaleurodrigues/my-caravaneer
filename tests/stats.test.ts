@@ -1,4 +1,5 @@
 import { ATTRIBUTES } from '../src/game/characters/attributes';
+import { changeDraft, emptyAllocation, levelOf, pointsAvailable, xpForLevel, xpGain } from '../src/game/characters/progress';
 import { extraPerDay } from '../src/game/characters/traits';
 import { consumption } from '../src/game/world/supplies';
 import { SKILLS, carryLimit, skillOf, statusOf } from '../src/game/characters/stats';
@@ -21,11 +22,11 @@ describe('status e perícias', () => {
     expect(statusOf({ ...m, status: { saude: 500 } }, 'saude').now).toBe(90);
   });
 
-  it('perícia começa em 2 × principal + secundário, e a treinada usa o nível gravado', () => {
+  it('perícia começa em 2 × principal + secundário, e os pontos ganhos somam', () => {
     const m = { attributes: attrs(8, 6, 2, 4) };
     expect(skillOf(m, 'rifles')).toBe(8);
     expect(skillOf(m, 'contusao')).toBe(22);
-    expect(skillOf({ ...m, skills: { rifles: 41 } }, 'rifles')).toBe(41);
+    expect(skillOf({ ...m, skills: { rifles: 41 } }, 'rifles')).toBe(49);
   });
 
   it('cada atributo é o principal de 5 ou 6 perícias', () => {
@@ -51,5 +52,28 @@ describe('status e perícias', () => {
   it('sedento e glutão gastam mais suprimentos', () => {
     const day = consumption(24, 2, 0, extraPerDay([{ drawback: 'sedento' }, { drawback: 'glutao' }]));
     expect([day.food, day.water]).toEqual([2.5, 10]);
+  });
+
+  it('cada nível custa 100 a mais e dá 10 pontos de perícia; atributo só a cada 4', () => {
+    expect([1, 2, 3, 5].map(xpForLevel)).toEqual([0, 100, 300, 1000]);
+    const m = (xp: number) => ({ attributes: attrs(4, 4, 8, 4), xp });
+    expect([0, 99, 100, 299, 300].map((x) => levelOf(m(x)))).toEqual([1, 1, 2, 2, 3]);
+    expect(pointsAvailable(m(0))).toEqual({ attribute: 0, skill: 0 });
+    expect(pointsAvailable(m(xpForLevel(8)))).toEqual({ attribute: 2, skill: 70 });
+  });
+
+  it('Astúcia acelera a experiência e Cabeça-dura freia', () => {
+    expect(xpGain({ attributes: attrs(4, 4, 8, 4) }, 100)).toBe(120);
+    expect(xpGain({ attributes: attrs(4, 4, 8, 4), drawback: 'cabeca-dura' }, 100)).toBe(90);
+  });
+
+  it('não deixa passar do máximo nem gastar ponto que não tem', () => {
+    const m = { attributes: attrs(4, 4, 10, 2), xp: xpForLevel(4), drawback: 'miope' as const, skills: { visao: 7 } };
+    let d = changeDraft(m, emptyAllocation(), 'skills', 'visao', 1);
+    expect(d.skills.visao).toBe(1);
+    d = changeDraft(m, d, 'skills', 'visao', 1);
+    expect(d.skills.visao).toBe(1); // Míope: Visão para em 30
+    expect(changeDraft(m, d, 'attributes', 'pontaria', 1)).toBe(d); // já está em 10
+    expect(changeDraft(m, d, 'skills', 'rifles', -1)).toBe(d);
   });
 });

@@ -51,8 +51,12 @@ export interface MemberStats {
   drawback?: DrawbackId;
   /** Valor atual de cada status que já mudou. */
   status?: Partial<Record<StatusId, number>>;
-  /** Nível de cada perícia que já mudou. */
+  /** Pontos ganhos em cada perícia, além do valor inicial. */
   skills?: Partial<Record<SkillId, number>>;
+  /** Experiência total. */
+  xp?: number;
+  /** Pontos de nível já distribuídos. */
+  spent?: { attribute: number; skill: number };
 }
 
 export function statusMax({ attributes, drawback }: MemberStats, id: StatusId): number {
@@ -68,11 +72,12 @@ export function statusOf(member: MemberStats, id: StatusId): { now: number; max:
   return { now: Math.min(now, max), max };
 }
 
+export const skillMax = (member: MemberStats, id: SkillId): number => (id === 'visao' && member.drawback === 'miope' ? MYOPIC_VISION_MAX : 100);
+
 export function skillOf(member: MemberStats, id: SkillId): number {
   const { main, second } = SKILLS.find((s) => s.id === id)!;
   const start = 2 * member.attributes[main] + member.attributes[second] + (member.specialty === id ? SPECIALTY_BONUS : 0);
-  const level = member.skills?.[id] ?? start;
-  return id === 'visao' && member.drawback === 'miope' ? Math.min(level, MYOPIC_VISION_MAX) : level;
+  return Math.min(start + (member.skills?.[id] ?? 0), skillMax(member, id));
 }
 
 /** Quanto a pessoa consegue levar no corpo, em kg. */

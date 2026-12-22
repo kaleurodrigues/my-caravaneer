@@ -66,14 +66,42 @@ describe('equipamento', () => {
   it('a tela mostra status, atributos iniciais e todas as perícias do membro', () => {
     const session = new WorldSession(createNewGameState(), () => {});
     session.members[0].status = { saude: 40 };
-    session.members[0].skills = { rifles: 7 };
+    session.members[0].skills = { rifles: 5 };
     render(<CampHud session={session} onLeave={() => {}} />);
     act(() => gameEvents.emit('camp-open', 'equipamento'));
     const stats = screen.getByRole('region', { name: 'Atributos' }).textContent!;
-    for (const t of ['Saúde40/90', 'Moral70/100', 'AP8/8', 'Vigor4', 'Astúcia4', 'Rifles7', 'Visão12']) expect(stats).toContain(t);
+    for (const t of ['Saúde40/90', 'Moral70/100', 'AP8/8', 'Vigor4', 'Astúcia4', 'Rifles17', 'Visão12']) expect(stats).toContain(t);
     expect(SKILLS).toHaveLength(22);
     expect(new Set(SKILLS.map((s) => s.id)).size).toBe(22);
     for (const s of SKILLS) expect(stats).toContain(s.label);
+  });
+
+  it('dev dá XP, e os pontos só valem depois de confirmar', () => {
+    let saved: GameState | null = null;
+    const session = new WorldSession(createNewGameState(), (s) => (saved = JSON.parse(JSON.stringify(s))));
+    render(<CampHud session={session} onLeave={() => {}} />);
+    act(() => gameEvents.emit('camp-open', 'equipamento'));
+    expect(screen.queryByRole('button', { name: 'Distribuir pontos' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '+1000 XP' })); // Astúcia 4: 1200, nível 5
+    const stats = () => screen.getByRole('region', { name: 'Atributos' }).textContent!;
+    expect(stats()).toContain('Nível 5');
+    fireEvent.click(screen.getByRole('button', { name: 'Distribuir pontos' }));
+    expect(stats()).toContain('Pontos de atributo1');
+    expect(stats()).toContain('Pontos de perícia40');
+    fireEvent.click(screen.getByRole('button', { name: 'Pôr ponto em Pontaria' }));
+    expect(screen.getByRole('button', { name: 'Pôr ponto em Vigor' })).toHaveProperty('disabled', true);
+    fireEvent.click(screen.getByRole('button', { name: 'Pôr ponto em Rifles' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pôr ponto em Rifles' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar ponto de Rifles' }));
+    expect(session.members[0].attributes.pontaria).toBe(4);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(saved!.player).toMatchObject({ xp: 1200, attributes: { pontaria: 5 }, skills: { rifles: 1 }, spent: { attribute: 1, skill: 1 } });
+    expect(stats()).toContain('Rifles15'); // 12 + 2 da Pontaria + 1
+    fireEvent.click(screen.getByRole('button', { name: 'Distribuir pontos' }));
+    expect(stats()).toContain('Pontos de perícia39');
+    fireEvent.click(screen.getByRole('button', { name: 'Pôr ponto em Caça' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(session.members[0].spent).toEqual({ attribute: 1, skill: 1 });
   });
 
   it('a tela equipa, retira, filtra pelo campo e grava no save', () => {

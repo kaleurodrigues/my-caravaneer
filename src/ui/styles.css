@@ -1551,6 +1551,67 @@ body,
 .fill-moral {
   background: #d9a441;
 }
+.fill-xp {
+  background: #ffd27a;
+}
+.points-edit {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.points-edit .num {
+  min-width: 1.9rem;
+  text-align: center;
+}
+.points-edit .changed {
+  color: #9fd08a;
+}
+.points-edit button {
+  width: 1.45rem;
+  height: 1.45rem;
+  padding: 0;
+  font: inherit;
+  font-weight: bold;
+  line-height: 1;
+  color: #ffd27a;
+  background: #6b3a22;
+  border: 1px solid #a8784a;
+  cursor: pointer;
+}
+.points-edit button:hover:not(:disabled) {
+  background: #a8582f;
+}
+.points-edit button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+/* Ao distribuir pontos, a coluna usa também o espaço da carga, para caber os botões. */
+.hud .equip-stats.distributing {
+  grid-column: 3 / 5;
+}
+.distributing ~ .equip-cargo {
+  display: none;
+}
+.hud .distributing .equip-attributes {
+  grid-template-columns: 1fr;
+  row-gap: 0.15rem;
+}
+.points-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.dev-xp {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  margin-right: 1rem;
+  font: 13px system-ui, sans-serif;
+}
+.dev-xp button {
+  cursor: pointer;
+}
 .fill-ap {
   background: #6f8f86;
 }
@@ -1576,4 +1637,9 @@ body,
   padding: 0.15rem 0;
   line-height: 1.2;
   border-bottom: 1px solid rgba(168, 120, 74, 0.2);
+}
+
+.skill-effect {
+  display: block;
+  color: #d9c4a0;
 }
