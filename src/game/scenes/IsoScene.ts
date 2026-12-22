@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { campScale, campToScreen, type Rect, type Trodden } from '../camp/layout';
+import { CAMP_VIEW, campScale, campToScreen, type Rect, type Trodden } from '../camp/layout';
 import { paintCampGround } from '../camp/ground';
 import { sharedCharacterSprites, type CharacterSprites } from '../characters/sprites';
 import { getActiveSession, type WorldSession } from '../world/session';
@@ -41,10 +41,15 @@ export abstract class IsoScene extends Phaser.Scene {
   private map!: { bounds: Rect; trodden: Trodden };
   private ground = new Set<string>();
   private drag: { x: number; y: number; scrollX: number; scrollY: number; moved: boolean } | null = null;
+  /** Ponto da cena no meio da tela: continua lá quando a janela muda de tamanho. */
+  private center = { x: 0, y: 0 };
   private night!: Phaser.GameObjects.Rectangle;
   private views = new Map<string, StationView>();
   private hovered: StationView | null = null;
   private player: { sprites: CharacterSprites; frame: number } | null = null;
+
+  /** Quanto da cena aparece de uma vez, no mínimo. */
+  protected readonly view: { width: number; height: number } = CAMP_VIEW;
 
   /** Põe os objetos da cena e devolve o tamanho do mapa e onde a areia é pisada. */
   protected abstract build(session: WorldSession): { bounds: Rect; trodden: Trodden };
@@ -69,7 +74,7 @@ export abstract class IsoScene extends Phaser.Scene {
       .setDepth(DEPTH.night);
 
     this.setupDrag();
-    this.cameras.main.centerOn(0, 0);
+    this.center = { x: 0, y: 0 };
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -208,6 +213,7 @@ export abstract class IsoScene extends Phaser.Scene {
       return (length < half * 2 ? from + length / 2 : mid) - size / 2;
     };
     cam.setScroll(clamp(x, cam.width, b.x, b.width), clamp(y, cam.height, b.y, b.height));
+    this.center = { x: cam.scrollX + cam.width / 2, y: cam.scrollY + cam.height / 2 };
   }
 
   /** Pinta os blocos de areia que apareceram na tela. */
@@ -258,10 +264,10 @@ export abstract class IsoScene extends Phaser.Scene {
   /** Ajusta a ampliação à janela, sem sair do lugar que o jogador está olhando. */
   private layout(): void {
     const { width, height } = this.scale;
-    const zoom = campScale(width, height);
+    const zoom = campScale(width, height, this.view);
     const cam = this.cameras.main;
     cam.setZoom(zoom);
-    this.scrollTo(cam.scrollX, cam.scrollY);
+    this.scrollTo(this.center.x - cam.width / 2, this.center.y - cam.height / 2);
     for (const v of this.views.values()) v.label.setScale(1 / zoom);
     this.updateGround();
   }

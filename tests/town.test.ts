@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { CAMP_ART } from '../src/game/camp/layout';
 import { TOWN_ART, TOWN_SIZE, townLayout } from '../src/game/town/layout';
 import type { SettlementType } from '../src/game/world/worldMap';
@@ -15,6 +15,12 @@ describe('cenário das localidades', () => {
     }
   });
 
+  it('as casas são bem mais altas que uma pessoa', () => {
+    const manifest = JSON.parse(readFileSync('public/sprites/cidades/manifest.json', 'utf8'));
+    // y é a altura do desenho acima do meio do chão; a pessoa tem uns 60 pixels.
+    for (const art of TOWN_ART.filter((a) => a.includes('-casa-'))) expect(manifest[art].y, art).toBeGreaterThan(110);
+  });
+
   it('o número de casas segue o tipo, e só cidades e fortes têm muralha', () => {
     for (const type of TYPES) {
       const { decor, places } = townLayout(place, type);
@@ -28,9 +34,11 @@ describe('cenário das localidades', () => {
     for (const type of TYPES) {
       const l = townLayout(place, type);
       expect(townLayout(place, type)).toEqual(l);
-      const solid = [...l.decor.filter((o) => o.art.includes('-casa-')), ...l.places[0].objects, l.player];
-      for (const [i, a] of solid.entries()) {
-        for (const b of solid.slice(i + 1)) expect(Math.max(Math.abs(a.tx - b.tx), Math.abs(a.ty - b.ty)), type).toBeGreaterThan(1.5);
+      const homes = l.decor.filter((o) => o.art.includes('-casa-'));
+      const apart = (a: { tx: number; ty: number }, b: { tx: number; ty: number }) => Math.max(Math.abs(a.tx - b.tx), Math.abs(a.ty - b.ty));
+      for (const [i, a] of homes.entries()) {
+        for (const b of homes.slice(i + 1)) expect(apart(a, b), type).toBeGreaterThan(5);
+        for (const b of [...l.places[0].objects, l.player]) expect(apart(a, b), type).toBeGreaterThan(4);
       }
     }
   });

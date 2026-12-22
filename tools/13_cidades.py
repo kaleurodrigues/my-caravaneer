@@ -4,6 +4,9 @@ Usa os voxels de 09_acampamento.py. Cada facção tem duas casas, a banca do mer
 trecho para cada eixo) e a torre; poço, palmeira e jarros servem para todas. Uma casa isométrica
 do chão mede 32 voxels de lado.
 
+Escala: o personagem tem uns 60 voxels de altura. Os modelos são descritos em medidas menores e
+ampliados pela classe Big, para as portas ficarem mais altas que ele.
+
 Uso: python3 tools/13_cidades.py
 Saída: public/sprites/cidades/<objeto>.png, <objeto>-sombra.png e manifest.json.
 """
@@ -17,7 +20,60 @@ spec = importlib.util.spec_from_file_location("acampamento", os.path.join(HERE, 
 iso = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(iso)
 iso.OUT = os.path.join(HERE, "..", "public", "sprites", "cidades")
-Model, rnd = iso.Model, iso.rnd
+rnd = iso.rnd
+
+# Quanto cada tipo de objeto é ampliado.
+HOUSE, STALL, WELL, PALM, POTS, CART = 2.45, 1.9, 1.8, 1.8, 1.5, 1.7
+
+
+class Big(iso.Model):
+    """Modelo ampliado: recebe medidas pequenas e desenha com voxels de 1 pixel, sem engrossar o traço."""
+
+    def __init__(self, s):
+        super().__init__()
+        self.s = s
+
+    def span(self, a, size):
+        lo = math.floor(a * self.s + 1e-6)
+        return lo, max(lo + 1, math.floor((a + size) * self.s + 1e-6))
+
+    def mid(self, c):
+        return round((c + 0.5) * self.s - 0.5)
+
+    def put(self, x, y, z, m):
+        self.box(x, y, z, 1, 1, 1, m)
+
+    def box(self, x0, y0, z0, w, d, h, m):
+        (ax, bx), (ay, by), (az, bz) = self.span(x0, w), self.span(y0, d), self.span(z0, h)
+        # Blocos grandes são ocos: só a casca aparece.
+        hollow = min(bx - ax, by - ay, bz - az) > 14
+        for x in range(ax, bx):
+            for y in range(ay, by):
+                edge = not hollow or x - ax < 4 or bx - x <= 4 or y - ay < 4 or by - y <= 4
+                for z in range(max(0, az), bz) if edge else (*range(max(0, az), az + 4), *range(bz - 4, bz)):
+                    self.v[(x, y, z)] = m
+
+    def fine(self, draw):
+        """Usa os métodos da base, em voxels de verdade."""
+        small = iso.Model()
+        small.v = self.v
+        draw(small)
+
+    def cyl(self, cx, cy, z0, r, h, m, bulge=0.0):
+        a, b = self.span(z0, h)
+        self.fine(lambda k: k.cyl(self.mid(cx), self.mid(cy), a, r * self.s, b - a, m, bulge * self.s))
+
+    def ell(self, cx, cy, cz, rx, ry, rz, m):
+        self.fine(lambda k: k.ell(self.mid(cx), self.mid(cy), self.mid(cz), rx * self.s, ry * self.s, rz * self.s, m))
+
+    def rod(self, a, b, r, m):
+        p, q = ([(c + 0.5) * self.s - 0.5 for c in e] for e in (a, b))
+        self.fine(lambda k: k.rod(p, q, max(0.6, r * self.s * 0.85), m))
+
+    def layers(self, h):
+        """Alturas de 0 a h, uma por fileira de voxels."""
+        n = round(h * self.s)
+        return [i / self.s for i in range(n)]
 
 EXTRA = {
     "barro": ["dcae76", "c08a54", "95643a", "6b4428", "2f1c14"],
@@ -35,13 +91,13 @@ base_pattern = iso.pattern
 
 def pattern(m, x, y, z):
     if m in ("arenito", "concreto"):  # blocos assentados em fiadas
-        row = z // 9
-        joint = z % 9 == 0 or (x + y + row * 8) % 17 == 0
-        return (0.55 if joint else 0) + (rnd((x + y + row * 8) // 17, row, x // 40, 3) - 0.5) * 0.4
+        row = z // 15
+        joint = z % 15 == 0 or (x + y + row * 14) % 29 == 0
+        return (0.55 if joint else 0) + (rnd((x + y + row * 14) // 29, row, x // 90, 3) - 0.5) * 0.4
     if m in ("barro", "caiado"):  # reboco com manchas
-        return (0.3 if rnd(x // 7, y // 7, z // 6, 5) > 0.84 else 0) + (0.25 if z < 4 else 0)
+        return (0.3 if rnd(x // 13, y // 13, z // 9, 5) > 0.88 else 0) + (0.25 if z < 8 else 0)
     if m == "zinco":  # chapa ondulada
-        return 0.45 if (x + y) % 5 == 0 else 0
+        return 0.45 if (x + y) % 8 < 2 else 0
     return base_pattern(m, x, y, z)
 
 
@@ -79,19 +135,15 @@ def awning(m, x0, x1, y0, depth, z, colors, posts=True):
     """Toldo listrado que desce para a frente."""
     for x in range(x0, x1):
         for y in range(y0, y0 + depth):
-            m.box(x, y, z - (y - y0) // 3, 1, 1, 2, colors[((x - x0) // 7) % 2])
-        m.box(x, y0 + depth - 1, z - depth // 3 - 3, 1, 1, 4, colors[((x - x0) // 7) % 2])
+            m.box(x, y, z - (y - y0) / 3, 1, 1, 2, colors[((x - x0) // 7) % 2])
+        m.box(x, y0 + depth - 1, z - depth / 3 - 3, 1, 1, 4, colors[((x - x0) // 7) % 2])
     if posts:
         for x in (x0 + 1, x1 - 2):
-            m.rod((x, y0 + depth - 2, 0), (x, y0 + depth - 2, z - depth // 3), 1.2, "madeira2")
+            m.rod((x, y0 + depth - 2, 0), (x, y0 + depth - 2, z - depth / 3), 1.2, "madeira2")
 
 
 def dome(m, x, y, z, r, mat, tip="metal"):
-    for a in range(-r, r + 1):
-        for b in range(-r, r + 1):
-            for c in range(0, r + 1):
-                if a * a + b * b + (c * 1.15) ** 2 <= r * r:
-                    m.put(x + a, y + b, z + c, mat)
+    m.ell(x, y, z, r, r, r / 1.15, mat)
     m.rod((x, y, z + r - 4), (x, y, z + r + 5), 0.9, tip)
 
 
@@ -107,12 +159,11 @@ def flag(m, x, y, z0, h, mat):
 
 def nomades_0():
     """Casa de barro com telhado de lona em pirâmide e toldo listrado."""
-    m = Model()
+    m = Big(HOUSE)
     m.box(-26, -26, 0, 52, 46, 32, "barro")
-    for z in range(26):
-        k = round(31 * (1 - z / 26) ** 1.15)
-        if k > 0:
-            m.box(-k, -k - 3, 32 + z, 2 * k, 2 * k, 1, "lona" if z % 9 else "lona2")
+    for z in m.layers(26):
+        k = 31 * (1 - z / 26) ** 1.15
+        m.box(-k, -k - 3, 32 + z, 2 * k, 2 * k, 1 / m.s, "lona" if z % 9 > 0.8 else "lona2")
     m.rod((0, -3, 54), (0, -3, 66), 1.1, "madeira2")
     door(m, -10, 19)
     window(m, 26, -4, 13, "x")
@@ -122,26 +173,26 @@ def nomades_0():
 
 def nomades_1():
     """Tenda redonda de lona, com a porta aberta."""
-    m = Model()
+    m = Big(HOUSE)
     m.cyl(0, 0, 0, 27, 24, "lona")
     m.cyl(0, 0, 18, 27.6, 4, "vermelho")
-    for z in range(27):
-        m.cyl(0, 0, 24 + z, 30 * (1 - z / 27) ** 1.1 + 1, 1, "lona" if z % 9 else "lona2")
+    for z in m.layers(27):
+        m.cyl(0, 0, 24 + z, 30 * (1 - z / 27) ** 1.1 + 1, 1 / m.s, "lona" if z % 9 > 0.8 else "lona2")
     m.rod((0, 0, 48), (0, 0, 60), 1.1, "madeira2")
     for x in range(-8, 9):
         h = 21 - abs(x) // 3
-        y = int(math.sqrt(27 * 27 - x * x))
+        y = math.sqrt(27 * 27 - x * x)
         m.box(x, y - 1, 0, 1, 3, h, "escuro" if abs(x) < 7 else "madeira2")
     for i, a in enumerate((20, 160, 200, 250, 320)):
         c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
         m.rod((c * 28, s * 28, 22), (c * 37, s * 37, 0), 0.6, "palha")
-    m.sack(27, 22, 0, "lona2", 0.8)
+    m.sack(27, 22, 0, "lona2", 0.5)
     return m
 
 
 def aguadeiros_0():
     """Casa de arenito com cúpula e porta azul."""
-    m = Model()
+    m = Big(HOUSE)
     walls(m, 27, 25, 36, "arenito")
     dome(m, 0, 0, 37, 20, "arenito", "agua")
     m.box(-28, -26, 30, 56, 52, 3, "azul")
@@ -154,7 +205,7 @@ def aguadeiros_0():
 
 def aguadeiros_1():
     """Casa baixa com a cisterna no alto."""
-    m = Model()
+    m = Big(HOUSE)
     walls(m, 28, 25, 28, "arenito")
     m.cyl(9, -5, 28, 14, 24, "arenito")
     m.cyl(9, -5, 34, 14.8, 3, "azul")
@@ -169,7 +220,7 @@ def aguadeiros_1():
 
 def xerifes_0():
     """Casa caiada de frente alta com varanda de madeira."""
-    m = Model()
+    m = Big(HOUSE)
     walls(m, 27, 24, 34, "caiado")
     m.box(-29, 20, 0, 58, 5, 48, "caiado")
     m.box(-30, 19, 46, 60, 7, 3, "madeira2")
@@ -187,7 +238,7 @@ def xerifes_0():
 
 def xerifes_1():
     """Casa caiada de dois andares."""
-    m = Model()
+    m = Big(HOUSE)
     walls(m, 28, 24, 30, "caiado")
     walls(m, 17, 20, 28, "caiado", x=-10, y=-3, z=30)
     m.box(-29, -25, 27, 58, 50, 2, "madeira2")
@@ -202,10 +253,10 @@ def xerifes_1():
 
 def sucateiros_0():
     """Galpão de chapa com telhado de ferrugem e chaminé."""
-    m = Model()
+    m = Big(HOUSE)
     m.box(-28, -24, 0, 56, 46, 30, "zinco")
     for y in range(-28, 27):
-        z = 30 + round(20 * (1 - abs(y + 1) / 27))
+        z = 30 + 20 * (1 - abs(y + 1) / 27)
         m.box(-31, y, max(26, z - 4), 62, 1, 4, "ferrugem")
         if abs(y + 1) < 23:
             m.box(-28, y, 28, 56, 1, max(0, z - 30), "zinco")
@@ -222,13 +273,14 @@ def sucateiros_0():
 
 def sucateiros_1():
     """Barracão de meia-cana, feito de um tanque cortado."""
-    m = Model()
+    m = Big(HOUSE)
     for x in range(-30, 31):
         rib = x % 12 == 0
         r = 26 if rib else 25
-        for y in range(-r, r + 1):
-            for z in range(0, int(math.sqrt(r * r - y * y) * 1.45) + 1):
-                m.put(x, y, z, "metal2" if rib else "ferrugem")
+        n = round(r * m.s)
+        for i in range(-n, n + 1):
+            y = i / m.s
+            m.box(x, y, 0, 1, 1 / m.s, math.sqrt(max(0, r * r - y * y)) * 1.45 + 0.5, "metal2" if rib else "ferrugem")
     m.box(28, -11, 0, 4, 22, 24, "zinco")
     m.box(31, -8, 0, 2, 16, 21, "escuro")
     m.cyl(-14, 0, 32, 4, 22, "metal2")
@@ -242,7 +294,7 @@ def sucateiros_1():
 
 def legiao_0():
     """Bloco de concreto com ameias e estandarte vermelho."""
-    m = Model()
+    m = Big(HOUSE)
     m.box(-27, -25, 0, 54, 50, 40, "concreto")
     for i in range(-27, 27):
         if (i + 27) % 12 < 7:
@@ -262,7 +314,7 @@ def legiao_0():
 
 def legiao_1():
     """Casamata baixa com vigia em cima."""
-    m = Model()
+    m = Big(HOUSE)
     walls(m, 28, 26, 26, "concreto", 4)
     walls(m, 14, 13, 30, "concreto", 5, x=-8, y=-8, z=26)
     m.box(-22, 5, 44, 28, 1, 4, "escuro")
@@ -290,11 +342,11 @@ STONE = {"nomades": "barro", "aguadeiros": "arenito", "xerifes": "caiado", "suca
 
 def market(f):
     """Duas bancas cobertas por um toldo largo, com caixas, sacos e barris em volta."""
-    m = Model()
+    m = Big(STALL)
     a, b = STRIPES[f]
     for x in range(-46, 47):
         for y in range(-26, 14):
-            z = 58 - abs(y + 6) // 2 - round(3 * math.sin((x + 46) / 92 * math.pi))
+            z = 58 - abs(y + 6) / 2 - 3 * math.sin((x + 46) / 92 * math.pi)
             m.box(x, y, z, 1, 1, 2, a if ((x + 46) // 9) % 2 else b)
         m.box(x, 13, 43 + ((x + 46) // 4) % 2, 1, 1, 5, a if ((x + 46) // 9) % 2 else b)
     for x in (-44, 0, 43):
@@ -325,28 +377,31 @@ def market(f):
 
 
 def wall(f, axis):
-    """Trecho de muro de duas casas de chão."""
-    m = Model()
+    """Trecho de muro de quatro casas de chão, mais alto que uma pessoa."""
+    m = iso.Model()
     mat = STONE[f]
-    H = 34
-    for i in range(-32, 32):
-        h = H + (6 if f != "sucateiros" and (i + 32) % 16 < 9 else 0)
+    H = 84
+    for i in range(-64, 64):
+        plate = (i + 64) // 26
+        h = H + (12 if (i + 64) % 32 < 18 else 0)
         if f == "sucateiros":
-            h = H + round(rnd((i + 32) // 13, 9) * 9)
-        for t in range(-5, 5):
-            top = h if t < -1 or t > 1 or f == "sucateiros" else H
+            h = H - 4 + round(rnd(plate, 9) * 20)
+        for t in range(-9, 9):
+            top = h if t < -3 or t > 2 or f == "sucateiros" else H
             for z in range(top):
+                if 4 < t + 9 < 13 and z < H - 5 and 4 < i + 64 < 123:
+                    continue  # miolo oco
                 c = mat
-                if f == "sucateiros" and rnd((i + 32) // 13, 4) > 0.5:
+                if f == "sucateiros" and rnd(plate, 4) > 0.5:
                     c = "ferrugem"
-                if f == "aguadeiros" and 26 <= z < 29:
+                if f == "aguadeiros" and 66 <= z < 72:
                     c = "azul"
                 m.put(*((i, t) if axis == "x" else (t, i)), z, c)
     return m
 
 
 def tower(f):
-    m = Model()
+    m = Big(HOUSE)
     mat = STONE[f]
     m.box(-13, -13, 0, 26, 26, 56, mat)
     m.box(-15, -15, 52, 30, 30, 5, "ferrugem" if f == "sucateiros" else mat)
@@ -369,26 +424,27 @@ def tower(f):
 
 def poco():
     """Poço de pedra com telhadinho, roldana e balde."""
-    m = Model()
+    m = Big(WELL)
     m.cyl(0, 0, 0, 16, 15, "pedra")
     for x in range(-12, 13):
         for y in range(-12, 13):
             if x * x + y * y <= 130:
-                for z in (12, 13, 14):
-                    m.v.pop((x, y, z), None)
+                (ax, bx), (ay, by), (az, bz) = m.span(x, 1), m.span(y, 1), m.span(12, 4)
+                for p in ((X, Y, Z) for X in range(ax, bx) for Y in range(ay, by) for Z in range(az, bz)):
+                    m.v.pop(p, None)
                 m.put(x, y, 11, "agua")
     for x in (-15, 15):
         m.rod((x, 0, 12), (x, 0, 44), 1.5, "madeira2")
     m.rod((-15, 0, 33), (15, 0, 33), 1.6, "madeira")
     for y in range(-13, 14):
-        m.box(-20, y, 52 - abs(y) * 2 // 3, 40, 1, 2, "madeira" if y % 5 else "madeira2")
+        m.box(-20, y, 52 - abs(y) * 2 / 3, 40, 1, 2, "madeira" if y % 5 else "madeira2")
     m.rod((0, 0, 33), (0, 0, 22), 0.5, "palha")
     m.cyl(0, 0, 17, 4, 6, "metal2")
     return m
 
 
 def palmeira(seed):
-    m = Model()
+    m = Big(PALM)
     h = 62 + seed * 12
     lean = 7 if seed else -5
     top = (lean, 2, h)
@@ -397,15 +453,15 @@ def palmeira(seed):
         m.cyl(round(lean * t * t), round(2 * t), z, 2.6 - t * 0.7, 1, "madeira2" if z % 5 == 0 else "madeira")
     for i in range(9):
         a = i / 9 * math.tau + seed
-        for s in range(27):
-            t = s / 26
+        for s in range(53):
+            t = s / 52
             x = top[0] + math.cos(a) * 27 * t
             y = top[1] + math.sin(a) * 27 * t
             z = top[2] + 9 * math.sin(t * 2.6) - 15 * t * t
             w = 3.2 * math.sin(min(1, t * 1.2 + 0.15) * math.pi) + 0.6
-            for k in range(-int(w) - 1, int(w) + 2):
-                if abs(k) <= w:
-                    m.put(round(x - math.sin(a) * k), round(y + math.cos(a) * k), round(z - abs(k) * 0.7), "planta")
+            for k in range(-round(w * 2), round(w * 2) + 1):
+                k /= 2
+                m.box(x - math.sin(a) * k, y + math.cos(a) * k, z - abs(k) * 0.7, 0.7, 0.7, 0.7, "planta")
     for i in range(4):
         a = i / 4 * math.tau
         m.ell(round(top[0] + math.cos(a) * 3), round(top[1] + math.sin(a) * 3), h - 4, 2, 2, 2.4, "couro")
@@ -413,7 +469,7 @@ def palmeira(seed):
 
 
 def jarros():
-    m = Model()
+    m = Big(POTS)
     for x, y, s, c in ((-9, -3, 1, "ferrugem"), (6, -5, 1.2, "barro"), (2, 9, 0.8, "azul")):
         m.ell(x, y, round(7 * s), 6 * s, 6 * s, 7 * s, c)
         m.cyl(x, y, round(12 * s), 2.6 * s, round(4 * s), c)
@@ -423,7 +479,7 @@ def jarros():
 
 def carroca():
     """Carroça de duas rodas, encostada."""
-    m = Model()
+    m = Big(CART)
     m.box(-22, -12, 13, 44, 24, 3, "madeira")
     for y in (-12, 10):
         m.box(-22, y, 16, 44, 2, 8, "madeira2")

@@ -1,11 +1,12 @@
-import type { TownPlaceId } from '../town/layout';
-import { townLayout } from '../town/layout';
+import { TOWN_VIEW, townLayout, type TownPlaceId } from '../town/layout';
 import { gameEvents } from '../events';
 import type { WorldSession } from '../world/session';
 import { IsoScene } from './IsoScene';
 
 /** Dentro de uma localidade, em visão isométrica: cada lugar que se pode usar abre ao ser clicado. */
 export class TownScene extends IsoScene {
+  protected readonly view = TOWN_VIEW;
+
   constructor() {
     super('Town');
   }
