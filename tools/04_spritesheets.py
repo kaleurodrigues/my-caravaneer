@@ -5,6 +5,7 @@ Saída: public/sprites/personagens/<corpo>/<camada>-<animacao>.png
   As direções oeste, sudoeste e noroeste são espelhadas no jogo.
 e public/sprites/personagens/manifest.json.
 Os ícones dos itens saem do 10_itens.py.
+Refazer uma direção no PixelLab tira dela as peças que não estavam vestidas: aqui o script para e diz qual falta.
 Os ZIPs originais ficam em assets/personagens/<corpo>/equipamento/.
 """
 import glob
@@ -41,15 +42,16 @@ def anim_name(folder):
     return re.sub(r"-[0-9a-f]{8}$", "", os.path.basename(folder))
 
 
-# As armas aumentam o quadro de algumas direções (em volta do mesmo centro): todas vão para este tamanho.
+# O quadro muda de tamanho conforme a direção (em volta do mesmo centro): todas vão para este tamanho.
 FRAME = 88
 
 
 def frame(path):
     im = Image.open(path).convert("RGBA")
-    assert im.width <= FRAME and im.height <= FRAME, (path, im.size)
     out = Image.new("RGBA", (FRAME, FRAME))
     out.paste(im, ((FRAME - im.width) // 2, (FRAME - im.height) // 2))
+    seen = [i.getchannel("A").histogram()[1:] for i in (im, out)]
+    assert seen[0] == seen[1], ("o desenho não cabe no quadro", path, im.size)
     return out
 
 
