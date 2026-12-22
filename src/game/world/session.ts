@@ -2,14 +2,16 @@ import type { GameState, PlayerData } from '../../save/saveManager';
 import { defaultAppearance } from '../characters/appearance';
 import { startingAttributes } from '../characters/attributes';
 import { pointsAvailable, withAllocation, xpGain, type Allocation } from '../characters/progress';
+import { changeStatus, isDead, isThin, liveThrough } from '../characters/health';
+import { moralePerDay, type DayConditions } from '../characters/morale';
 import { gatheredPerDay, visionFactor } from '../characters/caravanSkills';
 import { extraPerDay } from '../characters/traits';
 import { START_EQUIPMENT, START_ITEMS, ITEMS, equipItem, itemById, unequipSlot, type CargoItems, type EquipSlot } from '../items/items';
 import { SUPPLY_UNIT, cargoLimit, cargoWeight, supplyUnits, type StockKey, type TransportCount } from '../items/cargo';
-import { FOODS, FOOD_IDS, HUNTED, HUNTED_KCAL, START_FOODS, eat, foodKcal, type FoodId, type FoodStock } from '../items/foods';
+import { FOODS, FOOD_IDS, HUNTED, START_FOODS, averageTaste, eat, foodKcal, waterPerKcal, type FoodId, type FoodStock } from '../items/foods';
 import { Fog } from './fog';
 import { findPath, smoothPosition, stepHours, type Path } from './pathfinding';
-import { START_CAMELS, consumption, withDefaults, type Supplies } from './supplies';
+import { CAMEL_PER_DAY, START_CAMELS, consumption, withDefaults, type Supplies } from './supplies';
 import { seenSignals, type SeenSignal } from './signals';
 import { MOON_CYCLE, skyAt, type Sky } from './sky';
 import { BASE_KMH } from './terrain';
@@ -131,6 +133,8 @@ export class WorldSession {
   constructor(
     readonly state: GameState,
     private readonly persist: (state: GameState) => void,
+    /** Guarda um ponto de volta quando a caravana para numa localidade. */
+    private readonly checkpoint: (state: GameState) => void = () => {},
   ) {
     this.map = getWorldMap();
     if (!state.world || state.world.version !== WORLD_VERSION) state.world = createWorldState();
@@ -189,6 +193,10 @@ export class WorldSession {
   /** Membros da caravana (por enquanto só o jogador). */
   get members(): PlayerData[] {
     return [this.state.player!];
+  }
+  /** O jogo acaba quando o jogador morre. */
+  get dead(): boolean {
+    return isDead(this.state.player!);
   }
   /** Quantas pessoas há na caravana. */
   get crew(): number {
@@ -395,7 +403,12 @@ export class WorldSession {
   }
 
   private consumptionFor(hours: number): Supplies {
-    return consumption(hours, this.crew, this.camels, extraPerDay(this.members));
+    const use = consumption(hours, this.crew, this.camels, extraPerDay(this.members));
+    // A água da comida diminui o que as pessoas bebem, não o que os animais bebem.
+    const animals = (this.camels * CAMEL_PER_DAY.water * hours) / 24;
+    const inFood = Math.min(use.food, foodKcal(this.foods)) * waterPerKcal(this.foods);
+    use.water = animals + Math.max(0, use.water - animals - inFood);
+    return use;
   }
 
   private replan(): void {
@@ -584,7 +597,7 @@ export class WorldSession {
 
   /** Avança o jogo; só há passagem de tempo durante viagem ou espera. */
   tick(realSeconds: number): void {
-    if (this.paused) return;
+    if (this.paused || this.dead) return;
     realSeconds *= this.speed;
     const a = this.activity;
     if (a.kind === 'idle') return;
@@ -602,7 +615,7 @@ export class WorldSession {
 
     let budget = realSeconds * TRAVEL_HOURS_PER_SECOND;
     const tiles = a.path.tiles;
-    while (budget > 0 && a.seg < tiles.length - 1) {
+    while (budget > 0 && !this.dead && a.seg < tiles.length - 1) {
       const [ax, ay] = tiles[a.seg];
       const [bx, by] = tiles[a.seg + 1];
       const segHours = stepHours(ax, ay, bx, by);
@@ -636,6 +649,9 @@ export class WorldSession {
 
   private settle(): void {
     this.state.location = this.cityHere?.id ?? 'deserto';
+    if (!this.cityHere || this.dead) return;
+    this.save();
+    this.checkpoint(this.state);
   }
 
   private advanceClock(hours: number): void {
@@ -668,15 +684,23 @@ export class WorldSession {
 
   /**
    * Soma o que a caça e a coleta trazem (andando ou esperando, como no Caravaneer 2) e gasta comida,
-   * água e feno pelo tempo que passou. Por enquanto, acabar só gera um aviso: a punição vem junto
-   * com os mercados para comprar mais.
+   * água e feno pelo tempo que passou. Faltar comida ou água
+   * avisa uma vez e afeta a moral, o peso e a saúde.
    */
   private useSupplies(hours: number): void {
     const s = this.supplies;
-    const use = this.consumptionFor(hours);
     const found = this.gathered;
-    if (s.food > 0 && s.food + (found.food * HUNTED_KCAL * hours) / 24 <= use.food) this.say(RAN_OUT.food!);
+    const hadFood = s.food > 0;
     if (found.food > 0) for (const id of HUNTED) this.foods[id] = (this.foods[id] ?? 0) + (found.food * hours) / 24 / HUNTED.length;
+    const use = this.consumptionFor(hours);
+    const day = {
+      fed: use.food > 0 ? Math.min(1, s.food / use.food) : 1,
+      watered: use.water > 0 ? Math.min(1, s.water / use.water) : 1,
+      taste: averageTaste(this.foods),
+      resting: this.activity.kind === 'wait',
+    };
+    for (const m of this.members) this.passTime(m, hours / 24, day);
+    if (hadFood && s.food <= use.food) this.say(RAN_OUT.food!);
     eat(this.foods, use.food);
     for (const k of ['water', 'hay'] as const) {
       // Vale o que havia antes de juntar mais: senão o aviso se repetiria a cada instante.
@@ -684,6 +708,18 @@ export class WorldSession {
       s[k] = Math.max(0, s[k] + ((k === 'hay' ? found.hay : 0) * hours) / 24 - use[k]);
       if (had && s[k] <= 0) this.say(RAN_OUT[k] ?? 'Um suprimento acabou!');
     }
+  }
+
+  private passTime(m: PlayerData, days: number, day: DayConditions): void {
+    const wasThin = isThin(m);
+    changeStatus(m, 'moral', moralePerDay(m, day) * days);
+    const cause = liveThrough(m, days, day);
+    if (!wasThin && isThin(m)) this.say(`${m.name} emagreceu demais e começou a perder saúde.`);
+    // Por enquanto o único membro é o jogador.
+    if (!cause) return;
+    this.state.death = cause;
+    this.activity = { kind: 'idle' };
+    this.save();
   }
 
   /** Mostra um aviso na tela (o HUD escuta). */

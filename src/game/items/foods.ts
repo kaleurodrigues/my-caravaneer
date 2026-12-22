@@ -1,6 +1,6 @@
 /**
  * Os alimentos do Caravaneer 2, com os valores de lá (https://caravaneer2.fandom.com/wiki/Food).
- * Umidade e sabor ainda não têm efeito: entram com a comida e a moral.
+ * A umidade diminui a água que a pessoa precisa beber, e o sabor mexe na moral.
  */
 interface Food {
   name: string;
@@ -59,6 +59,16 @@ export const HUNTED_KCAL = HUNTED.reduce((sum, id) => sum + FOODS[id].kcal, 0) /
 
 export const foodKcal = (stock: FoodStock): number => FOOD_IDS.reduce((sum, id) => sum + (stock[id] ?? 0) * FOODS[id].kcal, 0);
 export const foodWeight = (stock: FoodStock): number => FOOD_IDS.reduce((sum, id) => sum + (stock[id] ?? 0), 0);
+
+/** Média de `value` nos alimentos da carga, contando pelas calorias de cada um. */
+const average = (stock: FoodStock, value: (id: FoodId) => number): number => {
+  const total = foodKcal(stock);
+  return total > 0 ? FOOD_IDS.reduce((sum, id) => sum + (stock[id] ?? 0) * FOODS[id].kcal * value(id), 0) / total : 0;
+};
+/** Sabor médio do que se come. */
+export const averageTaste = (stock: FoodStock): number => average(stock, (id) => FOODS[id].taste);
+/** Água que vem na comida, em litros por caloria. */
+export const waterPerKcal = (stock: FoodStock): number => average(stock, (id) => FOODS[id].moisture / FOODS[id].kcal);
 
 /** Come `kcal` calorias, tirando a mesma parte de cada alimento. */
 export function eat(stock: FoodStock, kcal: number): void {

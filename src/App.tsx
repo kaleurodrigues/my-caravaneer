@@ -6,6 +6,7 @@ import { WorldSession, setActiveSession } from './game/world/session';
 import { SaveManager } from './save/saveManager';
 import { CampHud } from './ui/CampHud';
 import { DevPanel } from './ui/DevPanel';
+import { GameOver } from './ui/GameOver';
 import { MainMenu } from './ui/MainMenu';
 import { WorldHud } from './ui/WorldHud';
 
@@ -20,6 +21,7 @@ export function App() {
   const [mode, setMode] = useState<Mode>('loading');
   /** Partida em andamento no mapa-múndi; grava no save de onde veio. */
   const [session, setSession] = useState<WorldSession | null>(null);
+  const [saveId, setSaveId] = useState('');
   const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
@@ -50,8 +52,11 @@ export function App() {
     // Gerar o mundo leva um ou dois segundos: mostra o aviso antes de travar a tela.
     setGenerating(true);
     setTimeout(() => {
-      const s = new WorldSession(file.state, (state) => saves.save(saveId, state));
+      const s = new WorldSession(file.state, (state) => saves.save(saveId, state), (state) => saves.addCheckpoint(saveId, state));
       s.save();
+      // Jogo novo, ou save de antes dos pontos de volta: o primeiro ponto é o começo.
+      if (!s.dead && !saves.checkpoints(saveId).length) saves.addCheckpoint(saveId, s.state);
+      setSaveId(saveId);
       // A cena do mapa lê a sessão ativa ao começar, então ela vem antes da troca de cena.
       setActiveSession(s);
       setSession(s);
@@ -74,6 +79,15 @@ export function App() {
     goTo('menu');
   };
 
+  /** Depois de morrer: volta o save para um ponto anterior e abre de novo. */
+  const restore = (index: number) => {
+    saves.restore(saveId, index);
+    setActiveSession(null);
+    setSession(null);
+    goTo('menu');
+    play(saveId);
+  };
+
   return (
     <div className="app" style={hudVars}>
       <div ref={gameParent} className="game-canvas" />
@@ -82,6 +96,7 @@ export function App() {
         {generating && <div className="world-loading">Desenhando o mundo…</div>}
         {mode === 'world' && session && <WorldHud session={session} onExit={exitToMenu} onCamp={openCamp} />}
         {mode === 'camp' && session && <CampHud session={session} onLeave={() => goTo('world')} />}
+        {session && <GameOver session={session} checkpoints={() => saves.checkpoints(saveId)} onRestore={restore} onExit={exitToMenu} />}
         {import.meta.env.DEV && mode === 'world' && session && <DevPanel session={session} />}
       </div>
     </div>

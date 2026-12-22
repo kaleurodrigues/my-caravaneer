@@ -150,7 +150,7 @@ function Stats({ member, onDistribute }: { member: PlayerData; onDistribute: (dr
                 <div className="camp-row">
                   <span>{s.label}</span>
                   <span className="num">
-                    {now}/{max}
+                    {Math.round(now)}/{max}
                   </span>
                 </div>
                 <div className="equip-bar">

@@ -10,7 +10,8 @@ import { SPECIALTY_BONUS, type DrawbackId } from './traits';
 
 export const STATUS = [
   { id: 'saude', label: 'Saúde', hint: 'Máximo = 50 + 10 × Vigor' },
-  { id: 'moral', label: 'Moral', hint: 'Vai de 0 a 100 e não depende dos atributos' },
+  { id: 'peso', label: 'Peso corporal', hint: '100 é o peso saudável. Sem comida, cai; abaixo de 75, a pessoa perde Saúde' },
+  { id: 'moral', label: 'Moral', hint: 'De 0 a 100. Comida gostosa e descanso aumentam; fome e sede diminuem' },
   { id: 'ap', label: 'AP', hint: 'Pontos de ação por turno = 6 + metade dos Reflexos' },
 ] as const;
 export type StatusId = (typeof STATUS)[number]['id'];

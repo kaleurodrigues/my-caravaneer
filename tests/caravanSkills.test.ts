@@ -42,12 +42,13 @@ describe('perícias da caravana', () => {
     };
     const s = start();
     expect(gatheredPerDay(s.members)).toEqual({ food: 2, hay: 10 });
+    const day = consumption(24, 1, s.camels);
     s.wait(24, 'Teste');
     s.tick(12);
-    const day = consumption(24, 1, s.camels);
     expect(s.supplies.food).toBeCloseTo(30 * 1740 - day.food + 2 * HUNTED_KCAL);
     expect(s.supplies.hay).toBeCloseTo(100 - day.hay + 10);
-    expect(s.supplies.water).toBeCloseTo(300 - day.water);
+    // A comida traz parte da água.
+    expect(s.supplies.water).toBeGreaterThan(300 - day.water);
 
     const t = start();
     expect([[1, 0], [0, 1], [-1, 0], [0, -1]].some(([dx, dy]) => t.travelTo(t.tileX + dx * 4, t.tileY + dy * 4).ok)).toBe(true);
@@ -79,7 +80,7 @@ describe('perícias da caravana', () => {
     s.supplies.water = 999;
     s.wait(24 * 12, 'Teste');
     for (let i = 0; i < 400; i++) s.tick(0.5);
-    expect(said).toEqual(['A comida acabou!']);
+    expect(said.filter((t) => t === 'A comida acabou!')).toHaveLength(1);
   });
 
   it('save antigo, com a comida em kg, vira carne de cabra', () => {

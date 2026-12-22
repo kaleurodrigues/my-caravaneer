@@ -1230,6 +1230,9 @@ body,
   background: rgba(20, 10, 6, 0.55);
   z-index: 20;
 }
+.hud > .game-over {
+  z-index: 50;
+}
 .game-menu {
   position: relative;
   display: flex;
@@ -1550,6 +1553,9 @@ body,
 }
 .fill-saude {
   background: #b5452e;
+}
+.fill-peso {
+  background: #a8895c;
 }
 .fill-moral {
   background: #d9a441;

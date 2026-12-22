@@ -42,7 +42,9 @@ describe('suprimentos', () => {
     const found = s.gathered;
     expect(s.supplies.food).toBeCloseTo(foodKcal(START_FOODS) - day.food + found.food * HUNTED_KCAL);
     expect(s.supplies.hay).toBeCloseTo(START_SUPPLIES.hay - day.hay + found.hay);
-    expect(s.supplies.water).toBeCloseTo(START_SUPPLIES.water - day.water);
+    // A comida traz parte da água.
+    expect(s.supplies.water).toBeGreaterThan(START_SUPPLIES.water - day.water);
+    expect(s.supplies.water).toBeLessThan(START_SUPPLIES.water);
 
     s.supplies.water = 0.4;
     s.wait(5, 'Esperando');
@@ -67,7 +69,7 @@ describe('planejador de viagem', () => {
     expect(p.legs).toHaveLength(2);
     expect(p.hours).toBeCloseTo(p.legs[0].hours + p.legs[1].hours);
     expect(p.km).toBeCloseTo(p.hours * BASE_KMH);
-    expect(p.need.water).toBeCloseTo(consumption(p.hours, s.crew, s.camels).water);
+    expect(p.need.water).toBeCloseTo((s.dailyUse.water * p.hours) / 24);
     expect(p.have).toBe(s.supplies);
   });
 

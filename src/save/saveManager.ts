@@ -3,6 +3,7 @@ import type { MemberStats } from '../game/characters/stats';
 import type { CargoItems } from '../game/items/items';
 import newGameData from '../data/newGame.json';
 import type { FoodStock } from '../game/items/foods';
+import type { DeathCause } from '../game/characters/health';
 import type { Supplies } from '../game/world/supplies';
 import { readJson, type KeyValueStorage } from './storage';
 import type { WorldState } from '../game/world/session';
@@ -11,6 +12,9 @@ import type { WorldState } from '../game/world/session';
 export const SAVE_INDEX_KEY = 'caravaneer3.saves';
 /** Cada save fica na sua própria chave: prefixo + id. */
 export const SAVE_SLOT_PREFIX = 'caravaneer3.save.';
+/** Pontos de volta de cada save, para quem morre: prefixo + id. */
+export const CHECKPOINT_PREFIX = 'caravaneer3.ponto.';
+export const MAX_CHECKPOINTS = 3;
 /** Chave da época em que só existia um save; é migrada para a lista na primeira leitura. */
 export const LEGACY_SAVE_KEY = 'caravaneer3.save';
 export const SAVE_VERSION = 1;
@@ -31,6 +35,8 @@ export interface GameState {
   items?: CargoItems;
   /** Camelos da caravana. */
   camels?: number;
+  /** Do que o jogador morreu, quando o jogo acabou. */
+  death?: DeathCause;
 }
 
 export interface PlayerData extends MemberStats {
@@ -99,7 +105,33 @@ export class SaveManager {
 
   delete(id: string): void {
     this.storage.removeItem(SAVE_SLOT_PREFIX + id);
+    this.storage.removeItem(CHECKPOINT_PREFIX + id);
     this.writeIds(this.ids().filter((other) => other !== id));
+  }
+
+  /** Estados guardados ao chegar às localidades, do mais recente para o mais antigo. */
+  checkpoints(id: string): GameState[] {
+    const list = readJson<unknown>(this.storage, CHECKPOINT_PREFIX + id);
+    return Array.isArray(list) ? (list as GameState[]) : [];
+  }
+
+  /** Guarda um ponto de volta. No mesmo lugar e no mesmo dia, troca o anterior. */
+  addCheckpoint(id: string, state: GameState): void {
+    const same = (c: GameState) => c.day === state.day && c.location === state.location;
+    const list = [state, ...this.checkpoints(id).filter((c) => !same(c))].slice(0, MAX_CHECKPOINTS);
+    try {
+      this.storage.setItem(CHECKPOINT_PREFIX + id, JSON.stringify(list));
+    } catch {
+      // Sem espaço no navegador: o jogo segue, só sem este ponto de volta.
+    }
+  }
+
+  /** Volta o save para um ponto; os mais recentes que ele deixam de valer. */
+  restore(id: string, index: number): void {
+    const list = this.checkpoints(id).slice(index);
+    if (!list.length) return;
+    this.save(id, list[0]);
+    this.storage.setItem(CHECKPOINT_PREFIX + id, JSON.stringify(list));
   }
 
   private ids(): string[] {
