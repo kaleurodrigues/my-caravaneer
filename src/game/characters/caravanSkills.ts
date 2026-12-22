@@ -18,5 +18,5 @@ export const visionFactor = (members: readonly MemberStats[]): number => 1 + car
 
 /** O que a caravana consegue por dia, andando ou parada: comida da caça e feno da coleta, em kg. */
 export function gatheredPerDay(members: readonly MemberStats[]): { food: number; hay: number } {
-  return { food: caravanSkill(members, 'caca') / 20, hay: caravanSkill(members, 'coleta') / 10 };
+  return { food: caravanSkill(members, 'caca') / 50, hay: caravanSkill(members, 'coleta') / 10 };
 }

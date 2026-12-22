@@ -34,11 +34,29 @@
    "cabelo-curto": {
     "item_id": "c4643732-e9a1-4bb4-bfbe-0095a6baec83",
     "slot": "hair"
+   },
+   "armadura-sucata": {
+    "item_id": "1483216e-9164-4465-99cf-490012df3217",
+    "slot": "top"
+   },
+   "rifle-sucata": {
+    "item_id": "95298161-7c03-4412-83a1-37a16134ab3a",
+    "slot": "hands"
    }
   },
   "dressed": {
    "andando": true,
    "parado": true
+  },
+  "dressed_items": {
+   "andando": [
+    "armadura-sucata",
+    "rifle-sucata"
+   ],
+   "parado": [
+    "armadura-sucata",
+    "rifle-sucata"
+   ]
   }
  },
  "feminino": {
@@ -76,11 +94,29 @@
    "cabelo-rabo": {
     "item_id": "c881fce8-466b-4f98-85f4-3aa649b6a665",
     "slot": "hair"
+   },
+   "rifle-sucata": {
+    "item_id": "ec957454-e568-4ae8-ba8c-f8e6c347252f",
+    "slot": "hands"
+   },
+   "armadura-sucata": {
+    "item_id": "3a0f7571-51cd-4cda-9dd8-0d605d42e7bb",
+    "slot": "top"
    }
   },
   "dressed": {
    "andando": true,
    "parado": true
+  },
+  "dressed_items": {
+   "andando": [
+    "armadura-sucata",
+    "rifle-sucata"
+   ],
+   "parado": [
+    "armadura-sucata",
+    "rifle-sucata"
+   ]
   }
  }
 }

@@ -4,7 +4,7 @@ Saída: public/sprites/personagens/<corpo>/<camada>-<animacao>.png
   linhas = direções (sul, sudeste, leste, nordeste, norte); colunas = quadros.
   As direções oeste, sudoeste e noroeste são espelhadas no jogo.
 e public/sprites/personagens/manifest.json.
-Depois dele, rodar o 10_itens.py, que acrescenta a armadura e o rifle.
+Os ícones dos itens saem do 10_itens.py.
 Os ZIPs originais ficam em assets/personagens/<corpo>/equipamento/.
 """
 import glob
@@ -30,11 +30,30 @@ ITEM_MAP = {
     "camisa-inicial": ("camisa", "inicial"),
     "cabelo-curto": ("cabelo", "curto"),
     "cabelo-rabo": ("cabelo", "rabo"),
+    # No corpo masculino, a primeira armadura ficou boa parada e a segunda, andando: a segunda vem
+    # depois, na ordem dos nomes, e só troca a caminhada.
+    "armadura-parada": ("camisa", "armadura-sucata"),
+    "armadura-sucata": ("camisa", "armadura-sucata"),
+    "rifle-sucata": ("maos", "rifle-sucata"),
 }
+# Peças cuja animação do PixelLab veio com falhas: ficam paradas, com o desenho das rotações.
+STILL = {"masculino/rifle-sucata"}
 
 
 def anim_name(folder):
     return re.sub(r"-[0-9a-f]{8}$", "", os.path.basename(folder))
+
+
+# As armas aumentam o quadro de algumas direções (em volta do mesmo centro): todas vão para este tamanho.
+FRAME = 88
+
+
+def frame(path):
+    im = Image.open(path).convert("RGBA")
+    assert im.width <= FRAME and im.height <= FRAME, (path, im.size)
+    out = Image.new("RGBA", (FRAME, FRAME))
+    out.paste(im, ((FRAME - im.width) // 2, (FRAME - im.height) // 2))
+    return out
 
 
 def sheet(anim_dir):
@@ -43,7 +62,7 @@ def sheet(anim_dir):
         frames = sorted(glob.glob(os.path.join(anim_dir, d, "*.png")))
         if not frames:
             raise SystemExit(f"faltam quadros em {anim_dir}/{d}")
-        rows.append([Image.open(f).convert("RGBA") for f in frames])
+        rows.append([frame(f) for f in frames])
     w, h = rows[0][0].size
     cols = len(rows[0])
     img = Image.new("RGBA", (w * cols, h * len(rows)), (0, 0, 0, 0))
@@ -55,7 +74,7 @@ def sheet(anim_dir):
 
 def foot_y(anim_dir):
     """Linha mais baixa com pixel visível no primeiro quadro virado para o sul (os pés)."""
-    im = Image.open(sorted(glob.glob(os.path.join(anim_dir, "south", "*.png")))[0]).convert("RGBA")
+    im = frame(sorted(glob.glob(os.path.join(anim_dir, "south", "*.png")))[0])
     bbox = im.getchannel("A").point(lambda a: 255 if a > 128 else 0).getbbox()
     return bbox[3]
 
@@ -85,6 +104,17 @@ for body, s in state.items():
         layers.append((*ITEM_MAP[key], item))
 
     for slot, option, folder in layers:
+        if f"{body}/{option}" in STILL:
+            img = Image.new("RGBA", (FRAME, FRAME * len(DIRS)))
+            for row, d in enumerate(DIRS):
+                # As rotações têm mais margem em volta do mesmo centro.
+                r = Image.open(os.path.join(folder, "rotations", d + ".png")).convert("RGBA")
+                m = (r.width - FRAME) // 2
+                img.paste(r.crop((m, m, m + FRAME, m + FRAME)), (0, row * FRAME))
+            fname = f"{slot}-{option}-parado.png"
+            img.save(os.path.join(bdir, fname))
+            entry["layers"].setdefault(slot, {})[option] = {"parado": f"{body}/{fname}"}
+            continue
         for adir in sorted(glob.glob(os.path.join(folder, "animations", "*"))):
             anim = anim_name(adir)
             img, w, h, cols = sheet(adir)
@@ -97,5 +127,6 @@ for body, s in state.items():
             print(body, fname, w, h, cols)
     manifest["bodies"][body] = entry
 
+manifest["still"] = sorted(STILL)
 json.dump(manifest, open(os.path.join(OUT, "manifest.json"), "w"), indent=1, ensure_ascii=False)
 print("manifest ok")

@@ -1,4 +1,3 @@
-import { gatheredPerDay } from '../src/game/characters/caravanSkills';
 import { describe, expect, it } from 'vitest';
 import { createNewGameState } from '../src/save/saveManager';
 import { WorldSession } from '../src/game/world/session';
@@ -39,16 +38,21 @@ describe('suprimentos', () => {
     s.wait(24, 'Acampando');
     for (let i = 0; i < 100 && s.activity.kind !== 'idle'; i++) s.tick(1);
     const day = consumption(24, s.crew, s.camels);
-    const found = gatheredPerDay(s.members);
+    const found = s.gathered;
     expect(s.supplies.food).toBeCloseTo(START_SUPPLIES.food - day.food + found.food);
     expect(s.supplies.hay).toBeCloseTo(START_SUPPLIES.hay - day.hay + found.hay);
     expect(s.supplies.water).toBeCloseTo(START_SUPPLIES.water - day.water);
 
-    s.supplies.water = 1;
+    s.supplies.water = 0.4;
     s.wait(5, 'Esperando');
     for (let i = 0; i < 100 && s.activity.kind !== 'idle'; i++) s.tick(1);
     expect(s.supplies.water).toBe(0);
-    expect(said).toContain('A água acabou!');
+    expect(said.filter((t) => t === 'A água acabou!')).toHaveLength(1);
+    // Com a caça trazendo menos do que se come, o aviso também aparece uma vez só.
+    s.supplies.food = 0.01;
+    s.wait(24, 'Esperando');
+    for (let i = 0; i < 100 && s.activity.kind !== 'idle'; i++) s.tick(0.1);
+    expect(said.filter((t) => t === 'A comida acabou!')).toHaveLength(1);
   });
 });
 

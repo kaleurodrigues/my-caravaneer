@@ -16,7 +16,7 @@ export interface AnimationInfo {
 export interface CharacterManifest {
   directions: string[];
   mirrored: Record<string, string>;
-  /** Opções ainda sem animação do PixelLab: com elas, o personagem fica parado no primeiro quadro. */
+  /** Peças ("corpo/opção") ainda sem animação boa do PixelLab: com elas, o personagem fica parado no primeiro quadro. */
   still?: string[];
   bodies: Record<
     BodyType,
@@ -131,6 +131,12 @@ export class CharacterSprites {
     return canvas;
   }
 
+  /** Se a roupa tem alguma peça que ainda não tem animação do PixelLab: o personagem fica parado com ela. */
+  isStill(a: Appearance, equipment: Equipment): boolean {
+    const options = layerOptions(a, equipment);
+    return LAYER_ORDER.some((slot) => this.manifest.still?.includes(`${a.body}/${options[slot]}`));
+  }
+
   /** Desenha o personagem com os pés em (x, y), vestindo `equipment` (a roupa inicial, se não vier). */
   draw(
     ctx: CanvasRenderingContext2D,
@@ -151,8 +157,7 @@ export class CharacterSprites {
     const footY = info.footY ?? h;
     const options = layerOptions(a, equipment);
     // As animações vêm sempre do PixelLab; peça que ainda não tem a sua deixa o personagem parado.
-    const still = LAYER_ORDER.some((slot) => this.manifest.still?.includes(options[slot] ?? ''));
-    const f = still ? 0 : frame % info.frames;
+    const f = this.isStill(a, equipment) ? 0 : frame % info.frames;
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;

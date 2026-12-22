@@ -2,14 +2,15 @@ import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { campLayout, type CampStationId } from '../game/camp/layout';
 import { MAX_MEMBERS, MAX_TRANSPORTS, tentsFor } from '../game/camp/limits';
 import { ATTRIBUTES } from '../game/characters/attributes';
-import { CARAVAN_SKILLS, caravanSkill, gatheredPerDay, visionFactor } from '../game/characters/caravanSkills';
+import { CARAVAN_SKILLS, caravanSkill, visionFactor } from '../game/characters/caravanSkills';
 import { SKILLS } from '../game/characters/stats';
 import { gameEvents } from '../game/events';
 import type { WorldSession } from '../game/world/session';
 import { CAMEL_PER_DAY } from '../game/world/supplies';
-import { cargoList } from '../game/items/items';
+import { TRANSPORTS } from '../game/items/cargo';
+import { CargoScreen } from './CargoScreen';
 import { EquipmentScreen } from './EquipmentScreen';
-import { AttributeName, HudButton, Icon, RESOURCES, SkillAttributes } from './hudParts';
+import { AttributeName, HudButton, SkillAttributes } from './hudParts';
 
 interface Props {
   session: WorldSession;
@@ -23,11 +24,11 @@ const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 
 
 /** Perícias da caravana inteira, com o efeito das que já funcionam. */
 function CaravanSkills({ session }: { session: WorldSession }) {
-  const { food, hay } = gatheredPerDay(session.members);
+  const { food, hay } = session.gathered;
   const effect: Partial<Record<string, string>> = {
     visao: `+${num((visionFactor(session.members) - 1) * 100)}% de visão`,
     caca: `${num(food)} kg de comida por dia`,
-    coleta: `${num(hay)} kg de feno por dia`,
+    coleta: session.camels > 0 ? `${num(hay)} kg de feno por dia` : 'Traz feno quando houver animais',
   };
   return (
     <>
@@ -77,29 +78,6 @@ function Members({ session }: { session: WorldSession }) {
   );
 }
 
-function Cargo({ session }: { session: WorldSession }) {
-  return (
-    <>
-      {RESOURCES.map((r) => (
-        <div className="camp-row" key={r.key}>
-          <span className="supply-name">
-            <Icon name={r.icon} />
-            {r.name}
-          </span>
-          <span className="num">{r.fmt(session.supplies[r.key])}</span>
-        </div>
-      ))}
-      <div className="hud-divider" />
-      {cargoList(session.items).map(({ item, count }) => (
-        <div className="camp-row" key={item.id}>
-          <span>{item.name}</span>
-          <span className="num">{count}</span>
-        </div>
-      ))}
-    </>
-  );
-}
-
 function Transports({ session }: { session: WorldSession }) {
   const n = session.camels;
   return (
@@ -110,9 +88,21 @@ function Transports({ session }: { session: WorldSession }) {
           {n} de {MAX_TRANSPORTS}
         </span>
       </div>
+      {n > 0 ? <Camels n={n} /> : <Pending>A caravana ainda não tem transportes: só os membros carregam as coisas.</Pending>}
+    </>
+  );
+}
+
+function Camels({ n }: { n: number }) {
+  return (
+    <>
       <div className="camp-row camp-head">
         <span>Camelos</span>
         <span className="num">{n}</span>
+      </div>
+      <div className="camp-row">
+        <span>Carregam até</span>
+        <span className="num">{n * TRANSPORTS.camelo.load} kg</span>
       </div>
       <div className="camp-row">
         <span>Feno por dia</span>
@@ -126,10 +116,9 @@ function Transports({ session }: { session: WorldSession }) {
   );
 }
 
-/** Painéis pequenos; o equipamento tem uma tela inteira só dele. */
-const CONTENT: Record<Exclude<CampStationId, 'equipamento'>, (p: { session: WorldSession }) => ReactNode> = {
+/** Painéis pequenos; o equipamento e a carga têm telas inteiras. */
+const CONTENT: Record<Exclude<CampStationId, 'equipamento' | 'cargas'>, (p: { session: WorldSession }) => ReactNode> = {
   membros: Members,
-  cargas: Cargo,
   transportes: Transports,
   oficina: () => <Pending>A fabricação de itens ainda vai ser feita.</Pending>,
   gerenciamento: () => <Pending>O gerenciamento ainda vai ser definido.</Pending>,
@@ -156,7 +145,7 @@ export function CampHud({ session, onLeave }: Props) {
   }, []);
 
   const station = campLayout(1, 0).stations.find((s) => s.id === open);
-  const Content = open && open !== 'equipamento' ? CONTENT[open] : null;
+  const Content = open && open !== 'equipamento' && open !== 'cargas' ? CONTENT[open] : null;
   return (
     <div className="hud">
       <div className="hud-plate camp-title">
@@ -166,6 +155,7 @@ export function CampHud({ session, onLeave }: Props) {
         </HudButton>
       </div>
       {open === 'equipamento' && <EquipmentScreen session={session} onClose={() => setOpen(null)} />}
+      {open === 'cargas' && <CargoScreen session={session} onClose={() => setOpen(null)} />}
       {station && Content && (
         <div className="game-menu-backdrop" onClick={() => setOpen(null)}>
           <div className="hud-plate camp-panel" role="dialog" aria-label={station.label} onClick={(e) => e.stopPropagation()}>

@@ -4,10 +4,11 @@ import { startingAttributes } from '../characters/attributes';
 import { pointsAvailable, withAllocation, xpGain, type Allocation } from '../characters/progress';
 import { gatheredPerDay, visionFactor } from '../characters/caravanSkills';
 import { extraPerDay } from '../characters/traits';
-import { START_EQUIPMENT, START_ITEMS, equipItem, itemById, unequipSlot, type CargoItems, type EquipSlot } from '../items/items';
+import { START_EQUIPMENT, START_ITEMS, ITEMS, equipItem, itemById, unequipSlot, type CargoItems, type EquipSlot } from '../items/items';
+import { cargoLimit, cargoWeight, type TransportCount } from '../items/cargo';
 import { Fog } from './fog';
 import { findPath, smoothPosition, stepHours, type Path } from './pathfinding';
-import { CONSUMED, START_CAMELS, consumption, withDefaults, type Supplies } from './supplies';
+import { CONSUMED, START_CAMELS, consumption, withDefaults, type Supplies, type SupplyKey } from './supplies';
 import { seenSignals, type SeenSignal } from './signals';
 import { MOON_CYCLE, skyAt, type Sky } from './sky';
 import { BASE_KMH } from './terrain';
@@ -80,7 +81,7 @@ export type Activity =
 const RAN_OUT: Partial<Record<keyof Supplies, string>> = {
   food: 'A comida acabou!',
   water: 'A água acabou!',
-  hay: 'O feno dos camelos acabou!',
+  hay: 'O feno dos animais acabou!',
 };
 
 /** Um trecho do plano de viagem: de uma parada (ou da caravana) até a seguinte. */
@@ -211,6 +212,13 @@ export class WorldSession {
     return true;
   }
 
+  /** Põe um de cada item na carga (ferramenta de desenvolvimento). */
+  devItems(): void {
+    for (const { id } of ITEMS) this.items[id] = (this.items[id] ?? 0) + 1;
+    this.save();
+    this.notify();
+  }
+
   /** Dá experiência a um membro e devolve quanto ele aproveitou. */
   addXp(member: number, base: number): number {
     const m = this.members[member];
@@ -240,6 +248,46 @@ export class WorldSession {
   }
   get supplies(): Supplies {
     return this.state.supplies!;
+  }
+
+  // --- Carga ---
+
+  /** Quantos transportes há de cada tipo (por enquanto só camelos). */
+  get transports(): TransportCount {
+    return { camelo: this.camels };
+  }
+  /** Peso da carga e o máximo que a caravana aguenta, em kg. */
+  get cargo(): { weight: number; limit: number } {
+    return { weight: cargoWeight(this.supplies, this.items), limit: cargoLimit(this.members, this.transports) };
+  }
+  /** O que a caça e a coleta trazem por dia. Sem animais, ninguém perde tempo juntando feno. */
+  get gathered(): { food: number; hay: number } {
+    const { food, hay } = gatheredPerDay(this.members);
+    return { food, hay: this.camels > 0 ? hay : 0 };
+  }
+  /** O que a caravana gasta por dia. */
+  get dailyUse(): Supplies {
+    return this.consumptionFor(24);
+  }
+
+  /** Joga fora parte de um suprimento. */
+  discardSupply(key: SupplyKey, amount: number): boolean {
+    if (!(amount > 0) || this.supplies[key] <= 0) return false;
+    this.supplies[key] = Math.max(0, this.supplies[key] - amount);
+    this.save();
+    this.notify();
+    return true;
+  }
+
+  /** Joga fora itens soltos da carga. */
+  discardItem(id: string, count: number): boolean {
+    const have = this.items[id] ?? 0;
+    if (!Number.isInteger(count) || count <= 0 || have <= 0) return false;
+    if (count >= have) delete this.items[id];
+    else this.items[id] = have - count;
+    this.save();
+    this.notify();
+    return true;
   }
 
   // --- Planejador de viagem ---
@@ -569,8 +617,7 @@ export class WorldSession {
   }
 
   private advanceClock(hours: number): void {
-    this.gather(hours);
-    this.consume(hours);
+    this.useSupplies(hours);
     this.world.hour += hours;
     while (this.world.hour >= 24) {
       this.world.hour -= 24;
@@ -598,24 +645,20 @@ export class WorldSession {
   }
 
   /**
-   * Gasta comida, água e feno pelo tempo que passou. Por enquanto, acabar só gera um aviso:
-   * a punição vem junto com os mercados para comprar mais.
+   * Soma o que a caça e a coleta trazem (andando ou esperando, como no Caravaneer 2) e gasta comida,
+   * água e feno pelo tempo que passou. Por enquanto, acabar só gera um aviso: a punição vem junto
+   * com os mercados para comprar mais.
    */
-  private consume(hours: number): void {
+  private useSupplies(hours: number): void {
     const s = this.supplies;
     const use = this.consumptionFor(hours);
+    const found: Partial<Supplies> = this.gathered;
     for (const k of CONSUMED) {
+      // Vale o que havia antes de juntar mais: senão o aviso se repetiria a cada instante.
       const had = s[k] > 0;
-      s[k] = Math.max(0, s[k] - use[k]);
-      if (had && s[k] <= 0) this.say(RAN_OUT[k] ?? "Um suprimento acabou!");
+      s[k] = Math.max(0, s[k] + ((found[k] ?? 0) * hours) / 24 - use[k]);
+      if (had && s[k] <= 0) this.say(RAN_OUT[k] ?? 'Um suprimento acabou!');
     }
-  }
-
-  /** Caça e coleta rendem sempre que o tempo passa, andando ou esperando (como no Caravaneer 2). */
-  private gather(hours: number): void {
-    const { food, hay } = gatheredPerDay(this.members);
-    this.supplies.food += (food * hours) / 24;
-    this.supplies.hay += (hay * hours) / 24;
   }
 
   /** Mostra um aviso na tela (o HUD escuta). */

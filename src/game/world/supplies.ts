@@ -8,7 +8,7 @@ export interface Supplies {
   food: number;
   /** Água, em litros (pessoas e animais). */
   water: number;
-  /** Feno dos camelos, em kg. */
+  /** Feno dos animais, em kg. */
   hay: number;
   /** Remédios, em unidades. */
   medicine: number;
@@ -25,13 +25,24 @@ export const CONSUMED: SupplyKey[] = ['food', 'water', 'hay'];
 
 const NONE: Supplies = { food: 0, water: 0, hay: 0, medicine: 0, fuel: 0, electricity: 0 };
 
+/** Calorias que uma pessoa gasta por dia, como no Caravaneer 2. */
+export const PERSON_KCAL = 2000;
+/**
+ * Calorias por kg da comida. Por enquanto há uma só, uma ração seca de viagem; com os tipos
+ * de comida, cada um terá o seu valor.
+ */
+export const FOOD_KCAL = 3500;
+
 /** Consumo por dia de cada pessoa e de cada camelo. */
-export const PERSON_PER_DAY: Supplies = { ...NONE, food: 1, water: 4 };
+export const PERSON_PER_DAY: Supplies = { ...NONE, food: PERSON_KCAL / FOOD_KCAL, water: 2.4 };
 export const CAMEL_PER_DAY: Supplies = { ...NONE, hay: 4, water: 8 };
 
-/** Com o que um jogo novo começa. */
-export const START_SUPPLIES: Supplies = { ...NONE, food: 30, water: 300, hay: 100 };
-export const START_CAMELS = 3;
+/**
+ * Com o que um jogo novo começa: uma pessoa a pé, sem transporte. Junto com os itens iniciais,
+ * cabe na carga de quem tem os atributos no valor inicial.
+ */
+export const START_SUPPLIES: Supplies = { ...NONE, food: 3, water: 12 };
+export const START_CAMELS = 0;
 
 /** Completa os suprimentos de saves antigos (que não tinham alguns recursos). */
 export function withDefaults(s: Partial<Supplies> | undefined): Supplies {

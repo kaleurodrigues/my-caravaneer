@@ -39,9 +39,11 @@ describe('equipamento', () => {
     expect(cargo).toEqual({ 'armadura-sucata': 2, 'camisa-lona': 1 });
   });
 
-  it('armadura e rifle ainda não têm animação do PixelLab', () => {
-    const { still } = JSON.parse(readFileSync('public/sprites/personagens/manifest.json', 'utf8'));
-    expect(still).toEqual(['armadura-sucata', 'rifle-sucata']);
+  it('toda peça vestível tem andando e parado do PixelLab, menos as marcadas como paradas', () => {
+    const { bodies, still } = JSON.parse(readFileSync('public/sprites/personagens/manifest.json', 'utf8'));
+    for (const body of ['masculino', 'feminino'])
+      for (const { worn } of ITEMS)
+        if (worn) expect(Object.keys(bodies[body].layers[worn.layer][worn.option]).sort()).toEqual(still.includes(`${body}/${worn.option}`) ? ['parado'] : ['andando', 'parado']);
   });
 
   it('a roupa desenhada no corpo segue o equipamento', () => {
@@ -53,7 +55,8 @@ describe('equipamento', () => {
   it('saves antigos ganham roupa e itens, e cada jogo tem a sua cópia', () => {
     const a = new WorldSession(createNewGameState(), () => {});
     expect(a.members).toHaveLength(1);
-    a.equip(0, 'armadura-sucata');
+    a.devItems();
+    expect(a.equip(0, 'rifle-sucata')).toBe(true);
     const b = new WorldSession(createNewGameState(), () => {});
     expect(b.members[0].equipment).toEqual(START_EQUIPMENT);
     expect(b.items).toEqual(START_ITEMS);
@@ -109,6 +112,9 @@ describe('equipamento', () => {
     const session = new WorldSession(createNewGameState(), (s) => (saved = JSON.parse(JSON.stringify(s))));
     render(<CampHud session={session} onLeave={() => {}} />);
     act(() => gameEvents.emit('camp-open', 'equipamento'));
+    fireEvent.click(screen.getByRole('button', { name: '+itens' }));
+    delete session.items['camisa-lona'];
+    session.items['rifle-sucata'] = 1;
     fireEvent.click(screen.getByRole('button', { name: 'Armadura de sucata' }));
     fireEvent.click(screen.getByRole('button', { name: 'Equipar' }));
     expect(screen.getByRole('button', { name: 'Tronco: Armadura de sucata' })).toBeTruthy();

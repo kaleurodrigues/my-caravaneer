@@ -50,8 +50,8 @@ export type CargoItems = Record<string, number>;
 /** Roupa com que todo personagem começa. */
 export const START_EQUIPMENT: Equipment = { tronco: 'camisa-lona', pernas: 'calca-lona' };
 
-/** Itens na carga de um jogo novo, até existir o inventário da caravana. */
-export const START_ITEMS: CargoItems = { 'armadura-sucata': 1, 'rifle-sucata': 1 };
+/** Itens na carga de um jogo novo: nenhum, só a roupa do corpo. */
+export const START_ITEMS: CargoItems = {};
 
 /** Itens da carga em ordem de campo, já com a quantidade; só os de `slot`, se ele for dado. */
 export function cargoList(cargo: CargoItems, slot: EquipSlot | null = null): { item: Item; count: number }[] {

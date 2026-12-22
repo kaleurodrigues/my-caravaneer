@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { pixelShadowTexture } from './drawing';
 import { gameEvents } from '../events';
 import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
+import { START_EQUIPMENT } from '../items/items';
+import { sharedCharacterSprites, type CharacterSprites, type Direction8 } from '../characters/sprites';
 import { smoothPoints, smoothPosition, type Path } from '../world/pathfinding';
 import { SIGNAL_KINDS, type SeenSignal } from '../world/signals';
 import { cityAt, getActiveSession, type WorldSession } from '../world/session';
@@ -45,6 +47,12 @@ const CHUNKS_PER_FRAME = 2;
 const CHUNK_CACHE = 220;
 /** Movimento do cursor (px) a partir do qual um clique vira arrasto. */
 const DRAG_THRESHOLD = 6;
+
+/** O jogador andando, quando a caravana não tem transporte. */
+const WALKER_KEY = 'mundo-jogador';
+const WALKER_FPS = 8;
+/** Direções a partir do leste, no sentido horário (y cresce para baixo). */
+const COMPASS: Direction8[] = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 
 const REFUSALS: Record<string, string> = {
   intransitavel: 'A caravana não consegue passar por aí.',
@@ -95,6 +103,7 @@ export class WorldScene extends Phaser.Scene {
   private hoverGfx!: Phaser.GameObjects.Graphics;
   private caravan!: Phaser.GameObjects.Sprite;
   private caravanShadow!: Phaser.GameObjects.Image;
+  private walker: { sprites: CharacterSprites; dir: Direction8; time: number; drawn: string } | null = null;
   private markers: Marker[] = [];
   private zoomIndex = ZOOMS.indexOf(DEFAULT_ZOOM);
   /**
@@ -177,6 +186,10 @@ export class WorldScene extends Phaser.Scene {
       .setVisible(false);
     this.caravanShadow = this.add.image(0, 0, pixelShadowTexture(this, 64, 14)).setDepth(4.9);
     this.caravan = this.add.sprite(0, 0, 'camelo-andando-leste-0').setOrigin(0.5, 0.8).setDepth(5);
+    this.walker = null;
+    // Até as folhas do personagem carregarem, ninguém aparece no lugar do camelo.
+    if (session.camels === 0) this.caravan.setVisible(false);
+    void this.loadWalker();
 
     const cam = this.cameras.main;
     // A câmera nunca mostra nada fora do mapa.
@@ -250,12 +263,20 @@ export class WorldScene extends Phaser.Scene {
     // A sombra fica sob os pés, um pouco para baixo e à direita.
     const s = this.caravan.scaleX;
     this.caravanShadow.setPosition(this.caravan.x + 4 * s, this.caravan.y + 1 * s);
+    const onFoot = this.session.camels === 0;
+    if (onFoot) this.updateWalker(delta);
+    else if (this.caravan.texture.key === WALKER_KEY) {
+      // Ganhou um transporte: volta a ser o camelo.
+      this.caravan.setTexture('camelo-andando-leste-0').setOrigin(0.5, 0.8);
+      this.caravanShadow.setTexture(pixelShadowTexture(this, 64, 14));
+      if (this.walker) this.walker.drawn = '';
+    }
     if (a.kind === 'travel') {
-      if (!this.caravan.anims.isPlaying) this.caravan.play('camelo-andando-leste');
+      if (!onFoot && !this.caravan.anims.isPlaying) this.caravan.play('camelo-andando-leste');
       this.caravan.anims.timeScale = this.session.paused ? 0 : this.session.speed;
       // A direção vem da reta do trecho, não do degrau da grade: assim ela não vira à toa.
       const [nx] = smoothPosition(a.path, Math.min(a.seg + 1, a.path.tiles.length - 1), 0);
-      if (Math.abs(nx - x) > 0.01) this.caravan.setFlipX(nx < x);
+      if (!onFoot && Math.abs(nx - x) > 0.01) this.caravan.setFlipX(nx < x);
       if (this.follow) this.centerOnCaravan();
     } else if (this.caravan.anims.isPlaying) {
       this.caravan.stop();
@@ -265,6 +286,51 @@ export class WorldScene extends Phaser.Scene {
     this.drawPath();
     this.applyScreenScale();
     this.drawCompass();
+  }
+
+  private async loadWalker(): Promise<void> {
+    try {
+      const sprites = await sharedCharacterSprites();
+      if (this.sys.isActive()) this.walker = { sprites, dir: 'south', time: 0, drawn: '' };
+    } catch {
+      // Sem as folhas, fica o camelo: melhor do que uma caravana invisível.
+      if (this.sys.isActive()) this.caravan.setVisible(true);
+    }
+  }
+
+  /** Sem transporte, a caravana no mapa é o próprio jogador, andando para onde a viagem vai. */
+  private updateWalker(delta: number): void {
+    const w = this.walker;
+    if (!w) return;
+    const { path, seg } = this.session.activity.kind === 'travel' ? this.session.activity : { path: null, seg: 0 };
+    if (path) {
+      const [nx, ny] = smoothPosition(path, Math.min(seg + 1, path.tiles.length - 1), 0);
+      const { x, y } = this.session.world;
+      if (Math.hypot(nx - x, ny - y) > 0.01) w.dir = COMPASS[(Math.round(Math.atan2(ny - y, nx - x) / (Math.PI / 4)) + 8) % 8];
+      if (!this.session.paused) w.time += (delta / 1000) * this.session.speed;
+    }
+    const { appearance: look, equipment = START_EQUIPMENT } = this.session.members[0];
+    // Peça sem caminhada do PixelLab: aparece com ela, mas sem mexer as pernas.
+    const anim = path && !w.sprites.isStill(look, equipment) ? 'andando' : 'parado';
+    const info = w.sprites.animation(look.body, anim);
+    const frame = anim === 'andando' ? Math.floor(w.time * WALKER_FPS) % info.frames : 0;
+    const drawn = `${anim}-${w.dir}-${frame}-${Object.values(equipment).join()}`;
+    if (drawn === w.drawn) return;
+    const first = !w.drawn;
+    w.drawn = drawn;
+    if (first && this.textures.exists(WALKER_KEY)) this.textures.remove(WALKER_KEY);
+    const tex = first
+      ? this.textures.createCanvas(WALKER_KEY, info.frameWidth, info.frameHeight)!
+      : (this.textures.get(WALKER_KEY) as Phaser.Textures.CanvasTexture);
+    const foot = info.footY ?? info.frameHeight;
+    tex.context.clearRect(0, 0, info.frameWidth, info.frameHeight);
+    w.sprites.draw(tex.context, look, anim, w.dir, frame, info.frameWidth / 2, foot, 1, equipment);
+    tex.refresh();
+    if (first) {
+      this.caravan.setTexture(WALKER_KEY).setFlipX(false).setVisible(true);
+      this.caravanShadow.setTexture(pixelShadowTexture(this, 26, 10));
+    }
+    this.caravan.setOrigin(0.5, foot / info.frameHeight);
   }
 
   /**

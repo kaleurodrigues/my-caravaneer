@@ -1,0 +1,75 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act } from 'react';
+import { gameEvents } from '../src/game/events';
+import { cargoLimit, cargoWeight, membersLoad } from '../src/game/items/cargo';
+import { WorldSession } from '../src/game/world/session';
+import { START_SUPPLIES } from '../src/game/world/supplies';
+import { createNewGameState, type GameState } from '../src/save/saveManager';
+import { CampHud } from '../src/ui/CampHud';
+
+afterEach(cleanup);
+
+describe('carga da caravana', () => {
+  it('soma o peso dos suprimentos e dos itens', () => {
+    expect(cargoWeight(START_SUPPLIES, {})).toBe(15);
+    expect(cargoWeight(START_SUPPLIES, { 'armadura-sucata': 2, 'rifle-sucata': 1 })).toBeCloseTo(31.2);
+  });
+
+  it('o limite soma os transportes e a sobra da carga pessoal', () => {
+    const s = new WorldSession(createNewGameState(), () => {});
+    expect(membersLoad(s.members)).toBeCloseTo(20.6); // 22 menos a roupa
+    expect(cargoLimit(s.members, { camelo: 3 })).toBeCloseTo(500.6);
+    // Jogo novo: sem transporte, e tudo cabe no que a pessoa carrega.
+    expect(s.crew).toBe(1);
+    expect(s.camels).toBe(0);
+    expect(s.cargo.limit).toBeCloseTo(20.6);
+    expect(s.cargo.weight).toBeLessThanOrEqual(s.cargo.limit);
+    // Vestir tira da carga e da sobra pessoal ao mesmo tempo.
+    s.items['rifle-sucata'] = 1;
+    const before = s.cargo;
+    s.equip(0, 'rifle-sucata');
+    expect(before.weight - s.cargo.weight).toBeCloseTo(4.2);
+    expect(before.limit - s.cargo.limit).toBeCloseTo(4.2);
+    // Quem já está com peso demais não ajuda, mas também não atrapalha.
+    expect(membersLoad([{ ...s.members[0], attributes: { ...s.members[0].attributes, vigor: 1 }, drawback: 'costas-ruins' }])).toBe(0);
+  });
+
+  it('descartar nunca passa do que existe', () => {
+    const s = new WorldSession(createNewGameState(), () => {});
+    expect(s.discardSupply('food', 999)).toBe(true);
+    expect(s.supplies.food).toBe(0);
+    expect(s.discardSupply('food', 1)).toBe(false);
+    expect(s.discardSupply('water', -5)).toBe(false);
+    s.items['rifle-sucata'] = 1;
+    expect(s.discardItem('rifle-sucata', 3)).toBe(true);
+    expect(s.discardItem('rifle-sucata', 1)).toBe(false);
+    expect(s.items).toEqual({});
+  });
+
+  it('a tela filtra, mostra detalhes e só descarta depois de confirmar', () => {
+    let saved: GameState | null = null;
+    const s = new WorldSession(createNewGameState(), (x) => (saved = JSON.parse(JSON.stringify(x))));
+    s.items['rifle-sucata'] = 1;
+    render(<CampHud session={s} onLeave={() => {}} />);
+    act(() => gameEvents.emit('camp-open', 'cargas'));
+    expect(screen.getByRole('dialog').textContent).toContain('19,2 kg de 20,6 kg');
+    fireEvent.click(screen.getByRole('button', { name: 'Equipamentos' }));
+    expect(screen.queryByRole('button', { name: 'Água: 12 L' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Tudo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Água: 12 L' }));
+    expect(screen.getByRole('region', { name: 'Detalhes' }).textContent).toContain('Dura 5 dias');
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar 5 L' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(s.supplies.water).toBe(12);
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar 5 L' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(saved!.supplies!.water).toBe(7);
+    fireEvent.click(screen.getByRole('button', { name: 'Rifle de sucata: 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(screen.queryByRole('button', { name: 'Rifle de sucata: 1' })).toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});

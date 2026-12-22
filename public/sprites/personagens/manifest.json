@@ -15,16 +15,16 @@
   "masculino": {
    "animations": {
     "andando": {
-     "frameWidth": 84,
-     "frameHeight": 84,
+     "frameWidth": 88,
+     "frameHeight": 88,
      "frames": 8,
-     "footY": 73
+     "footY": 75
     },
     "parado": {
-     "frameWidth": 84,
-     "frameHeight": 84,
+     "frameWidth": 88,
+     "frameHeight": 88,
      "frames": 8,
-     "footY": 72
+     "footY": 74
     }
    },
    "layers": {
@@ -46,18 +46,19 @@
       "parado": "masculino/cabelo-curto-parado.png"
      }
     },
-    "camisa": {
-     "inicial": {
-      "andando": "masculino/camisa-inicial-andando.png",
-      "parado": "masculino/camisa-inicial-parado.png"
-     },
-     "armadura-sucata": {
-      "parado": "masculino/camisa-armadura-sucata-parado.png"
-     }
-    },
     "maos": {
      "rifle-sucata": {
       "parado": "masculino/maos-rifle-sucata-parado.png"
+     }
+    },
+    "camisa": {
+     "armadura-sucata": {
+      "andando": "masculino/camisa-armadura-sucata-andando.png",
+      "parado": "masculino/camisa-armadura-sucata-parado.png"
+     },
+     "inicial": {
+      "andando": "masculino/camisa-inicial-andando.png",
+      "parado": "masculino/camisa-inicial-parado.png"
      }
     }
    }
@@ -65,16 +66,16 @@
   "feminino": {
    "animations": {
     "andando": {
-     "frameWidth": 84,
-     "frameHeight": 84,
+     "frameWidth": 88,
+     "frameHeight": 88,
      "frames": 8,
-     "footY": 75
+     "footY": 77
     },
     "parado": {
-     "frameWidth": 84,
-     "frameHeight": 84,
+     "frameWidth": 88,
+     "frameHeight": 88,
      "frames": 8,
-     "footY": 72
+     "footY": 74
     }
    },
    "layers": {
@@ -96,25 +97,26 @@
       "parado": "feminino/cabelo-rabo-parado.png"
      }
     },
+    "maos": {
+     "rifle-sucata": {
+      "andando": "feminino/maos-rifle-sucata-andando.png",
+      "parado": "feminino/maos-rifle-sucata-parado.png"
+     }
+    },
     "camisa": {
+     "armadura-sucata": {
+      "andando": "feminino/camisa-armadura-sucata-andando.png",
+      "parado": "feminino/camisa-armadura-sucata-parado.png"
+     },
      "inicial": {
       "andando": "feminino/camisa-inicial-andando.png",
       "parado": "feminino/camisa-inicial-parado.png"
-     },
-     "armadura-sucata": {
-      "parado": "feminino/camisa-armadura-sucata-parado.png"
-     }
-    },
-    "maos": {
-     "rifle-sucata": {
-      "parado": "feminino/maos-rifle-sucata-parado.png"
      }
     }
    }
   }
  },
  "still": [
-  "armadura-sucata",
-  "rifle-sucata"
+  "masculino/rifle-sucata"
  ]
 }

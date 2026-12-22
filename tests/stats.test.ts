@@ -51,7 +51,9 @@ describe('status e perícias', () => {
 
   it('sedento e glutão gastam mais suprimentos', () => {
     const day = consumption(24, 2, 0, extraPerDay([{ drawback: 'sedento' }, { drawback: 'glutao' }]));
-    expect([day.food, day.water]).toEqual([2.5, 10]);
+    // Cada um gasta 2.000 calorias (3.500 por kg) e 2,4 L; o glutão e o sedento, metade a mais.
+    expect(day.food).toBeCloseTo((2.5 * 2000) / 3500);
+    expect(day.water).toBeCloseTo(2.5 * 2.4);
   });
 
   it('cada nível custa 100 a mais e dá 10 pontos de perícia; atributo só a cada 4', () => {

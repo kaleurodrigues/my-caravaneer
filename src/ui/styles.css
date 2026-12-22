@@ -1683,3 +1683,64 @@ body,
 .equip-skills .skill-attrs + .points-edit {
   margin-left: 0.5rem;
 }
+
+/* Carga: a mesma moldura da tela de equipamento, em três colunas. */
+.hud > .equip-screen.cargo-screen {
+  grid-template-columns: 14rem minmax(0, 1fr) 16.5rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'top top top' 'side list details';
+}
+.cargo-side { grid-area: side; }
+.cargo-list { grid-area: list; }
+.cargo-details {
+  grid-area: details;
+  align-items: center;
+}
+.cargo-side .camp-row {
+  gap: 0.4rem;
+}
+.cargo-total {
+  text-align: center;
+  font-weight: bold;
+}
+.cargo-side .short {
+  text-align: center;
+}
+.cargo-categories {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.cargo-list .equip-item strong {
+  color: #ffd27a;
+}
+.cargo-list .item-box.big .item-icon,
+.cargo-details .item-box.big .item-icon {
+  width: auto;
+  height: auto;
+  zoom: 2;
+}
+.cargo-name {
+  font-size: 1.15rem;
+  color: #ffd27a;
+}
+.cargo-text {
+  margin: 0;
+  text-align: center;
+}
+.cargo-facts,
+.cargo-discard {
+  align-self: stretch;
+}
+.cargo-discard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  text-align: center;
+}
+.cargo-discard input {
+  width: 100%;
+  accent-color: #d9a441;
+}

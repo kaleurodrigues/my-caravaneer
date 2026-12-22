@@ -299,6 +299,9 @@ export function EquipmentScreen({ session, onClose }: Props) {
                 +{n} XP
               </button>
             ))}
+            <button title="Põe um de cada item na carga" onClick={() => session.devItems()}>
+              +itens
+            </button>
           </div>
         )}
         <HudButton title="Fechar (Esc)" onClick={onClose}>
