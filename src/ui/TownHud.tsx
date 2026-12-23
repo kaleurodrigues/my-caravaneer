@@ -1,11 +1,11 @@
-import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { gameEvents } from '../game/events';
 import { productById } from '../game/items/products';
 import type { TownPlaceId } from '../game/town/layout';
 import { FACTION_TRADE, FORBIDDEN } from '../game/world/market';
 import { formatClock, type WorldSession } from '../game/world/session';
 import { REGIONS, SETTLEMENT_LABELS, type Settlement } from '../game/world/worldMap';
-import { HudButton } from './hudParts';
+import { Icon } from './hudParts';
 import { MarketScreen } from './MarketScreen';
 
 interface Props {
@@ -31,6 +31,23 @@ const PENDING: Partial<Record<Panel, string>> = {
   clinica: 'A clínica ainda vai ser feita.',
   escola: 'A escola ainda vai ser feita.',
 };
+
+const MENU_PATH = `${import.meta.env.BASE_URL}sprites/menu-cidade/`;
+const art = (name: string) => `url("${MENU_PATH}${name}.png")`;
+
+/** Ícone de uma cor só, pintado com a cor do texto. */
+function MenuIcon({ name }: { name: string }) {
+  return <i className="town-icon" style={{ '--icone': art(`icone-${name}`) } as CSSProperties} aria-hidden />;
+}
+
+function MenuItem({ icon, title, className = '', onClick, children }: { icon: string; title: string; className?: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button className={`town-item ${className}`} title={title} onClick={onClick}>
+      <MenuIcon name={icon} />
+      <span>{children}</span>
+    </button>
+  );
+}
 
 const num = (n: number, digits = 1) => n.toLocaleString('pt-BR', { maximumFractionDigits: digits });
 const names = (ids: string[]) => ids.map((id) => productById(id)!.name.replace(/ \(.*\)/, '')).join(', ');
@@ -78,48 +95,55 @@ export function TownHud({ session, onCamp, onLeave }: Props) {
   const { cityHere: place, market, cargo, state } = session;
   if (!place) return null;
   const panel = open && open !== 'mercado' ? open : null;
+  const theme = Object.fromEntries(['moldura', 'fundo', 'faixa'].map((p) => [`--${p}`, art(`${place.faction}-${p}`)])) as CSSProperties;
   return (
-    <div className="hud">
-      <div className="hud-plate town-name">
-        <div className="hud-title">{place.name}</div>
-        <div className="hud-kind">{SETTLEMENT_LABELS[session.settlementType(place)]}</div>
-      </div>
-      <nav className="hud-plate town-menu" aria-label="Opções da localidade">
-        <HudButton title="Comprar e vender" onClick={() => setOpen('mercado')}>
+    <div className={`hud town-hud town-${place.faction}`} style={theme}>
+      <nav className="town-card town-menu" aria-label="Opções da localidade">
+        <header className="town-head">
+          <img src={`${MENU_PATH}${place.faction}-emblema.png`} alt="" />
+          <h1 className="town-name">{place.name}</h1>
+          <p>
+            {SETTLEMENT_LABELS[session.settlementType(place)]} · {REGIONS[place.region].name}
+          </p>
+        </header>
+        <MenuItem icon="mercado" title="Comprar e vender" onClick={() => setOpen('mercado')}>
           Mercado
-        </HudButton>
+        </MenuItem>
         {(['estatisticas', 'contratar', 'industrias'] as const).map((id) => (
-          <HudButton key={id} title={PANEL_TITLES[id]} onClick={() => setOpen(id)}>
+          <MenuItem key={id} icon={id} title={PANEL_TITLES[id]} onClick={() => setOpen(id)}>
             {PANEL_TITLES[id]}
-          </HudButton>
+          </MenuItem>
         ))}
-        <HudButton title="Membros, equipamento e carga" onClick={onCamp}>
+        <MenuItem icon="caravana" title="Membros, equipamento e carga" onClick={onCamp}>
           Caravana
-        </HudButton>
-        <HudButton title="Voltar ao mapa (Esc)" onClick={onLeave}>
+        </MenuItem>
+        <MenuItem icon="partir" className="town-leave" title="Voltar ao mapa (Esc)" onClick={onLeave}>
           Partir
-        </HudButton>
+        </MenuItem>
       </nav>
-      <div className="hud-plate town-status">
-        <span className={cargo.weight > cargo.limit ? 'short' : ''}>
-          Carga: {num(cargo.weight)} de {num(cargo.limit)} kg
+      <div className="town-status">
+        <span className={cargo.weight > cargo.limit ? 'short' : ''} title="Carga da caravana">
+          <MenuIcon name="carga" />
+          {num(cargo.weight)} de {num(cargo.limit)} kg
         </span>
-        <span>Dinheiro: {num(state.money, 2)}</span>
-        <span>
+        <span title="Dinheiro">
+          <Icon name="moeda" />
+          {num(state.money, 2)}
+        </span>
+        <span title="Data">
+          <Icon name="relogio" />
           Dia {state.day} · {formatClock(session.world.hour)}
         </span>
       </div>
       {open === 'mercado' && market && <MarketScreen session={session} market={market} placeName={place.name} onClose={() => setOpen(null)} />}
       {panel && (
         <div className="game-menu-backdrop" onClick={() => setOpen(null)}>
-          <div className="hud-plate camp-panel" role="dialog" aria-label={PANEL_TITLES[panel]} onClick={(e) => e.stopPropagation()}>
-            <div className="hud-title game-menu-title">{PANEL_TITLES[panel]}</div>
-            <div className="camp-content">
-              {panel === 'estatisticas' ? <Statistics session={session} place={place} /> : <p className="camp-pending">{PENDING[panel]}</p>}
-            </div>
-            <HudButton title="Fechar (Esc)" onClick={() => setOpen(null)}>
+          <div className="town-card town-panel" role="dialog" aria-label={PANEL_TITLES[panel]} onClick={(e) => e.stopPropagation()}>
+            <h2>{PANEL_TITLES[panel]}</h2>
+            {panel === 'estatisticas' ? <Statistics session={session} place={place} /> : <p>{PENDING[panel]}</p>}
+            <button className="town-item town-close" title="Fechar (Esc)" onClick={() => setOpen(null)}>
               Fechar
-            </HudButton>
+            </button>
           </div>
         </div>
       )}

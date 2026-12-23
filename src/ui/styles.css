@@ -1818,43 +1818,163 @@ body,
   border: 1px solid rgba(168, 120, 74, 0.6);
 }
 
-/* Localidade: nome em cima, menu à direita e a situação da caravana embaixo. */
-.hud > .town-name {
-  position: absolute;
-  top: 0.6rem;
-  left: calc((100% - 17rem) / 2);
-  transform: translateX(-50%);
-  text-align: center;
+/* Localidade: menu à direita, no material e nas cores da facção, e uma linha fina de informações embaixo. */
+.town-hud {
+  --cor: #e8963c;
+  --claro: #f7e6c0;
+}
+.town-aguadeiros {
+  --cor: #6fd6d2;
+}
+.town-xerifes {
+  --cor: #f0c95c;
+}
+.town-sucateiros {
+  --cor: #bcd653;
+}
+.town-legiao {
+  --cor: #f0705c;
+}
+.town-card {
+  color: var(--claro);
+  border: 24px solid transparent;
+  border-image: var(--moldura) 12 / 24px stretch;
+  background: var(--faixa) top left / 64px 24px repeat-x padding-box, var(--fundo) top left / 64px 64px padding-box;
+  image-rendering: pixelated;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+  filter: drop-shadow(0 6px 0 rgba(20, 10, 6, 0.4));
+}
+/* O fundo entra um pouco por baixo da moldura, que tem a parte de dentro vazia. */
+.town-card {
+  background-clip: border-box;
+  background-origin: padding-box;
 }
 .hud > .town-menu {
   position: absolute;
-  top: 50%;
-  right: 0.6rem;
+  top: calc(50% - 1rem);
+  right: 0.8rem;
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
-  width: 16rem;
+  width: 17.5rem;
 }
-.town-menu .hud-button {
-  width: 100%;
-  justify-content: center;
+.town-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  text-align: center;
+}
+.town-head img {
+  width: 56px;
+  height: 56px;
+  image-rendering: pixelated;
+}
+.town-head h1,
+.town-panel h2 {
+  margin: 0.2rem 0 0;
+  font-size: 1.45rem;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  line-height: 1.15;
+  color: var(--cor);
+}
+.town-head p {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+.town-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 2.5rem;
+  padding: 0 0.6rem;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: var(--claro);
+  text-shadow: inherit;
+  background: none;
+  border: none;
+  border-left: 4px solid transparent;
+  box-shadow: 0 -2px 0 rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+}
+.town-item:hover,
+.town-item:focus-visible {
+  color: var(--cor);
+  border-left-color: var(--cor);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.1));
+  outline: none;
+}
+.town-item:active {
+  background: rgba(0, 0, 0, 0.55);
+}
+.town-leave {
+  margin-top: 0.6rem;
+  color: var(--cor);
+}
+.town-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background: currentColor;
+  -webkit-mask: var(--icone) center / contain no-repeat;
+  mask: var(--icone) center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.town-item .town-icon {
+  color: var(--cor);
 }
 .hud > .town-status {
   position: absolute;
-  left: 0.6rem;
-  right: 0.6rem;
-  bottom: 0.4rem;
+  inset: auto 0 0;
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+  justify-content: center;
+  gap: 2.5rem;
+  padding: 0.2rem 1rem;
+  font-size: 0.95rem;
+  color: var(--claro);
+  text-shadow: 0 1px 0 #000;
+  background: rgba(29, 18, 14, 0.78);
+  border-top: 2px solid var(--cor);
+}
+.town-status span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.town-status .hud-icon,
+.town-status .town-icon {
+  width: auto;
+  height: 16px;
+}
+.town-status .town-icon {
+  width: 16px;
+}
+.town-status .short {
+  color: #ff8a6c;
+}
+.town-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 21rem;
+  max-width: 32rem;
+}
+.town-panel h2 {
+  margin: 1.6rem 0 0.4rem;
+  text-align: center;
+}
+.town-close {
+  justify-content: center;
+  margin-top: 0.6rem;
 }
 .town-fact {
   display: flex;
   flex-direction: column;
-  max-width: 28rem;
   padding: 0.25rem 0;
 }
 .town-fact strong {
-  color: #ffd27a;
+  color: var(--cor);
 }
