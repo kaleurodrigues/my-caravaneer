@@ -5,7 +5,7 @@ import type { TownPlaceId } from '../game/town/layout';
 import { FACTION_TRADE, FORBIDDEN } from '../game/world/market';
 import { formatClock, type WorldSession } from '../game/world/session';
 import { REGIONS, SETTLEMENT_LABELS, type Settlement } from '../game/world/worldMap';
-import { Icon } from './hudParts';
+import { HUD_PATH } from './hudAssets';
 import { MarketScreen } from './MarketScreen';
 
 interface Props {
@@ -40,6 +40,17 @@ function MenuIcon({ name }: { name: string }) {
   return <i className="town-icon" style={{ '--icone': art(`icone-${name}`) } as CSSProperties} aria-hidden />;
 }
 
+/** Um dado da placa de baixo: ícone, nome e valor. */
+function Fact({ icon, label, over, children }: { icon: string; label: string; over?: boolean; children: ReactNode }) {
+  return (
+    <div className={over ? 'short' : undefined}>
+      <img src={icon} alt="" />
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
 function MenuItem({ icon, title, className = '', onClick, children }: { icon: string; title: string; className?: string; onClick: () => void; children: ReactNode }) {
   return (
     <button className={`town-item ${className}`} title={title} onClick={onClick}>
@@ -72,7 +83,7 @@ function Statistics({ session, place }: { session: WorldSession; place: Settleme
   );
 }
 
-/** Interface de uma localidade: o menu à direita, a situação da caravana embaixo e a tela aberta. */
+/** Interface de uma localidade: o menu à direita, a placa com a situação da caravana embaixo e a tela aberta. */
 export function TownHud({ session, onCamp, onLeave }: Props) {
   const [open, setOpen] = useState<'mercado' | Panel | null>(null);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
@@ -121,20 +132,20 @@ export function TownHud({ session, onCamp, onLeave }: Props) {
           Partir
         </MenuItem>
       </nav>
-      <div className="town-status">
-        <span className={cargo.weight > cargo.limit ? 'short' : ''} title="Carga da caravana">
-          <MenuIcon name="carga" />
-          {num(cargo.weight)} de {num(cargo.limit)} kg
-        </span>
-        <span title="Dinheiro">
-          <Icon name="moeda" />
+      <dl className="town-card town-status">
+        <Fact icon={`${MENU_PATH}carga.png`} label="Carga" over={cargo.weight > cargo.limit}>
+          {num(cargo.weight)} <small>/ {num(cargo.limit)} kg</small>
+          <i className="town-load">
+            <i style={{ width: `${Math.min(100, (cargo.weight / cargo.limit) * 100)}%` }} />
+          </i>
+        </Fact>
+        <Fact icon={`${HUD_PATH}moeda.png`} label="Dinheiro">
           {num(state.money, 2)}
-        </span>
-        <span title="Data">
-          <Icon name="relogio" />
-          Dia {state.day} · {formatClock(session.world.hour)}
-        </span>
-      </div>
+        </Fact>
+        <Fact icon={`${HUD_PATH}relogio.png`} label={`Dia ${state.day}`}>
+          {formatClock(session.world.hour)}
+        </Fact>
+      </dl>
       {open === 'mercado' && market && <MarketScreen session={session} market={market} placeName={place.name} onClose={() => setOpen(null)} />}
       {panel && (
         <div className="game-menu-backdrop" onClick={() => setOpen(null)}>

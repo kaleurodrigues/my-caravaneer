@@ -6,8 +6,10 @@ Saída em public/sprites/menu-cidade:
   <facção>-fundo.png    32x32, textura que se repete dentro da moldura
   <facção>-faixa.png    32x12, faixa do topo, que se repete na horizontal
   <facção>-emblema.png  28x28, medalhão da facção
+  carga.png             32x32, caixote com sacos, para a placa de baixo
   icone-<opção>.png     16x16, em branco: a cor vem do CSS (máscara)
 """
+import importlib.util
 import math
 import os
 
@@ -281,22 +283,25 @@ ICONS = {
 ................
 ................
 """,
-    "carga": """
-.##############.
-.##############.
-.##..........##.
-.##.#......#.##.
-.##..#....#..##.
-.##...#..#...##.
-.##....##....##.
-.##...#..#...##.
-.##..#....#..##.
-.##.#......#.##.
-.##..........##.
-.##############.
-.##############.
-""",
 }
+
+
+def cargo_icon():
+    """Caixote com sacos, nos voxels do acampamento."""
+    spec = importlib.util.spec_from_file_location("acampamento", os.path.join(os.path.dirname(os.path.abspath(__file__)), "09_acampamento.py"))
+    iso = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(iso)
+    made = {}
+    iso.save = made.__setitem__
+    m = iso.Model()
+    m.crate(-7, -7, 0, 14, 14, 13)
+    m.ell(-2, -2, 15, 5, 5, 4, "lona")
+    m.ell(-2, -2, 19, 2, 2, 2, "lona")
+    iso.render("carga", m)
+    img = made["carga"].crop(made["carga"].getbbox())
+    out = Image.new("RGBA", (32, 32))
+    out.paste(img, ((32 - img.width) // 2, 32 - img.height))
+    return out
 
 
 def icon(art):
@@ -316,4 +321,5 @@ if __name__ == "__main__":
             draw(f).save(os.path.join(OUT, f"{f}-{name}.png"))
     for name, art in ICONS.items():
         icon(art).save(os.path.join(OUT, f"icone-{name}.png"))
+    cargo_icon().save(os.path.join(OUT, "carga.png"))
     print("ok")
