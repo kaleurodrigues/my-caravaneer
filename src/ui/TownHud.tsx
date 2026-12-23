@@ -67,7 +67,7 @@ const num = (n: number, digits = 1) => n.toLocaleString('pt-BR', { maximumFracti
 const names = (ids: string[]) => ids.map((id) => productById(id)!.name.replace(/ \(.*\)/, '')).join(', ');
 
 function Statistics({ session, place }: { session: WorldSession; place: Settlement }) {
-  const { makes, needs } = tradeOf(place.faction, session.settlementType(place), place.id);
+  const { makes, needs, uses, wants } = tradeOf(place.faction, session.settlementType(place), place.id);
   const banned = FORBIDDEN[place.faction];
   const Row = ({ label, children }: { label: string; children: ReactNode }) => (
     <div className="town-fact">
@@ -81,7 +81,8 @@ function Statistics({ session, place }: { session: WorldSession; place: Settleme
       <Row label="Facção">{REGIONS[place.region].name}</Row>
       <Row label="Lojas e serviços">{(session.market?.places ?? []).map((id) => PLACE_LABELS[id]).join(', ')}</Row>
       <Row label="Vende barato">{names(makes)}</Row>
-      <Row label="Paga bem por">{names(needs)}</Row>
+      <Row label="Paga bem por">{names([...needs, ...uses])}</Row>
+      {wants.length > 0 && <Row label="Também procura">{names(wants)}</Row>}
       {banned && <Row label="Proibido">{names(banned)}</Row>}
     </>
   );

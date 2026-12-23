@@ -97,28 +97,31 @@ describe('mercado', () => {
       }
       // A cidade paga bem pelo que usa para fabricar.
       const town = tradeOf(f, 'cidade');
-      for (const id of inputs) expect(town.needs, `${f} cidade ${id}`).toContain(id);
+      for (const id of inputs) expect([...town.needs, ...town.uses], `${f} cidade ${id}`).toContain(id);
       const mine = villages.filter((s) => s.faction === f);
       for (const s of mine) {
         const here = tradeOf(f, s.type, s.id);
         const goods = here.makes.filter((id) => branches.flat().includes(id));
         expect(goods.length, s.name).toBeGreaterThan(0);
-        expect(here.makes.filter((id) => here.needs.includes(id)), s.name).toEqual([]);
+        expect(here.makes.filter((id) => [...here.needs, ...here.wants].includes(id)), s.name).toEqual([]);
         // Entre as três vizinhas mais próximas, alguma paga bem por algo daqui.
         const near = mine
           .filter((x) => x !== s)
           .sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))
           .slice(0, 3);
-        expect(near.some((x) => tradeOf(f, x.type, x.id).needs.some((id) => goods.includes(id))), s.name).toBe(true);
+        expect(near.some((x) => tradeOf(f, x.type, x.id).wants.some((id) => goods.includes(id))), s.name).toBe(true);
       }
     }
     // O vilarejo vende barato ao vizinho que precisa, com lucro.
     const from = maker('nomades', 'carne-bovina');
-    const buyer = villages.find((x) => x.faction === 'nomades' && tradeOf('nomades', x.type, x.id).needs.includes('carne-bovina'))!;
+    const buyer = villages.find((x) => x.faction === 'nomades' && tradeOf('nomades', x.type, x.id).wants.includes('carne-bovina'))!;
     const to = new Market(buyer, buyer.type, { at: 1, delta: {} }, 4);
     expect(from.place.id).not.toBe(to.place.id);
-    expect(to.offer(productById('carne-bovina')!)!.role).toBe('needs');
-    expect(to.sellTotal(offer(to, 'carne-bovina'), 5)).toBeGreaterThan(1.3 * from.buyTotal(offer(from, 'carne-bovina'), 5));
+    expect(to.offer(productById('carne-bovina')!)!.role).toBe('wants');
+    expect(to.sellTotal(offer(to, 'carne-bovina'), 5)).toBeGreaterThan(1.1 * from.buyTotal(offer(from, 'carne-bovina'), 5));
+    // A falta leve paga menos que a falta cheia de outra facção.
+    const far = market('legiao');
+    expect(far.sellTotal(offer(far, 'carne-bovina'), 5)).toBeGreaterThan(to.sellTotal(offer(to, 'carne-bovina'), 5) * 1.1);
   });
 
   it('toda loja compra de tudo, mas a loja errada paga a metade e não vende o que não é dela', () => {

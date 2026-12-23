@@ -86,18 +86,28 @@ function branchGoods(faction: Faction, type: SettlementType, id: string): string
  * O que uma localidade vende barato e o que ela paga bem para ter. Sem o id, vale a lista da facção
  * inteira para aquele tier, sem dividir por ramo.
  */
-export function tradeOf(faction: Faction, type: SettlementType, id?: string): { makes: string[]; needs: string[] } {
+export interface Trade {
+  /** Produzido aqui: sai barato. */
+  makes: string[];
+  /** A facção inteira não produz: falta cheia, paga o preço mais alto. */
+  needs: string[];
+  /** A cidade usa para fabricar: paga bem. */
+  uses: string[];
+  /** Um vizinho da mesma facção produz: falta leve, paga um pouco acima do normal. */
+  wants: string[];
+}
+export function tradeOf(faction: Faction, type: SettlementType, id?: string): Trade {
   const { makes, needs } = FACTION_TRADE[faction];
   const { branches, city, inputs } = CHAIN[faction];
   const product = (x: string) => PRODUCTS.find((y) => y.id === x)!;
   // Animais, veículos e armas: quem decide é a loja, pelo tier.
   const shops = makes.filter((x) => soldInShop(product(x), faction, type));
-  if (type === 'cidade') return { makes: [...city, ...shops], needs: [...needs, ...inputs.filter((x) => !city.includes(x))] };
+  if (type === 'cidade') return { makes: [...city, ...shops], needs, uses: inputs.filter((x) => !city.includes(x) && !needs.includes(x)), wants: [] };
   const all = branches.flat();
-  if (id === undefined) return { makes: [...all, ...shops], needs };
+  if (id === undefined) return { makes: [...all, ...shops], needs, uses: [], wants: [] };
   const mine = branchGoods(faction, type, id);
   const wanted = [...all, ...city].filter((x) => !mine.includes(x) && !needs.includes(x));
-  return { makes: [...mine, ...shops], needs: [...needs, ...new Set(wanted)] };
+  return { makes: [...mine, ...shops], needs, uses: [], wants: [...new Set(wanted)] };
 }
 
 /** O que cada facção proíbe de comprar e vender. */
@@ -137,7 +147,7 @@ const TRANSPORT_SIZE: Record<SettlementType, number> = {
   'forte-medio': 6,
 };
 /** Estoque normal, em relação ao de referência. */
-const LEVEL = { makes: 1.4, normal: 1, needs: 0.4 };
+const LEVEL = { makes: 1.4, normal: 1, wants: 0.7, uses: 0.55, needs: 0.4 };
 /** Loja que não trabalha com o produto compra assim mesmo, mas paga só esta parte do valor. */
 export const WRONG_SHOP = 0.5;
 /** Parte da diferença para o normal que some a cada dia. */
@@ -161,7 +171,7 @@ export interface Offer {
   product: Product;
   /** Unidades à venda. */
   stock: number;
-  role: 'makes' | 'normal' | 'needs';
+  role: keyof typeof LEVEL;
   /** A loja não trabalha com o produto: não vende, e compra pagando menos. */
   wrong?: boolean;
 }
@@ -170,7 +180,7 @@ export class Market {
   /** Lojas e serviços da localidade. */
   readonly places: TownPlaceId[];
   /** O que sai barato e o que vale mais aqui. */
-  readonly trade: { makes: string[]; needs: string[] };
+  readonly trade: Trade;
 
   constructor(
     readonly place: Pick<Settlement, 'id' | 'faction'>,
@@ -192,8 +202,9 @@ export class Market {
   offer(product: Product, shop?: ShopId): Offer | null {
     const { faction } = this.place;
     if (FORBIDDEN[faction]?.includes(product.id)) return null;
-    const { makes, needs } = this.trade;
-    const role = makes.includes(product.id) ? 'makes' : needs.includes(product.id) ? 'needs' : 'normal';
+    const { makes, needs, uses, wants } = this.trade;
+    const has = (list: string[]) => list.includes(product.id);
+    const role = has(makes) ? 'makes' : has(needs) ? 'needs' : has(uses) ? 'uses' : has(wants) ? 'wants' : 'normal';
     const sold =
       soldInShop(product, faction, this.type) ??
       (role === 'makes' || ESSENTIAL.includes(product.id) || (this.type === 'cidade' && !NEVER_SOLD.includes(product.id)));

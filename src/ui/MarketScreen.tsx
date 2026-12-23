@@ -44,7 +44,7 @@ const CATEGORIES: { id: string; label: string; sorts: string[] }[] = [
   { id: 'veiculos', label: 'Veículos', sorts: ['vehicle'] },
 ];
 
-const ROLE: Record<Offer['role'], string> = { makes: 'Produzido aqui', needs: 'Em falta aqui', normal: '' };
+const ROLE: Record<Offer['role'], string> = { makes: 'Produzido aqui', needs: 'Em falta aqui', uses: 'Usado na produção daqui', wants: 'Procurado aqui', normal: '' };
 
 const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 const cash = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -226,7 +226,7 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
               <span>{p.name}</span>
               <span className={`market-item-line${o.wrong ? ' market-wrong' : ''}`}>
                 <span>x{num(have - (basket[p.id] ?? 0))}</span>
-                <span className={side === 'take' && o.role === 'makes' ? 'market-cheap' : side === 'give' && o.role === 'needs' ? 'market-dear' : ''}>$ {cash(price(side, o, 1))}</span>
+                <span className={side === 'take' && o.role === 'makes' ? 'market-cheap' : side === 'give' && o.role !== 'makes' && o.role !== 'normal' ? 'market-dear' : ''}>$ {cash(price(side, o, 1))}</span>
               </span>
             </button>
           );
