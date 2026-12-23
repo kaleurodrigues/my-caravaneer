@@ -195,11 +195,11 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
   const shelf = (side: Side) => {
     const basket = side === 'give' ? give : take;
     const { categories, filter } = filterOf(side);
-    const rows = all.filter((o) => has(side, o) && (filter.id === 'tudo' || filter.sorts.includes(sort(o.product))));
+    const rows = all.filter((o) => has(side, o) && (side === 'take' || filter.id === 'tudo' || filter.sorts.includes(sort(o.product))));
     return (
       <>
-        {/* Com uma categoria só, não há o que filtrar. */}
-        {categories.length > 2 && (
+        {/* Só a sua carga tem filtro; a loja mostra tudo. Com uma categoria só, não há o que filtrar. */}
+        {side === 'give' && categories.length > 2 && (
           <div className="market-filter" role="group" aria-label={side === 'give' ? 'Filtrar a sua carga' : 'Filtrar a loja'}>
             {categories.map((c) => (
               <button key={c.id} className={`equip-item${c === filter ? ' on' : ''}`} title={c.label} aria-label={c.label} aria-pressed={c === filter} onClick={() => setChosen((now) => ({ ...now, [side]: c.id }))}>

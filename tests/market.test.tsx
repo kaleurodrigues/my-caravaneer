@@ -149,7 +149,7 @@ describe('mercado', () => {
     // Cada lado filtra por conta própria: a carga inicial tem alimentos e suprimentos.
     const mine = screen.getByRole('group', { name: 'Filtrar a sua carga' });
     expect([...mine.querySelectorAll('button')].map((b) => b.title)).toEqual(['Tudo', 'Alimentos', 'Suprimentos']);
-    expect(screen.getByRole('group', { name: 'Filtrar a loja' }).querySelector('[title=\'Comércio\']')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Filtrar a loja' })).toBeNull();
     fireEvent.click(mine.querySelectorAll('button')[1]);
     expect(document.querySelector('.market-mine .market-shelf')!.textContent).not.toContain('Água');
     expect(document.querySelector('.market-theirs .market-shelf')!.textContent).toContain('Água');
