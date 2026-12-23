@@ -95,7 +95,7 @@ describe('acampamento', () => {
     expect(screen.getByText('12 L')).toBeTruthy();
     act(() => gameEvents.emit('camp-open', 'transportes'));
     expect(screen.queryByText('Camelos')).toBeNull(); // o jogo começa sem transporte
-    s.state.camels = 3;
+    s.state.transports = { camelo: 3 };
     act(() => s.say(''));
     act(() => gameEvents.emit('camp-open', 'membros'));
     act(() => gameEvents.emit('camp-open', 'transportes'));

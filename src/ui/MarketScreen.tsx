@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import type { ProductCategory } from '../game/items/products';
+import { MAX_TRANSPORTS } from '../game/camp/limits';
+import type { Product, ProductCategory } from '../game/items/products';
+import { CART_FACTOR, TRANSPORTS, transportCount } from '../game/items/transports';
 import type { Market, Offer } from '../game/world/market';
 import type { WorldSession } from '../game/world/session';
 import { HudButton } from './hudParts';
@@ -17,6 +19,7 @@ const CATEGORIES: { id: ProductCategory | 'tudo'; label: string }[] = [
   { id: 'alimentos', label: 'Alimentos' },
   { id: 'comercio', label: 'Comércio' },
   { id: 'equipamentos', label: 'Equipamentos' },
+  { id: 'transportes', label: 'Transportes' },
 ];
 
 const ROLE: Record<Offer['role'], string> = { makes: 'Produzido aqui', needs: 'Em falta aqui', normal: '' };
@@ -24,6 +27,17 @@ const ROLE: Record<Offer['role'], string> = { makes: 'Produzido aqui', needs: 'E
 const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 const coins = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
 const weight = (n: number) => (n < 1 ? `${num(n * 1000)} g` : `${num(n)} kg`);
+
+/** O que interessa saber de cada produto antes de negociar. */
+function facts(p: Product): [label: string, value: string][] {
+  if (p.category !== 'transportes') return [['Peso de cada', weight(p.weight)]];
+  const t = TRANSPORTS[p.transport];
+  if (t.kind === 'cart') return [['Leva até', `${num(t.load)} kg`]];
+  const load: [string, string] = ['Carrega', `${num(t.load)} kg`];
+  if (t.kind === 'vehicle') return [load, ['Combustível em 100 km', `${num(t.fuel)} L`]];
+  return [load, ['Feno por dia', `${num(t.hay)} kg`], ['Água por dia', `${num(t.water)} L`]];
+}
+const isCart = (p: Product) => p.category === 'transportes' && TRANSPORTS[p.transport].kind === 'cart';
 
 /** Um lado da negociação: quanto, o total e o botão. */
 function Deal({ label, max, total, onDeal, why }: { label: string; max: number; total: (n: number) => number; onDeal: (n: number) => void; why: string }) {
@@ -87,6 +101,12 @@ export function MarketScreen({ session, market, placeName, onClose }: Props) {
             {num(load)} de {num(limit)} kg
           </div>
         </div>
+        <div className="camp-row">
+          <span>Transportes</span>
+          <span className="num">
+            {transportCount(session.transports)} de {MAX_TRANSPORTS}
+          </span>
+        </div>
         <h3>Mostrar</h3>
         <div className="cargo-categories">
           {CATEGORIES.map((c) => (
@@ -128,31 +148,44 @@ export function MarketScreen({ session, market, placeName, onClose }: Props) {
             <strong className="cargo-name">{selected.product.name}</strong>
             {ROLE[selected.role] && <span className={selected.role === 'makes' ? 'market-cheap' : 'market-dear'}>{ROLE[selected.role]}</span>}
             <div className="cargo-facts">
-              <div className="camp-row">
-                <span>Peso de cada</span>
-                <span className="num">{weight(selected.product.weight)}</span>
-              </div>
+              {facts(selected.product).map(([label, value]) => (
+                <div className="camp-row" key={label}>
+                  <span>{label}</span>
+                  <span className="num">{value}</span>
+                </div>
+              ))}
               <div className="camp-row">
                 <span>Você tem</span>
                 <span className="num">{num(session.holding(selected.product))}</span>
               </div>
             </div>
+            {isCart(selected.product) && (
+              <p className="equip-muted market-none">Multiplica por {CART_FACTOR} o que um animal carrega, até o limite dela. Cada carroça precisa de um animal.</p>
+            )}
             {/* A chave zera a quantidade escolhida ao trocar de produto. */}
             <Deal
               key={`c-${selected.product.id}`}
               label="Comprar"
-              max={market.affordable(selected, money)}
+              max={Math.min(session.room(selected.product), market.affordable(selected, money))}
               total={(n) => market.buyTotal(selected, n)}
               onDeal={(n) => session.trade(selected.product.id, n)}
-              why={selected.stock > 0 ? 'Falta dinheiro para comprar.' : 'Não está à venda aqui.'}
+              why={
+                selected.stock < 1
+                  ? 'Não está à venda aqui.'
+                  : session.room(selected.product) > 0
+                    ? 'Falta dinheiro para comprar.'
+                    : isCart(selected.product)
+                      ? 'Falta um animal sem carroça para puxar.'
+                      : `A caravana já tem ${MAX_TRANSPORTS} transportes.`
+              }
             />
             <Deal
               key={`v-${selected.product.id}`}
               label="Vender"
-              max={session.holding(selected.product)}
+              max={session.sellable(selected.product)}
               total={(n) => market.sellTotal(selected, n)}
               onDeal={(n) => session.trade(selected.product.id, -n)}
-              why="Você não tem para vender."
+              why={session.holding(selected.product) > 0 ? 'Está puxando uma carroça: venda a carroça antes.' : 'Você não tem para vender.'}
             />
             <small className="equip-muted">O preço sobe a cada compra e cai a cada venda. Volta ao normal com os dias.</small>
           </>

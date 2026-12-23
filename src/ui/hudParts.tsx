@@ -58,6 +58,9 @@ const calorias = (n: number) => `${Math.ceil(n).toLocaleString('pt-BR')} kcal`;
 const litros = (n: number) => `${Math.ceil(n)} L`;
 
 /** Recursos do painel: ícone, nome e unidade. */
+/** O que o excesso de peso faz com a caravana. */
+export const slowText = (pace: number): string => (pace > 0 ? `Peso demais: ${Math.max(1, Math.round((1 - pace) * 100))}% mais lenta` : 'Peso demais para andar');
+
 export const RESOURCES: { key: SupplyKey; icon: string; name: string; fmt: (n: number) => string }[] = [
   { key: 'water', icon: 'agua', name: 'Água', fmt: litros },
   { key: 'food', icon: 'comida', name: 'Comida', fmt: calorias },

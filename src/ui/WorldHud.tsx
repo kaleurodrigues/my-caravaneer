@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useReducer, useRef, useState } from 'react';
 import { gameEvents, type WorldHover, type WorldZoom } from '../game/events';
-import { SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/world/session';
+import { TOO_HEAVY, SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/world/session';
 import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS } from '../game/world/worldMap';
 import { HUD_PATH } from './hudAssets';
-import { HudButton, Icon, RESOURCES } from './hudParts';
+import { HudButton, Icon, RESOURCES, slowText } from './hudParts';
 
 interface Props {
   session: WorldSession;
@@ -82,7 +82,7 @@ function ZoomBar({ zoom }: { zoom: WorldZoom }) {
   );
 }
 
-const CONSUMED_ROWS = RESOURCES.filter((r) => ['water', 'food', 'hay'].includes(r.key));
+const CONSUMED_ROWS = RESOURCES.filter((r) => ['water', 'food', 'hay', 'fuel'].includes(r.key));
 const km = (n: number) => `${Math.round(n).toLocaleString('pt-BR')} km`;
 
 /**
@@ -118,12 +118,13 @@ function PlannerPanel({ session }: { session: WorldSession }) {
           <div className="planner-arrival">
             Chegada <strong>dia {plan.arrivalDay}, {formatClock(plan.arrivalHour)}</strong>
           </div>
+          {plan.pace < 1 && <div className="planner-arrival short">{slowText(plan.pace)}</div>}
           <div className="hud-divider" />
           <div className="planner-supplies">
             <span />
             <span className="planner-head">Precisa</span>
             <span className="planner-head">Tem</span>
-            {CONSUMED_ROWS.map((r) => {
+            {CONSUMED_ROWS.filter((r) => r.key !== 'fuel' || plan.need.fuel > 0).map((r) => {
               const cls = `num${short(plan.need[r.key], plan.have[r.key])}`;
               return (
                 <Fragment key={r.key}>
@@ -140,7 +141,10 @@ function PlannerPanel({ session }: { session: WorldSession }) {
         </>
       )}
       <div className="planner-buttons">
-        <HudButton title="Partir seguindo o plano" onClick={() => session.startPlan()}>
+        <HudButton title="Partir seguindo o plano" onClick={() => {
+            const result = session.startPlan();
+            if (!result.ok && result.reason === 'peso') session.say(TOO_HEAVY);
+          }}>
           Partir
         </HudButton>
         <HudButton title="Desfazer a última parada" onClick={() => session.undoStop()}>
@@ -277,7 +281,7 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
   const sky = session.sky;
   const visionText = sky.visionKm >= 1 ? `${sky.visionKm.toFixed(1).replace('.', ',').replace(',0', '')} km` : `${Math.round((sky.visionKm * 1000) / 10) * 10} m`;
   let status: string;
-  if (activity.kind === 'travel') status = `Viajando · chegada em ${formatDuration(session.remainingHours)}`;
+  if (activity.kind === 'travel') status = `Viajando${session.pace < 1 ? ' devagar' : ''} · chegada em ${formatDuration(session.remainingHours)}`;
   else if (session.waiting) status = 'Esperando · o tempo corre';
   else if (activity.kind === 'wait') status = `${activity.label} · ${formatDuration(activity.remaining)}`;
   else status = city ? `Em ${city.name}` : 'Parado no deserto';

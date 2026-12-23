@@ -50,7 +50,7 @@ describe('status e perícias', () => {
   });
 
   it('sedento e glutão gastam mais suprimentos', () => {
-    const day = consumption(24, 2, 0, extraPerDay([{ drawback: 'sedento' }, { drawback: 'glutao' }]));
+    const day = consumption(24, 2, {}, extraPerDay([{ drawback: 'sedento' }, { drawback: 'glutao' }]));
     // Cada um gasta 2.000 calorias e 2,35 L; o glutão e o sedento, metade a mais.
     expect(day.food).toBeCloseTo(2.5 * 2000);
     expect(day.water).toBeCloseTo(2.5 * 2.35);

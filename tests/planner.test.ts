@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { createNewGameState } from '../src/save/saveManager';
 import { HUNTED_KCAL, START_FOODS, foodKcal } from '../src/game/items/foods';
 import { WorldSession } from '../src/game/world/session';
-import { CAMEL_PER_DAY, PERSON_PER_DAY, START_SUPPLIES, consumption } from '../src/game/world/supplies';
+import { PERSON_PER_DAY, START_SUPPLIES, consumption } from '../src/game/world/supplies';
 import { BASE_KMH } from '../src/game/world/terrain';
 
 const newSession = () => new WorldSession(createNewGameState(), () => {});
 
 describe('suprimentos', () => {
   it('calcula o consumo por dia de pessoas e camelos', () => {
-    const c = consumption(48, 1, 3);
+    const c = consumption(48, 1, { camelo: 3 });
     expect(c.food).toBeCloseTo(2 * PERSON_PER_DAY.food);
-    expect(c.hay).toBeCloseTo(2 * 3 * CAMEL_PER_DAY.hay);
-    expect(c.water).toBeCloseTo(2 * (PERSON_PER_DAY.water + 3 * CAMEL_PER_DAY.water));
+    expect(c.hay).toBeCloseTo(2 * 3 * 5);
+    expect(c.water).toBeCloseTo(2 * (PERSON_PER_DAY.water + 3 * 6));
     expect(c.fuel).toBe(0);
   });
 
@@ -38,7 +38,7 @@ describe('suprimentos', () => {
     s.onMessage((t) => said.push(t));
     s.wait(24, 'Acampando');
     for (let i = 0; i < 100 && s.activity.kind !== 'idle'; i++) s.tick(1);
-    const day = consumption(24, s.crew, s.camels);
+    const day = consumption(24, s.crew, s.transports);
     const found = s.gathered;
     expect(s.supplies.food).toBeCloseTo(foodKcal(START_FOODS) - day.food + found.food * HUNTED_KCAL);
     expect(s.supplies.hay).toBeCloseTo(START_SUPPLIES.hay - day.hay + found.hay);

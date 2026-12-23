@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { SUPPLY_WEIGHT, TRANSPORTS, membersLoad, supplyUnits, type StockKey, type TransportId } from '../game/items/cargo';
+import { SUPPLY_WEIGHT, membersLoad, supplyUnits, type StockKey } from '../game/items/cargo';
 import { FOODS, FOOD_IDS } from '../game/items/foods';
 import { GOODS, GOOD_IDS } from '../game/items/goods';
 import { EQUIP_SLOTS, cargoList } from '../game/items/items';
+import { TRANSPORTS, TRANSPORT_IDS, cartGain, countKind } from '../game/items/transports';
 import type { WorldSession } from '../game/world/session';
 import { HUD_PATH } from './hudAssets';
-import { HudButton, RESOURCES } from './hudParts';
+import { HudButton, RESOURCES, slowText } from './hudParts';
 
 interface Props {
   session: WorldSession;
@@ -218,6 +219,7 @@ export function CargoScreen({ session, onClose }: Props) {
   const selected = shown.find((e) => e.id === selectedId);
   const { weight, limit } = session.cargo;
   const over = weight - limit;
+  const carts = countKind(session.transports, 'cart');
 
   return (
     <div className="hud-plate equip-screen cargo-screen" role="dialog" aria-label="Cargas">
@@ -237,17 +239,28 @@ export function CargoScreen({ session, onClose }: Props) {
           <div className="equip-bar">
             <div className={over > 0 ? 'fill-saude' : 'fill-moral'} style={{ width: `${limit > 0 ? Math.min(100, (weight / limit) * 100) : 100}%` }} />
           </div>
-          {over > 0 && <div className="short">{kg(over)} acima do limite</div>}
+          {over > 0 && <div className="short">{kg(over)} acima do limite. {slowText(session.pace)}.</div>}
         </div>
         <div>
-          {(Object.entries(session.transports) as [TransportId, number][]).filter(([, n]) => n > 0).map(([id, n]) => (
-            <div className="camp-row" key={id} title={`${kg(TRANSPORTS[id].load)} cada`}>
-              <span>
-                {TRANSPORTS[id].label} ({n})
-              </span>
-              <span className="num">{kg(n * TRANSPORTS[id].load)}</span>
+          {TRANSPORT_IDS.filter((id) => TRANSPORTS[id].kind !== 'cart' && session.transports[id]).map((id) => {
+            const n = session.transports[id]!;
+            const { plural, load, kind } = TRANSPORTS[id];
+            const stopped = kind === 'vehicle' && session.supplies.fuel <= 0;
+            return (
+              <div className={`camp-row${stopped ? ' short' : ''}`} key={id} title={stopped ? 'Sem combustível, não ajuda a carregar' : `${kg(load)} cada`}>
+                <span>
+                  {plural} ({n})
+                </span>
+                <span className="num">{kg(stopped ? 0 : n * load)}</span>
+              </div>
+            );
+          })}
+          {carts > 0 && (
+            <div className="camp-row" title="O que as carroças somam à carga dos animais">
+              <span>Carroças ({carts})</span>
+              <span className="num">+{kg(cartGain(session.transports))}</span>
             </div>
-          ))}
+          )}
           <div className="camp-row" title="O que sobra da carga pessoal depois do que cada um veste">
             <span>Pessoas ({session.crew})</span>
             <span className="num">{kg(membersLoad(session.members))}</span>

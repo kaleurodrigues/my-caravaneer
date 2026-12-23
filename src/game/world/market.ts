@@ -12,15 +12,17 @@ const CHEESE = ['queijo-vaca', 'queijo-cabra', 'queijo-ovelha'];
 const MEAT = ['carne-bovina', 'carne-cabra', 'carne-cordeiro'];
 const VEGETABLES = ['feijao', 'ervilha', 'batata', 'cenoura', 'cogumelo'];
 const CLOTHES = ['camisa', 'calca', 'sapatos', 'chapeu', 'jaqueta', 'colete', 'turbante', 'jaqueta-couro', 'colete-couro', 'camisa-lona', 'calca-lona'];
+const ANIMALS = ['burro', 'boi', 'cavalo', 'camelo'];
+const WHEELS = ['carroca-pequena', 'carroca-media', 'carroca-grande', 'carro-leve', 'carro-grande'];
 const FOOD = [...MILK, ...CHEESE, ...MEAT, ...VEGETABLES, 'insetos', 'carne-jerboa', 'carne-lagarto', 'carne-cobra'];
 
 /** O que cada facção vende barato e o que ela paga bem para ter. */
 export const FACTION_TRADE: Record<Faction, { makes: string[]; needs: string[] }> = {
-  nomades: { makes: [...MEAT, ...MILK, ...CHEESE, 'la', 'pele', 'sebo'], needs: ['hay', 'water', 'medicine', ...CLOTHES] },
+  nomades: { makes: [...MEAT, ...MILK, ...CHEESE, 'la', 'pele', 'sebo', ...ANIMALS], needs: ['hay', 'water', 'medicine', ...CLOTHES] },
   aguadeiros: { makes: ['water', 'hay', ...VEGETABLES, 'algodao', 'cannabis'], needs: [...MEAT, ...CHEESE, 'fuel', ...CLOTHES] },
   xerifes: { makes: ['tecido', 'fio', 'couro', 'vela', 'sabao', 'papel', 'medicine', ...CLOTHES], needs: ['algodao', 'la', 'pele', 'sebo', 'soda'] },
   legiao: { makes: ['sal', 'soda', 'calcario', 'cal', 'cimento', 'rifle-sucata', 'armadura-sucata'], needs: [...FOOD, 'water', 'alcool', ...CLOTHES] },
-  sucateiros: { makes: ['petroleo', 'fuel', 'lubrificante', 'alcool'], needs: [...FOOD, 'water', 'hay'] },
+  sucateiros: { makes: ['petroleo', 'fuel', 'lubrificante', 'alcool', ...WHEELS], needs: [...FOOD, 'water', 'hay'] },
 };
 /** O que cada facção proíbe de comprar e vender. */
 export const FORBIDDEN: Partial<Record<Faction, string[]>> = { xerifes: ['alcool', 'cannabis'] };
@@ -37,6 +39,15 @@ const SIZE: Record<SettlementType, number> = {
   cidade: 1500,
   'forte-pequeno': 250,
   'forte-medio': 500,
+};
+/** Estoque de referência de cada transporte: são caros demais para sair do valor. */
+const TRANSPORT_SIZE: Record<SettlementType, number> = {
+  'vilarejo-pequeno': 4,
+  'vilarejo-medio': 5,
+  'vilarejo-grande': 7,
+  cidade: 8,
+  'forte-pequeno': 4,
+  'forte-medio': 6,
 };
 /** Estoque normal, em relação ao de referência. */
 const LEVEL = { makes: 1.4, normal: 1, needs: 0.4 };
@@ -95,6 +106,7 @@ export class Market {
 
   /** Estoque de referência: com ele, o preço é o médio. */
   private reference(p: Product): number {
+    if (p.category === 'transportes') return TRANSPORT_SIZE[this.type];
     return Math.max(4, Math.round(SIZE[this.type] / p.price));
   }
 

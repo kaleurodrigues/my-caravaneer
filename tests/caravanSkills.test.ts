@@ -35,14 +35,14 @@ describe('perícias da caravana', () => {
     const start = () => {
       const s = new WorldSession(createNewGameState(), () => {});
       Object.assign(s.members[0], member(100));
-      s.state.camels = 1;
+      s.state.transports = { camelo: 1, 'carroca-grande': 1 };
       Object.assign(s.supplies, { water: 300, hay: 100 });
       s.state.foods = { 'carne-bovina': 30 };
       return s;
     };
     const s = start();
     expect(gatheredPerDay(s.members)).toEqual({ food: 2, hay: 10 });
-    const day = consumption(24, 1, s.camels);
+    const day = consumption(24, 1, s.transports);
     s.wait(24, 'Teste');
     s.tick(12);
     expect(s.supplies.food).toBeCloseTo(30 * 1740 - day.food + 2 * HUNTED_KCAL);
@@ -58,7 +58,7 @@ describe('perícias da caravana', () => {
 
     // Sem animais, a coleta não junta feno.
     const alone = start();
-    alone.state.camels = 0;
+    alone.state.transports = {};
     expect(alone.gathered).toEqual({ food: 2, hay: 0 });
   });
 

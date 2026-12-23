@@ -7,14 +7,16 @@ import { moralePerDay, type DayConditions } from '../characters/morale';
 import { gatheredPerDay, visionFactor } from '../characters/caravanSkills';
 import { extraPerDay } from '../characters/traits';
 import { START_EQUIPMENT, START_ITEMS, ITEMS, equipItem, itemById, unequipSlot, type CargoItems, type EquipSlot } from '../items/items';
-import { SUPPLY_UNIT, cargoLimit, cargoWeight, supplyUnits, type StockKey, type TransportCount } from '../items/cargo';
+import { SUPPLY_UNIT, cargoLimit, cargoWeight, paceWith, supplyUnits, type StockKey } from '../items/cargo';
 import { FOODS, FOOD_IDS, HUNTED, START_FOODS, averageTaste, eat, foodKcal, waterPerKcal, type FoodId, type FoodStock } from '../items/foods';
 import { GOODS, type GoodId, type GoodStock } from '../items/goods';
 import { productById, type Product } from '../items/products';
+import { TRANSPORTS, countKind, transportCount, transportUse, type TransportCount } from '../items/transports';
+import { MAX_TRANSPORTS } from '../camp/limits';
 import { Fog } from './fog';
 import { Market, recover } from './market';
 import { findPath, smoothPosition, stepHours, type Path } from './pathfinding';
-import { CAMEL_PER_DAY, START_CAMELS, consumption, withDefaults, type Supplies } from './supplies';
+import { consumption, withDefaults, type Supplies } from './supplies';
 import { seenSignals, type SeenSignal } from './signals';
 import { MOON_CYCLE, skyAt, type Sky } from './sky';
 import { BASE_KMH } from './terrain';
@@ -88,6 +90,7 @@ const RAN_OUT: Partial<Record<keyof Supplies, string>> = {
   food: 'A comida acabou!',
   water: 'A água acabou!',
   hay: 'O feno dos animais acabou!',
+  fuel: 'O combustível acabou! Os veículos não ajudam mais a carregar.',
 };
 
 /** Um trecho do plano de viagem: de uma parada (ou da caravana) até a seguinte. */
@@ -109,6 +112,8 @@ export interface PlanSummary {
   /** Dia e hora de chegada, se partir agora. */
   arrivalDay: number;
   arrivalHour: number;
+  /** Parte da velocidade normal com o peso de agora; em 0 a caravana não anda, e o tempo é o da velocidade normal. */
+  pace: number;
   need: Supplies;
   have: Supplies;
 }
@@ -117,7 +122,9 @@ export type PlanResult = { ok: true } | { ok: false; reason: 'intransitavel' | '
 
 export type TravelResult =
   | { ok: true; hours: number }
-  | { ok: false; reason: 'intransitavel' | 'sem-caminho' | 'aqui' };
+  | { ok: false; reason: 'intransitavel' | 'sem-caminho' | 'aqui' | 'peso' };
+
+export const TOO_HEAVY = 'Peso demais: a caravana não consegue andar.';
 
 type Listener = () => void;
 type MessageListener = (text: string) => void;
@@ -151,7 +158,8 @@ export class WorldSession {
     state.supplies = withDefaults(state.supplies);
     // A comida dos suprimentos é sempre a soma das calorias dos alimentos.
     Object.defineProperty(state.supplies, 'food', { get: () => foodKcal(this.foods), enumerable: true });
-    state.camels ??= START_CAMELS;
+    state.transports ??= state.camels ? { camelo: state.camels } : {};
+    delete state.camels;
     state.goods ??= {};
     state.markets ??= {};
     state.items ??= { ...START_ITEMS };
@@ -263,7 +271,7 @@ export class WorldSession {
   }
 
   get camels(): number {
-    return this.state.camels ?? START_CAMELS;
+    return this.transports.camelo ?? 0;
   }
   get supplies(): Supplies {
     return this.state.supplies!;
@@ -295,6 +303,7 @@ export class WorldSession {
     if (p.category === 'alimentos') return Math.floor((this.foods[p.food] ?? 0) / p.weight + 1e-9);
     if (p.category === 'suprimentos') return Math.floor(this.supplies[p.stock] / SUPPLY_UNIT[p.stock] + 1e-9);
     if (p.category === 'comercio') return this.goods[p.good] ?? 0;
+    if (p.category === 'transportes') return this.transports[p.transport] ?? 0;
     return this.items[p.id] ?? 0;
   }
 
@@ -307,7 +316,25 @@ export class WorldSession {
     if (p.category === 'alimentos') put(this.foods, p.food, n * p.weight);
     else if (p.category === 'suprimentos') this.supplies[p.stock] = Math.max(0, this.supplies[p.stock] + n * SUPPLY_UNIT[p.stock]);
     else if (p.category === 'comercio') put(this.goods, p.good, n);
+    else if (p.category === 'transportes') put(this.transports, p.transport, n);
     else put(this.items, p.id, n);
+  }
+
+  /** Quantos deste produto ainda cabem na caravana, sem contar dinheiro nem estoque. */
+  room(p: Product): number {
+    if (p.category !== 'transportes') return Infinity;
+    // Cada carroça precisa de um animal só dela.
+    if (TRANSPORTS[p.transport].kind === 'cart') return this.freeAnimals;
+    return Math.max(0, MAX_TRANSPORTS - transportCount(this.transports));
+  }
+  /** Quantos deste produto podem ser vendidos agora: animal que puxa carroça fica. */
+  sellable(p: Product): number {
+    const have = this.holding(p);
+    return p.category === 'transportes' && TRANSPORTS[p.transport].kind === 'animal' ? Math.min(have, this.freeAnimals) : have;
+  }
+  /** Animais sem carroça. */
+  private get freeAnimals(): number {
+    return Math.max(0, countKind(this.transports, 'animal') - countKind(this.transports, 'cart'));
   }
 
   /** Compra (n > 0) ou vende (n < 0) no mercado daqui. Recusa se faltar dinheiro, estoque ou produto. */
@@ -316,7 +343,7 @@ export class WorldSession {
     const p = productById(id);
     const offer = p && market?.offer(p);
     if (!market || !offer || !Number.isInteger(n) || n === 0) return false;
-    if (n > 0 ? n > market.affordable(offer, this.state.money) : -n > this.holding(p)) return false;
+    if (n > 0 ? n > Math.min(this.room(p), market.affordable(offer, this.state.money)) : -n > this.sellable(p)) return false;
     const coins = n > 0 ? -market.buyTotal(offer, n) : market.sellTotal(offer, -n);
     this.state.money = Math.round((this.state.money + coins) * 100) / 100;
     this.change(p, n);
@@ -329,22 +356,27 @@ export class WorldSession {
 
   // --- Carga ---
 
-  /** Quantos transportes há de cada tipo (por enquanto só camelos). */
+  /** Quantos transportes há de cada tipo. */
   get transports(): TransportCount {
-    return { camelo: this.camels };
+    return this.state.transports!;
   }
   /** Peso da carga e o máximo que a caravana aguenta, em kg. */
   get cargo(): { weight: number; limit: number } {
-    return { weight: cargoWeight(this.supplies, this.foods, this.items, this.goods), limit: cargoLimit(this.members, this.transports) };
+    return { weight: cargoWeight(this.supplies, this.foods, this.items, this.goods), limit: cargoLimit(this.members, this.transports, this.supplies.fuel > 0) };
+  }
+  /** Parte da velocidade normal que o peso da carga deixa: 1 sem excesso, 0 se não dá para andar. */
+  get pace(): number {
+    const { weight, limit } = this.cargo;
+    return paceWith(weight, limit);
   }
   /** O que a caça e a coleta trazem por dia, em kg. Sem animais, ninguém perde tempo juntando feno. */
   get gathered(): { food: number; hay: number } {
     const { food, hay } = gatheredPerDay(this.members);
-    return { food, hay: this.camels > 0 ? hay : 0 };
+    return { food, hay: countKind(this.transports, 'animal') > 0 ? hay : 0 };
   }
-  /** O que a caravana gasta por dia. */
+  /** O que a caravana gasta por dia de viagem. */
   get dailyUse(): Supplies {
-    return this.consumptionFor(24);
+    return this.consumptionFor(24, 24 * BASE_KMH * this.pace);
   }
 
   /** Joga fora unidades de um suprimento, começando pela que já está aberta. */
@@ -437,6 +469,7 @@ export class WorldSession {
     // Recalcula a partir de onde a caravana está agora (ela pode ter andado enquanto planejava).
     this.replan();
     if (this.legs.length !== this.stops.length) return { ok: false, reason: 'sem-caminho' };
+    if (this.pace <= 0) return { ok: false, reason: 'peso' };
     const tiles: [number, number][] = [[this.tileX, this.tileY]];
     const bends = [0];
     for (const leg of this.legs) {
@@ -459,23 +492,27 @@ export class WorldSession {
 
   /** Distância, tempo, chegada e suprimentos do plano atual. */
   get planSummary(): PlanSummary {
-    const hours = this.legs.reduce((h, l) => h + l.hours, 0);
+    const pace = this.pace;
+    const legs = this.legs.map((l) => ({ ...l, hours: l.hours / (pace || 1) }));
+    const hours = legs.reduce((h, l) => h + l.hours, 0);
+    const km = legs.reduce((k, l) => k + l.km, 0);
     const end = this.world.hour + hours;
     return {
-      legs: this.legs,
-      km: this.legs.reduce((k, l) => k + l.km, 0),
+      legs,
+      km,
       hours,
+      pace,
       arrivalDay: this.state.day + Math.floor(end / 24),
       arrivalHour: end % 24,
-      need: this.consumptionFor(hours),
+      need: this.consumptionFor(hours, km),
       have: this.supplies,
     };
   }
 
-  private consumptionFor(hours: number): Supplies {
-    const use = consumption(hours, this.crew, this.camels, extraPerDay(this.members));
+  private consumptionFor(hours: number, km: number): Supplies {
+    const use = consumption(hours, this.crew, this.transports, extraPerDay(this.members), km);
     // A água da comida diminui o que as pessoas bebem, não o que os animais bebem.
-    const animals = (this.camels * CAMEL_PER_DAY.water * hours) / 24;
+    const animals = (transportUse(this.transports, 'water') * hours) / 24;
     const inFood = Math.min(use.food, foodKcal(this.foods)) * waterPerKcal(this.foods);
     use.water = animals + Math.max(0, use.water - animals - inFood);
     return use;
@@ -549,7 +586,7 @@ export class WorldSession {
       const h = stepHours(t[s][0], t[s][1], t[s + 1][0], t[s + 1][1]);
       total += s === a.seg ? h * (1 - a.progress) : h;
     }
-    return total;
+    return total / (this.pace || 1);
   }
 
   subscribe(listener: Listener): () => void {
@@ -568,6 +605,7 @@ export class WorldSession {
     if (x === this.tileX && y === this.tileY) return { ok: false, reason: 'aqui' };
     const path = findPath(this.map, [this.tileX, this.tileY], [x, y], () => true);
     if (!path) return { ok: false, reason: 'sem-caminho' };
+    if (this.pace <= 0) return { ok: false, reason: 'peso' };
     // Parte do ponto exato onde a caravana está, sem pular para o centro da casa
     // (senão o mapa, que segue a caravana, dá um tranco ao trocar de destino).
     path.start = [this.world.x, this.world.y];
@@ -688,18 +726,25 @@ export class WorldSession {
     while (budget > 0 && !this.dead && a.seg < tiles.length - 1) {
       const [ax, ay] = tiles[a.seg];
       const [bx, by] = tiles[a.seg + 1];
-      const segHours = stepHours(ax, ay, bx, by);
+      // O peso pode mudar no caminho: a caça pesa, e sem combustível os veículos param de ajudar.
+      const { pace } = this;
+      if (pace <= 0) {
+        this.say(TOO_HEAVY);
+        this.stop();
+        return;
+      }
+      const segHours = stepHours(ax, ay, bx, by) / pace;
       const need = (1 - a.progress) * segHours;
       if (budget >= need) {
         budget -= need;
-        this.advanceClock(need);
+        this.advanceClock(need, need * pace * BASE_KMH);
         a.seg++;
         a.progress = 0;
         [this.world.x, this.world.y] = smoothPosition(a.path, a.seg, 0);
         this.enterTile(bx, by);
       } else {
         a.progress += budget / segHours;
-        this.advanceClock(budget);
+        this.advanceClock(budget, budget * pace * BASE_KMH);
         budget = 0;
         [this.world.x, this.world.y] = smoothPosition(a.path, a.seg, a.progress);
       }
@@ -724,8 +769,8 @@ export class WorldSession {
     this.checkpoint(this.state);
   }
 
-  private advanceClock(hours: number): void {
-    this.useSupplies(hours);
+  private advanceClock(hours: number, km = 0): void {
+    this.useSupplies(hours, km);
     this.world.hour += hours;
     while (this.world.hour >= 24) {
       this.world.hour -= 24;
@@ -754,15 +799,15 @@ export class WorldSession {
 
   /**
    * Soma o que a caça e a coleta trazem (andando ou esperando, como no Caravaneer 2) e gasta comida,
-   * água e feno pelo tempo que passou. Faltar comida ou água
+   * água e feno pelo tempo que passou, e combustível pela distância. Faltar comida ou água
    * avisa uma vez e afeta a moral, o peso e a saúde.
    */
-  private useSupplies(hours: number): void {
+  private useSupplies(hours: number, km: number): void {
     const s = this.supplies;
     const found = this.gathered;
     const hadFood = s.food > 0;
     if (found.food > 0) for (const id of HUNTED) this.foods[id] = (this.foods[id] ?? 0) + (found.food * hours) / 24 / HUNTED.length;
-    const use = this.consumptionFor(hours);
+    const use = this.consumptionFor(hours, km);
     const day = {
       fed: use.food > 0 ? Math.min(1, s.food / use.food) : 1,
       watered: use.water > 0 ? Math.min(1, s.water / use.water) : 1,
@@ -772,7 +817,7 @@ export class WorldSession {
     for (const m of this.members) this.passTime(m, hours / 24, day);
     if (hadFood && s.food <= use.food) this.say(RAN_OUT.food!);
     eat(this.foods, use.food);
-    for (const k of ['water', 'hay'] as const) {
+    for (const k of ['water', 'hay', 'fuel'] as const) {
       // Vale o que havia antes de juntar mais: senão o aviso se repetiria a cada instante.
       const had = s[k] > 0;
       s[k] = Math.max(0, s[k] + ((k === 'hay' ? found.hay : 0) * hours) / 24 - use[k]);

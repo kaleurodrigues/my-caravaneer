@@ -19,7 +19,7 @@ describe('carga da caravana', () => {
   it('o limite soma os transportes e a sobra da carga pessoal', () => {
     const s = new WorldSession(createNewGameState(), () => {});
     expect(membersLoad(s.members)).toBeCloseTo(20.6); // 22 menos a roupa
-    expect(cargoLimit(s.members, { camelo: 3 })).toBeCloseTo(500.6);
+    expect(cargoLimit(s.members, { camelo: 3 })).toBeCloseTo(590.6);
     // Jogo novo: sem transporte, e tudo cabe no que a pessoa carrega.
     expect(s.crew).toBe(1);
     expect(s.camels).toBe(0);

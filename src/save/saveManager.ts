@@ -4,6 +4,7 @@ import type { CargoItems } from '../game/items/items';
 import newGameData from '../data/newGame.json';
 import type { FoodStock } from '../game/items/foods';
 import type { GoodStock } from '../game/items/goods';
+import type { TransportCount } from '../game/items/transports';
 import type { MarketState } from '../game/world/market';
 import type { DeathCause } from '../game/characters/health';
 import type { Supplies } from '../game/world/supplies';
@@ -39,7 +40,9 @@ export interface GameState {
   markets?: Record<string, MarketState>;
   /** Itens equipáveis soltos na carga (saves antigos não têm: começam com o inicial). */
   items?: CargoItems;
-  /** Camelos da caravana. */
+  /** Transportes da caravana, por tipo. */
+  transports?: TransportCount;
+  /** Saves antigos: só havia camelos. */
   camels?: number;
   /** Do que o jogador morreu, quando o jogo acabou. */
   death?: DeathCause;

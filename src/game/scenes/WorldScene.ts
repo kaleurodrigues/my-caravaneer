@@ -6,7 +6,7 @@ import { START_EQUIPMENT } from '../items/items';
 import { sharedCharacterSprites, type CharacterSprites, type Direction8 } from '../characters/sprites';
 import { smoothPoints, smoothPosition, type Path } from '../world/pathfinding';
 import { SIGNAL_KINDS, type SeenSignal } from '../world/signals';
-import { cityAt, getActiveSession, type WorldSession } from '../world/session';
+import { TOO_HEAVY, cityAt, getActiveSession, type WorldSession } from '../world/session';
 import { bearing, compassPoint } from '../world/bearing';
 import { ICON_MIN_ZOOM, ICON_SIZE, ICON_TIER_SIZE, ensureSettlementIcons, iconKey, iconVariant } from '../world/settlementIcons';
 import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS, idx, inBounds, type Settlement, type SettlementType } from '../world/worldMap';
@@ -57,6 +57,7 @@ const COMPASS: Direction8[] = ['east', 'south-east', 'south', 'south-west', 'wes
 const REFUSALS: Record<string, string> = {
   intransitavel: 'A caravana não consegue passar por aí.',
   'sem-caminho': 'Não há caminho até lá.',
+  peso: TOO_HEAVY,
 };
 
 const center = (t: number) => (t + 0.5) * TILE_PX;

@@ -141,7 +141,7 @@ export function TownHud({ session, onCamp, onLeave }: Props) {
             </i>
           </Fact>
           <Fact icon={`${HUD_PATH}moeda.png`} label="Dinheiro">
-            {num(state.money, 2)}
+            {num(state.money, state.money < 10000 ? 2 : 0)}
           </Fact>
           <Fact icon={`${HUD_PATH}relogio.png`} label={`Dia ${state.day}`}>
             {formatClock(session.world.hour)}

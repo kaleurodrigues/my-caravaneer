@@ -20,6 +20,7 @@ export class CampScene extends IsoScene {
   protected build(session: WorldSession) {
     // Só em desenvolvimento: permite inspecionar a cena pelo console (window.__acampamento).
     if (import.meta.env.DEV) (globalThis as { __acampamento?: CampScene }).__acampamento = this;
+    // Só o camelo tem arte; os outros transportes ficam só no painel até terem a sua.
     const plan = campLayout(session.crew, session.camels);
     for (const o of [CAMP_FIRE, ...plan.decor]) this.place(o.art, o.tx, o.ty);
     this.lightFire();

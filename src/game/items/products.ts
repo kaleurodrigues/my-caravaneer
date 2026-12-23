@@ -2,9 +2,10 @@ import { SUPPLY_UNIT, SUPPLY_WEIGHT, type StockKey } from './cargo';
 import { FOODS, FOOD_IDS, type FoodId } from './foods';
 import { GOODS, GOOD_IDS, type GoodId } from './goods';
 import { ITEMS } from './items';
+import { TRANSPORTS, TRANSPORT_IDS, type TransportId } from './transports';
 
 /** Tudo que um mercado negocia, num formato só. Os preços são o ponto de partida do balanceamento. */
-export type ProductCategory = 'alimentos' | 'suprimentos' | 'comercio' | 'equipamentos';
+export type ProductCategory = 'alimentos' | 'suprimentos' | 'comercio' | 'equipamentos' | 'transportes';
 
 interface Base {
   id: string;
@@ -20,6 +21,7 @@ export type Product = Base &
     | { category: 'suprimentos'; stock: StockKey }
     | { category: 'comercio'; good: GoodId }
     | { category: 'equipamentos' }
+    | { category: 'transportes'; transport: TransportId }
   );
 
 /** Carne humana não tem preço: nenhum mercado aceita. */
@@ -66,6 +68,8 @@ export const PRODUCTS: readonly Product[] = [
   ),
   ...GOOD_IDS.map((good): Product => ({ id: good, category: 'comercio', good, ...GOODS[good] })),
   ...ITEMS.map((i): Product => ({ id: i.id, category: 'equipamentos', name: i.name, weight: i.weight, price: ITEM_PRICE[i.id] })),
+  // Transporte não vai na carga, então não pesa nela.
+  ...TRANSPORT_IDS.map((id): Product => ({ id, category: 'transportes', transport: id, name: TRANSPORTS[id].name, weight: 0, price: TRANSPORTS[id].price })),
 ];
 const BY_ID = new Map(PRODUCTS.map((p) => [p.id, p]));
 export const productById = (id: string): Product | undefined => BY_ID.get(id);

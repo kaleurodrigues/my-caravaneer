@@ -6,8 +6,7 @@ import { CARAVAN_SKILLS, caravanSkill, visionFactor } from '../game/characters/c
 import { SKILLS } from '../game/characters/stats';
 import { gameEvents } from '../game/events';
 import type { WorldSession } from '../game/world/session';
-import { CAMEL_PER_DAY } from '../game/world/supplies';
-import { TRANSPORTS } from '../game/items/cargo';
+import { TRANSPORTS, TRANSPORT_IDS, countKind, transportCount, transportUse, transportsLoad } from '../game/items/transports';
 import { CargoScreen } from './CargoScreen';
 import { EquipmentScreen } from './EquipmentScreen';
 import { AttributeName, HudButton, SkillAttributes } from './hudParts';
@@ -30,7 +29,7 @@ function CaravanSkills({ session }: { session: WorldSession }) {
   const effect: Partial<Record<string, string>> = {
     visao: `+${num((visionFactor(session.members) - 1) * 100)}% de visão`,
     caca: `${num(food)} kg de comida por dia`,
-    coleta: session.camels > 0 ? `${num(hay)} kg de feno por dia` : 'Traz feno quando houver animais',
+    coleta: countKind(session.transports, 'animal') > 0 ? `${num(hay)} kg de feno por dia` : 'Traz feno quando houver animais',
   };
   return (
     <>
@@ -80,40 +79,42 @@ function Members({ session }: { session: WorldSession }) {
   );
 }
 
-function Transports({ session }: { session: WorldSession }) {
-  const n = session.camels;
-  return (
-    <>
-      <div className="camp-row">
-        <span>Transportes</span>
-        <span className="num">
-          {n} de {MAX_TRANSPORTS}
-        </span>
-      </div>
-      {n > 0 ? <Camels n={n} /> : <Pending>A caravana ainda não tem transportes: só os membros carregam as coisas.</Pending>}
-    </>
-  );
-}
+const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="camp-row">
+    <span>{label}</span>
+    <span className="num">{children}</span>
+  </div>
+);
 
-function Camels({ n }: { n: number }) {
+function Transports({ session }: { session: WorldSession }) {
+  const own = session.transports;
+  const fuel = transportUse(own, 'fuel');
+  const hay = transportUse(own, 'hay');
+  const fuelled = session.supplies.fuel > 0;
   return (
     <>
-      <div className="camp-row camp-head">
-        <span>Camelos</span>
-        <span className="num">{n}</span>
-      </div>
-      <div className="camp-row">
-        <span>Carregam até</span>
-        <span className="num">{n * TRANSPORTS.camelo.load} kg</span>
-      </div>
-      <div className="camp-row">
-        <span>Feno por dia</span>
-        <span className="num">{n * CAMEL_PER_DAY.hay} kg</span>
-      </div>
-      <div className="camp-row">
-        <span>Água por dia</span>
-        <span className="num">{n * CAMEL_PER_DAY.water} L</span>
-      </div>
+      <Row label="Transportes">
+        {transportCount(own)} de {MAX_TRANSPORTS}
+      </Row>
+      {transportCount(own) === 0 ? (
+        <Pending>A caravana ainda não tem transportes: só os membros carregam as coisas.</Pending>
+      ) : (
+        <>
+          {TRANSPORT_IDS.filter((id) => own[id]).map((id) => (
+            <Row key={id} label={TRANSPORTS[id].plural}>
+              {own[id]}
+            </Row>
+          ))}
+          <div className="camp-row camp-head">
+            <span>Todos juntos</span>
+          </div>
+          <Row label="Carregam até">{num(transportsLoad(own, fuelled))} kg</Row>
+          {hay > 0 && <Row label="Feno por dia">{num(hay)} kg</Row>}
+          {hay > 0 && <Row label="Água por dia">{num(transportUse(own, 'water'))} L</Row>}
+          {fuel > 0 && <Row label="Combustível em 100 km">{num(fuel)} L</Row>}
+          {fuel > 0 && !fuelled && <Pending>Sem combustível, os veículos não ajudam a carregar.</Pending>}
+        </>
+      )}
     </>
   );
 }
