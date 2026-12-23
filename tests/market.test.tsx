@@ -146,6 +146,14 @@ describe('mercado', () => {
     render(<TownHud session={s} onCamp={() => {}} onLeave={onLeave} />);
     act(() => gameEvents.emit('town-open', 'mercado'));
     const before = s.state.money;
+    // Cada lado filtra por conta própria: a carga inicial tem alimentos e suprimentos.
+    const mine = screen.getByRole('group', { name: 'Filtrar a sua carga' });
+    expect([...mine.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Tudo', 'Suprimentos', 'Alimentos']);
+    expect(screen.getByRole('group', { name: 'Filtrar a loja' }).textContent).toContain('Comércio');
+    fireEvent.click(mine.querySelectorAll('button')[2]);
+    expect(document.querySelector('.market-mine .market-shelf')!.textContent).not.toContain('Água');
+    expect(document.querySelector('.market-theirs .market-shelf')!.textContent).toContain('Água');
+    fireEvent.click(mine.querySelectorAll('button')[0]);
     // Nada muda até Negociar: a lã vai para a cesta de baixo e a água, que é sua, para a de cima.
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Negociar' }).disabled).toBe(true);
     fireEvent.click(screen.getByText('Lã'));

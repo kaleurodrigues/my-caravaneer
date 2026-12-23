@@ -105,7 +105,8 @@ function Amount({ offer, max, start, total, onDone, onCancel }: { offer: Offer; 
  * meio. Em cima vai o que você entrega e embaixo o que leva; nada muda até Negociar.
  */
 export function MarketScreen({ session, market, shop, placeName, onClose }: Props) {
-  const [category, setCategory] = useState<ProductCategory | 'tudo'>('tudo');
+  /** Cada lado tem o seu filtro de categoria. */
+  const [chosen, setChosen] = useState<Record<Side, ProductCategory | 'tudo'>>({ give: 'tudo', take: 'tudo' });
   const [give, setGive] = useState<Basket>({});
   const [take, setTake] = useState<Basket>({});
   const [asking, setAsking] = useState<{ id: string; side: Side } | null>(null);
@@ -113,9 +114,12 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
 
   const all = market.offers(shop, (p) => session.holding(p));
   const byId = new Map(all.map((o) => [o.product.id, o]));
-  const categories = CATEGORIES.filter((c) => c.id === 'tudo' || all.some((o) => o.product.category === c.id));
-  const filter = categories.some((c) => c.id === category) ? category : 'tudo';
-  const fits = (o: Offer) => filter === 'tudo' || o.product.category === filter;
+  const has = (side: Side, o: Offer) => (side === 'give' ? session.holding(o.product) : o.stock) > 0;
+  /** Categorias que o lado tem, e a escolhida; se ela sumiu, volta para Tudo. */
+  const filterOf = (side: Side) => {
+    const categories = CATEGORIES.filter((c) => c.id === 'tudo' || all.some((o) => has(side, o) && o.product.category === c.id));
+    return { categories, filter: categories.some((c) => c.id === chosen[side]) ? chosen[side] : 'tudo' };
+  };
   const { money } = session.state;
   const { weight: load, limit } = session.cargo;
 
@@ -171,9 +175,21 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
   /** Uma prateleira: a sua carga ou o estoque da loja. */
   const shelf = (side: Side) => {
     const basket = side === 'give' ? give : take;
-    const rows = all.filter((o) => fits(o) && (side === 'give' ? session.holding(o.product) : o.stock) > 0);
+    const { categories, filter } = filterOf(side);
+    const rows = all.filter((o) => has(side, o) && (filter === 'tudo' || o.product.category === filter));
     return (
-      <div className="equip-scroll market-shelf">
+      <>
+        {/* Com uma categoria só, não há o que filtrar. */}
+        {categories.length > 2 && (
+          <div className="market-filter" role="group" aria-label={side === 'give' ? 'Filtrar a sua carga' : 'Filtrar a loja'}>
+            {categories.map((c) => (
+              <button key={c.id} className={`equip-item${c.id === filter ? ' on' : ''}`} aria-pressed={c.id === filter} onClick={() => setChosen((now) => ({ ...now, [side]: c.id }))}>
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="equip-scroll market-shelf">
         {rows.map((o) => {
           const { product: p } = o;
           const have = side === 'give' ? session.holding(p) : o.stock;
@@ -196,8 +212,9 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
             </button>
           );
         })}
-        {!rows.length && <p className="equip-muted">{side === 'give' ? 'Você não tem nada que esta loja compre.' : 'Nada à venda.'}</p>}
-      </div>
+          {!rows.length && <p className="equip-muted">{side === 'give' ? 'Você não tem nada que esta loja compre.' : 'Nada à venda.'}</p>}
+        </div>
+      </>
     );
   };
 
@@ -367,16 +384,6 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
 
       <section className="equip-panel market-theirs" aria-label="Estoque da loja">
         <h3>{SHOP_LABELS[shop]}</h3>
-        {/* Com uma categoria só, não há o que filtrar. */}
-        {categories.length > 2 && (
-          <div className="market-filter">
-            {categories.map((c) => (
-              <button key={c.id} className={`equip-item${c.id === filter ? ' on' : ''}`} aria-pressed={c.id === filter} onClick={() => setCategory(c.id)}>
-                {c.label}
-              </button>
-            ))}
-          </div>
-        )}
         {shelf('take')}
       </section>
     </div>
