@@ -12,8 +12,6 @@ const GROUND_BLOCK = 160;
 const DRAG_THRESHOLD = 5;
 /** Sobra da camada da noite em volta do mapa, para telas maiores que ele. */
 const NIGHT_EDGE = 1500;
-/** Zoom escolhido pelo jogador; vale para o acampamento e as localidades até fechar o jogo. */
-let chosenZoom: number | null = null;
 const PLAYER_KEY = 'iso-jogador';
 const PLAYER_FPS = 6;
 /** Ordem de desenho: chão, sombras, objetos (pela altura na tela), noite, fogo e nomes. */
@@ -52,6 +50,10 @@ export abstract class IsoScene extends Phaser.Scene {
   private dpr = 1;
   private zooms = { min: 1, max: 1, start: 1 };
   private zoomTarget = 1;
+  /** Zoom escolhido pelo jogador nesta cena. */
+  private chosenZoom: number | null = null;
+  /** Abre sempre no zoom mais distante, em vez de lembrar o último escolhido. */
+  protected opensFar = false;
   /** Ponto da tela que fica parado enquanto o zoom anda. */
   private zoomAnchor = { x: 0, y: 0 };
   private night!: Phaser.GameObjects.Rectangle;
@@ -85,6 +87,7 @@ export abstract class IsoScene extends Phaser.Scene {
 
     this.setupDrag();
     this.center = { x: 0, y: 0 };
+    if (this.opensFar) this.chosenZoom = null;
     this.fitResolution();
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
@@ -325,14 +328,14 @@ export abstract class IsoScene extends Phaser.Scene {
     if (this.fitResolution()) return;
     const { width, height } = this.scale;
     this.zooms = isoZooms(width, height, this.dpr);
-    this.zoomTarget = Phaser.Math.Clamp(chosenZoom ?? this.zooms.start, this.zooms.min, this.zooms.max);
+    this.zoomTarget = Phaser.Math.Clamp(this.chosenZoom ?? (this.opensFar ? this.zooms.min : this.zooms.start), this.zooms.min, this.zooms.max);
     this.applyZoom(this.zoomTarget);
   }
 
   private zoomTo(level: number, anchor: { x: number; y: number }): void {
     const next = Phaser.Math.Clamp(level, this.zooms.min, this.zooms.max);
     if (next === this.zoomTarget) return;
-    this.zoomTarget = chosenZoom = next;
+    this.zoomTarget = this.chosenZoom = next;
     this.zoomAnchor = anchor;
     this.emitZoom();
   }

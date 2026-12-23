@@ -8,6 +8,7 @@ import { DEPTH, IsoScene } from './IsoScene';
 /** A localidade inteira numa tela, vista de longe, com um marcador sobre cada serviço. */
 export class TownScene extends IsoScene {
   protected labelsOnHover = true;
+  protected opensFar = true;
 
   constructor() {
     super('Town');
