@@ -1831,8 +1831,11 @@ body,
   gap: 0.25rem;
 }
 .market-filter .equip-item {
-  flex: 1 1 auto;
-  padding: 0.2rem 0.4rem;
+  flex: none;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
 }
 .market-side {
   display: flex;

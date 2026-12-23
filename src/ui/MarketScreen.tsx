@@ -6,7 +6,7 @@ import { TRANSPORTS, cartFactor, transportCount } from '../game/items/transports
 import type { Market, Offer } from '../game/world/market';
 import { SHOP_LABELS, type ShopId } from '../game/world/shops';
 import type { Basket, WorldSession } from '../game/world/session';
-import { HudButton } from './hudParts';
+import { HudButton, Icon } from './hudParts';
 
 interface Props {
   session: WorldSession;
@@ -16,13 +16,13 @@ interface Props {
   onClose: () => void;
 }
 
-const CATEGORIES: { id: ProductCategory | 'tudo'; label: string }[] = [
-  { id: 'tudo', label: 'Tudo' },
-  { id: 'suprimentos', label: 'Suprimentos' },
-  { id: 'alimentos', label: 'Alimentos' },
-  { id: 'comercio', label: 'Comércio' },
-  { id: 'equipamentos', label: 'Equipamentos' },
-  { id: 'transportes', label: 'Transportes' },
+const CATEGORIES: { id: ProductCategory | 'tudo'; label: string; icon: string }[] = [
+  { id: 'tudo', label: 'Tudo', icon: 'filtro-tudo' },
+  { id: 'suprimentos', label: 'Suprimentos', icon: 'agua' },
+  { id: 'alimentos', label: 'Alimentos', icon: 'comida' },
+  { id: 'comercio', label: 'Comércio', icon: 'filtro-comercio' },
+  { id: 'equipamentos', label: 'Equipamentos', icon: 'mira' },
+  { id: 'transportes', label: 'Transportes', icon: 'filtro-transportes' },
 ];
 
 const ROLE: Record<Offer['role'], string> = { makes: 'Produzido aqui', needs: 'Em falta aqui', normal: '' };
@@ -183,8 +183,8 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
         {categories.length > 2 && (
           <div className="market-filter" role="group" aria-label={side === 'give' ? 'Filtrar a sua carga' : 'Filtrar a loja'}>
             {categories.map((c) => (
-              <button key={c.id} className={`equip-item${c.id === filter ? ' on' : ''}`} aria-pressed={c.id === filter} onClick={() => setChosen((now) => ({ ...now, [side]: c.id }))}>
-                {c.label}
+              <button key={c.id} className={`equip-item${c.id === filter ? ' on' : ''}`} title={c.label} aria-label={c.label} aria-pressed={c.id === filter} onClick={() => setChosen((now) => ({ ...now, [side]: c.id }))}>
+                <Icon name={c.icon} />
               </button>
             ))}
           </div>
