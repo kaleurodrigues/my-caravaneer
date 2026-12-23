@@ -102,7 +102,7 @@ function entries(session: WorldSession): Entry[] {
     category: 'comercio',
     name: GOODS[id].name,
     // Sem arte própria ainda.
-    icon: `${HUD_PATH}moeda.png`,
+    icon: `${HUD_PATH}dinheiro.png`,
     amount: session.goods[id]!,
     fmt: (n) => `${n}`,
     weight: GOODS[id].weight,
@@ -115,7 +115,7 @@ function entries(session: WorldSession): Entry[] {
     category: 'equipamentos',
     name: item.name,
     // Só os itens de vestir têm arte própria.
-    icon: wearable(item) ? `${import.meta.env.BASE_URL}sprites/itens/${item.id}.png` : `${HUD_PATH}moeda.png`,
+    icon: wearable(item) ? `${import.meta.env.BASE_URL}sprites/itens/${item.id}.png` : `${HUD_PATH}dinheiro.png`,
     amount: count,
     fmt: (n) => `${n}`,
     weight: item.weight,

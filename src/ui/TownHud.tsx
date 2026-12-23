@@ -141,7 +141,7 @@ export function TownHud({ session, onCamp, onLeave }: Props) {
               <i style={{ width: `${Math.min(100, (cargo.weight / cargo.limit) * 100)}%` }} />
             </i>
           </Fact>
-          <Fact icon={`${HUD_PATH}moeda.png`} label="Dinheiro">
+          <Fact icon={`${HUD_PATH}dinheiro.png`} label="Dinheiro">
             {num(state.money, state.money < 10000 ? 2 : 0)}
           </Fact>
           <Fact icon={`${HUD_PATH}relogio.png`} label={`Dia ${state.day}`}>

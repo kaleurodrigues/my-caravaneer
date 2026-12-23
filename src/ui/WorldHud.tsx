@@ -274,7 +274,7 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
         </div>
         <div className="resources">
           <span className="resource r-money" title="Dinheiro">
-            <Icon name="moeda" label="Dinheiro" />
+            <Icon name="dinheiro" label="Dinheiro" />
             <span className="num">{Math.floor(state.money)}</span>
           </span>
           {RESOURCES.map((r) => (
