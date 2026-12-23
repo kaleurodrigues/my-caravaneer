@@ -853,22 +853,50 @@ SYMBOLS = os.path.join(HERE, "..", "assets", "localidades", "simbolos")
 PINS = ["mercado", "armazem", "armas", "transportes", "clinica", "veterinaria", "oficina", "escola"]
 
 
+def drop(x, y, r, tip):
+    """Distância até a borda de uma gota: círculo de raio r em (0, 0) que afina até a ponta em (0, tip). Dentro é negativa."""
+    x = abs(x)
+    b = r / tip
+    a = math.sqrt(1 - b * b)
+    k = -b * x + a * y
+    if k < 0:
+        return math.hypot(x, y) - r
+    if k > a * tip:
+        return math.hypot(x, y - tip)
+    return x * a + y * b - r
+
+
 def pin(name):
-    """Balão redondo com a ponta para baixo, no tom de papel, com o objeto do serviço."""
-    w, h, r = 43, 56, 21
-    dark, edge, paper, light = (0x2A, 0x1A, 0x14), (0x7D, 0x4A, 0x2A), (0xEA, 0xD3, 0xA4), (0xFB, 0xEE, 0xCB)
+    """Balão de papel com aro de couro, com a luz vindo de cima e da esquerda como nas casas, e o objeto do serviço."""
+    w, h, r = 43, 54, 21
+    outline = (0x2A, 0x1A, 0x14)
+    rim = [(0xE3, 0xAE, 0x6A), (0xBE, 0x7F, 0x45), (0x96, 0x58, 0x30), (0x6C, 0x3A, 0x22)]
+    paper = [(0xFB, 0xF0, 0xD0), (0xF5, 0xE5, 0xBE), (0xEB, 0xD5, 0xA6), (0xDB, 0xBF, 0x8C)]
     img = Image.new("RGBA", (w, h))
+    deep = {(x, y): -drop(x - r, y - r, r + 0.4, h - 1 - r) for y in range(h) for x in range(w)}
+    solid = {p for p, d in deep.items() if d >= 0}
 
-    def inside(x, y, g):
-        dx, dy = x - r, y - r
-        tail = y >= r + 11 and abs(dx) <= (h - 1 - y) * 0.55 - g * 0.6
-        return dx * dx + dy * dy <= (r - g + 0.3) ** 2 or tail
+    def tone(colors, t, x, y):
+        """Escolhe o tom de 0 (luz) a 1 (sombra), com as passagens pontilhadas."""
+        t = t * len(colors) - 0.5 + (0.25 if (x + y) % 2 else -0.25)
+        return colors[max(0, min(len(colors) - 1, round(t)))]
 
-    for y in range(h):
-        for x in range(w):
-            if inside(x, y, 0):
-                c = dark if not inside(x, y, 1.6) else edge if not inside(x, y, 3) else light if x + y < 36 else paper
-                img.putpixel((x, y), c + (255,))
+    for x, y in solid:
+        d = deep[x, y]
+        # Contorno de um pixel só, como no resto da arte.
+        if any(n not in solid for n in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))):
+            c = outline
+        else:
+            light = 0.5 + ((x - r) + (y - r)) / (3.2 * r)
+            if d < 3.4:
+                c = tone(rim, light, x, y)
+            elif d < 4.4:  # o aro faz sombra no papel em cima e recebe luz embaixo
+                c = paper[3] if light < 0.55 else paper[1]
+            else:
+                c = tone(paper, 0.1 + light * 0.75, x, y)
+                if rnd(x, y, 9) > 0.965:
+                    c = paper[3]
+        img.putpixel((x, y), c + (255,))
     symbol = Image.open(os.path.join(SYMBOLS, name + ".png")).convert("RGBA")
     symbol = symbol.crop(symbol.getbbox())
     # A posição em que o desenho fica mais longe da borda em toda a volta.
