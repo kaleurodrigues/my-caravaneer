@@ -214,7 +214,7 @@ function assignPlaces(ids: TownPlaceId[], stall: CampObject, buildings: CampObje
   const near = (b: CampObject) => Math.min(...places.map((p) => gap(b, p.object)));
   for (const id of ids.filter((i) => i !== 'mercado')) {
     let best: CampObject | undefined;
-    for (const space of [70, 55, 42]) {
+    for (const space of [76, 62, 50]) {
       const free = buildings.filter((b) => near(b) >= space);
       if (free.length) best = free.reduce((a, b) => (gap(b, stall) < gap(a, stall) ? b : a));
       if (best) break;

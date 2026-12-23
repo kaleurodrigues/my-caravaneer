@@ -848,143 +848,30 @@ def palmeira(seed):
 
 # --- Marcadores dos serviços ---
 
-PINS = {
-    "mercado": """
-....#######....
-...#.......#...
-..#.........#..
-..#.........#..
-###############
-###############
-.#############.
-.##.##.#.##.##.
-.##.##.#.##.##.
-..#.##.#.##.#..
-..###########..
-..###########..
-""",
-    "armazem": """
-.....#######...
-.....#.....#...
-.....#######...
-.......#.......
-..##########...
-..#.#.#.#.##...
-.###########...
-.#.#.#.#.#.##..
-.############..
-###############
-#......#......#
-###############
-""",
-    "armas": """
-.............##
-............###
-...........###.
-..........###..
-.........###...
-..#.....###....
-.###...###.....
-..###.####.....
-...######.##...
-..#######..#...
-.####.##.......
-.###...#.......
-""",
-    "transportes": """
-##.............
-.#.............
-.##############
-..############.
-..############.
-...##########..
-...###...###...
-....#.###.#....
-.....#####.....
-.....##.##.....
-.....#####.....
-......###......
-""",
-    "veterinaria": """
-...##.....##...
-..####...####..
-..####...####..
-...##.....##...
-##...........##
-###...###...###
-###..#####..###
-....#######....
-...#########...
-...#########...
-...####.####...
-....##...##....
-""",
-    "oficina": """
-...........##..
-..........##...
-.........###..#
-.........###.##
-.........#####.
-........#####..
-.......####....
-......####.....
-.....####......
-....####.......
-...####........
-....##.........
-""",
-    "clinica": """
-.....#####.....
-.....#####.....
-.....#####.....
-.....#####.....
-###############
-###############
-###############
-###############
-.....#####.....
-.....#####.....
-.....#####.....
-.....#####.....
-""",
-    "escola": """
-.#####...#####.
-#######.#######
-##...##.##...##
-###############
-##...##.##...##
-###############
-##...##.##...##
-###############
-###############
-#######.#######
-.######.######.
-.......#.......
-""",
-}
+# Símbolos redesenhados no PixelLab (tools/17_simbolos_pixellab.py).
+SYMBOLS = os.path.join(HERE, "..", "assets", "localidades", "simbolos")
+PINS = ["mercado", "armazem", "armas", "transportes", "clinica", "veterinaria", "oficina", "escola"]
 
 
-def pin(name, art):
-    """Balão redondo com a ponta para baixo, no tom de papel, com o desenho do serviço."""
-    w, h, r = 33, 44, 16
+def pin(name):
+    """Balão redondo com a ponta para baixo, no tom de papel, com o objeto do serviço."""
+    w, h, r = 43, 56, 21
     dark, edge, paper, light = (0x2A, 0x1A, 0x14), (0x7D, 0x4A, 0x2A), (0xEA, 0xD3, 0xA4), (0xFB, 0xEE, 0xCB)
     img = Image.new("RGBA", (w, h))
 
     def inside(x, y, g):
         dx, dy = x - r, y - r
-        tail = y >= r + 8 and abs(dx) <= (h - 1 - y) * 0.55 - g * 0.6
+        tail = y >= r + 11 and abs(dx) <= (h - 1 - y) * 0.55 - g * 0.6
         return dx * dx + dy * dy <= (r - g + 0.3) ** 2 or tail
 
     for y in range(h):
         for x in range(w):
             if inside(x, y, 0):
-                c = dark if not inside(x, y, 1.6) else edge if not inside(x, y, 3) else light if x + y < 24 else paper
+                c = dark if not inside(x, y, 1.6) else edge if not inside(x, y, 3) else light if x + y < 36 else paper
                 img.putpixel((x, y), c + (255,))
-    rows = art.strip().split("\n")
-    for j, row in enumerate(rows):
-        for i, ch in enumerate(row):
-            if ch == "#":
-                img.putpixel((r - 7 + i, r - 6 + j), (0x5E, 0x2A, 0x1C, 255))
+    symbol = Image.open(os.path.join(SYMBOLS, name + ".png")).convert("RGBA")
+    symbol = symbol.crop(symbol.getbbox())
+    img.alpha_composite(symbol, (r - symbol.width // 2, r - symbol.height // 2))
     iso.save("pino-" + name, img)
 
 
@@ -1056,6 +943,6 @@ if __name__ == "__main__":
     with open(os.path.join(iso.OUT, "manifest.json"), "w") as out:
         json.dump(manifest, out, indent=1)
         out.write("\n")
-    for name, art in PINS.items():
-        pin(name, art)
+    for name in PINS:
+        pin(name)
     print(len(manifest), "objetos")
