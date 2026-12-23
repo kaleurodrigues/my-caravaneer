@@ -11,7 +11,7 @@ import { SUPPLY_UNIT, cargoLimit, cargoWeight, paceWith, supplyUnits, type Stock
 import { FOODS, FOOD_IDS, HUNTED, START_FOODS, averageTaste, eat, foodKcal, waterPerKcal, type FoodId, type FoodStock } from '../items/foods';
 import { GOODS, type GoodId, type GoodStock } from '../items/goods';
 import { productById, type Product } from '../items/products';
-import { TRANSPORTS, countKind, transportCount, transportUse, type TransportCount } from '../items/transports';
+import { TRANSPORTS, caravanSpeed, countKind, transportCount, transportUse, type TransportCount } from '../items/transports';
 import { MAX_TRANSPORTS } from '../camp/limits';
 import { Fog } from './fog';
 import { Market, recover } from './market';
@@ -401,10 +401,22 @@ export class WorldSession {
   get cargo(): { weight: number; limit: number } {
     return { weight: cargoWeight(this.supplies, this.foods, this.items, this.goods), limit: cargoLimit(this.members, this.transports, this.supplies.fuel > 0) };
   }
-  /** Parte da velocidade normal que o peso da carga deixa: 1 sem excesso, 0 se não dá para andar. */
-  get pace(): number {
+  /** Parte da velocidade que o peso da carga deixa: 1 sem excesso, 0 se não dá para andar. */
+  get loadPace(): number {
     const { weight, limit } = this.cargo;
     return paceWith(weight, limit);
+  }
+  /** Velocidade da caravana sem excesso de peso, em km/h: a do mais lento, entre gente a pé e transportes. */
+  get kmh(): number {
+    return caravanSpeed(
+      this.members.map((m) => m.attributes.reflexos),
+      this.transports,
+      this.supplies.fuel > 0,
+    );
+  }
+  /** Ritmo da viagem em relação à velocidade de referência do mapa: junta a caravana e o peso. */
+  get pace(): number {
+    return this.loadPace * (this.kmh / BASE_KMH);
   }
   /** O que a caça e a coleta trazem por dia, em kg. Sem animais, ninguém perde tempo juntando feno. */
   get gathered(): { food: number; hay: number } {
@@ -524,7 +536,7 @@ export class WorldSession {
     this.legs = [];
     this.planning = false;
     this.notify();
-    return { ok: true, hours: path.hours };
+    return { ok: true, hours: path.hours / this.pace };
   }
 
   /** Distância, tempo, chegada e suprimentos do plano atual. */
@@ -538,7 +550,7 @@ export class WorldSession {
       legs,
       km,
       hours,
-      pace,
+      pace: this.loadPace,
       arrivalDay: this.state.day + Math.floor(end / 24),
       arrivalHour: end % 24,
       need: this.consumptionFor(hours, km),
@@ -649,7 +661,7 @@ export class WorldSession {
     this.activity = { kind: 'travel', path, seg: 0, progress: 0 };
     this.state.location = 'viagem';
     this.notify();
-    return { ok: true, hours: path.hours };
+    return { ok: true, hours: path.hours / this.pace };
   }
 
   /** Esperando sem prazo: o tempo corre com a caravana parada até o jogador mandar parar. */

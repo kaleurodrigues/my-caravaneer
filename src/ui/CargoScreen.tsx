@@ -246,7 +246,7 @@ export function CargoScreen({ session, onClose }: Props) {
           <div className="equip-bar">
             <div className={over > 0 ? 'fill-saude' : 'fill-moral'} style={{ width: `${limit > 0 ? Math.min(100, (weight / limit) * 100) : 100}%` }} />
           </div>
-          {over > 0 && <div className="short">{kg(over)} acima do limite. {slowText(session.pace)}.</div>}
+          {over > 0 && <div className="short">{kg(over)} acima do limite. {slowText(session.loadPace)}.</div>}
         </div>
         <div>
           {TRANSPORT_IDS.filter((id) => TRANSPORTS[id].kind !== 'cart' && TRANSPORTS[id].kind !== 'herd' && session.transports[id]).map((id) => {

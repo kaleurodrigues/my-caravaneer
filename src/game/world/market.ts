@@ -1,6 +1,6 @@
 import { PRODUCTS, type Product } from '../items/products';
-import { TIER_LEVEL, shopFor, soldInShop, townPlaces, type ShopId, type TownPlaceId } from './shops';
-import type { Faction, Settlement, SettlementType } from './worldMap';
+import { shopFor, soldInShop, townPlaces, type ShopId, type TownPlaceId } from './shops';
+import { getWorldMap, type Faction, type Settlement, type SettlementType } from './worldMap';
 
 /**
  * Preços dos mercados. Cada localidade tem um estoque normal de cada produto: grande do que a facção
@@ -12,7 +12,7 @@ const MILK = ['leite-vaca', 'leite-cabra', 'leite-ovelha'];
 const CHEESE = ['queijo-vaca', 'queijo-cabra', 'queijo-ovelha'];
 const MEAT = ['carne-bovina', 'carne-cabra', 'carne-cordeiro'];
 const VEGETABLES = ['feijao', 'ervilha', 'batata', 'cenoura', 'cogumelo'];
-const CLOTHES = ['camisa', 'calca', 'sapatos', 'chapeu', 'jaqueta', 'colete', 'turbante', 'jaqueta-couro', 'colete-couro', 'camisa-lona', 'calca-lona'];
+const CLOTHES = ['camisa', 'calca', 'sapatos', 'chapeu', 'jaqueta', 'colete', 'turbante', 'jaqueta-couro', 'colete-couro'];
 const ANIMALS = ['burro', 'boi', 'cavalo', 'camelo', 'ovelha', 'cabra'];
 const WHEELS = ['carroca-pequena', 'carroca-media', 'carroca-grande', 'carroca-fibra', 'vagao-metal', 'carro-leve', 'carro-grande', 'caminhao'];
 const FOOD = [...MILK, ...CHEESE, ...MEAT, ...VEGETABLES, 'insetos', 'carne-jerboa', 'carne-lagarto', 'carne-cobra'];
@@ -22,30 +22,82 @@ export const FACTION_TRADE: Record<Faction, { makes: string[]; needs: string[] }
   nomades: { makes: [...MEAT, ...MILK, ...CHEESE, 'la', 'pele', 'sebo', ...ANIMALS], needs: ['hay', 'water', 'medicine', ...CLOTHES] },
   aguadeiros: { makes: ['water', 'hay', ...VEGETABLES, 'algodao', 'cannabis'], needs: [...MEAT, ...CHEESE, 'fuel', ...CLOTHES] },
   xerifes: { makes: ['tecido', 'fio', 'couro', 'vela', 'sabao', 'papel', 'medicine', ...CLOTHES], needs: ['algodao', 'la', 'pele', 'sebo', 'soda'] },
-  legiao: { makes: ['sal', 'soda', 'calcario', 'cal', 'cimento', 'rifle-sucata', 'armadura-sucata'], needs: [...FOOD, 'water', 'alcool', ...CLOTHES] },
+  legiao: { makes: ['sal', 'soda', 'calcario', 'cal', 'cimento'], needs: [...FOOD, 'water', 'alcool', ...CLOTHES] },
   sucateiros: { makes: ['petroleo', 'fuel', 'lubrificante', 'alcool', ...WHEELS], needs: [...FOOD, 'water', 'hay'] },
 };
-/** Nível dos produtos que não saem em qualquer vilarejo: roupas simples a partir do médio e fabricados a partir do grande. */
-const GOODS_LEVEL: Record<string, number> = {
-  ...Object.fromEntries(['camisa', 'calca', 'chapeu'].map((id) => [id, 2])),
-  ...Object.fromEntries(
-    [...CHEESE, 'fio', 'tecido', 'couro', 'papel', 'soda', 'cal', 'cimento', 'fuel', 'lubrificante', 'alcool', 'cannabis', 'sapatos', 'jaqueta', 'colete', 'turbante', 'jaqueta-couro', 'colete-couro'].map((id) => [id, 3]),
-  ),
+/**
+ * Cadeia de produção de cada facção. Cada vilarejo ou forte trabalha em um ou dois ramos (`branches`) e
+ * paga bem pelo que sai dos outros. A cidade fabrica os produtos finais (`city`) com o que os vilarejos
+ * vendem (`inputs`), e os vilarejos pagam bem pelos produtos finais. Animais, veículos e armas não entram
+ * aqui: saem em toda localidade da facção que tenha a loja certa.
+ */
+export const CHAIN: Record<Faction, { branches: string[][]; city: string[]; inputs: string[] }> = {
+  nomades: { branches: [MEAT, MILK, ['la', 'pele', 'sebo']], city: CHEESE, inputs: [...MILK, 'la', 'pele', 'sebo'] },
+  // Os Aguadeiros ainda não têm produto fabricado: a cidade vende o mesmo que os vilarejos.
+  aguadeiros: { branches: [['water', 'hay'], VEGETABLES, ['algodao', 'cannabis']], city: ['water', 'hay', ...VEGETABLES, 'cannabis'], inputs: ['algodao'] },
+  xerifes: { branches: [['tecido', 'fio', 'couro'], ['vela', 'sabao', 'papel'], ['medicine']], city: CLOTHES, inputs: ['tecido', 'fio', 'couro'] },
+  legiao: { branches: [['sal'], ['soda'], ['calcario', 'cal']], city: ['cimento'], inputs: ['sal', 'calcario', 'cal'] },
+  sucateiros: { branches: [['petroleo'], ['alcool'], ['lubrificante']], city: ['fuel'], inputs: ['petroleo', 'lubrificante'] },
 };
-/** Matéria-prima: os vilarejos de quem a produz vendem barato, e a cidade, que fabrica, paga bem por ela. */
-const RAW = ['la', 'pele', 'sebo', 'algodao', 'sal', 'calcario', 'petroleo'];
+/** Em quantos ramos a localidade trabalha, pelo tamanho. */
+const BRANCH_COUNT: Record<SettlementType, number> = {
+  'vilarejo-pequeno': 1,
+  'vilarejo-medio': 1,
+  'vilarejo-grande': 2,
+  'forte-pequeno': 1,
+  'forte-medio': 2,
+  cidade: 0,
+};
 
-/** O que uma localidade vende barato e o que ela paga bem para ter, pela facção e pelo tier. */
-export function tradeOf(faction: Faction, type: SettlementType): { makes: string[]; needs: string[] } {
+/**
+ * Primeiro ramo de cada localidade do mapa. Cada uma fica com o ramo menos comum entre as três mais
+ * próximas da mesma facção, para que vizinhas tenham o que trocar.
+ */
+let plan: Map<string, number> | null = null;
+function firstBranch(faction: Faction, id: string): number {
+  if (!plan) {
+    plan = new Map();
+    const places = getWorldMap().settlements.filter((x) => x.type !== 'cidade');
+    for (const place of places) {
+      const total = CHAIN[place.faction].branches.length;
+      const near = places
+        .filter((x) => x.faction === place.faction && plan!.has(x.id))
+        .sort((x, y) => Math.hypot(x.x - place.x, x.y - place.y) - Math.hypot(y.x - place.x, y.y - place.y))
+        .slice(0, 3);
+      // Conta os ramos das vizinhas; as grandes ocupam dois.
+      const used = Array<number>(total).fill(0);
+      for (const x of near) for (let i = 0; i < BRANCH_COUNT[x.type]; i++) used[(plan.get(x.id)! + i) % total]++;
+      const start = Math.floor(noise('ramo/' + place.id) * total);
+      const order = Array.from({ length: total }, (_, i) => (start + i) % total);
+      plan.set(place.id, order.reduce((best, i) => (used[i] < used[best] ? i : best)));
+    }
+  }
+  return plan.get(id) ?? Math.floor(noise('ramo/' + id) * CHAIN[faction].branches.length);
+}
+
+/** O que sai dos ramos em que a localidade trabalha. */
+function branchGoods(faction: Faction, type: SettlementType, id: string): string[] {
+  const all = CHAIN[faction].branches;
+  const first = firstBranch(faction, id);
+  return Array.from({ length: BRANCH_COUNT[type] }, (_, i) => all[(first + i) % all.length]).flat();
+}
+
+/**
+ * O que uma localidade vende barato e o que ela paga bem para ter. Sem o id, vale a lista da facção
+ * inteira para aquele tier, sem dividir por ramo.
+ */
+export function tradeOf(faction: Faction, type: SettlementType, id?: string): { makes: string[]; needs: string[] } {
   const { makes, needs } = FACTION_TRADE[faction];
-  if (type === 'cidade') return { makes: makes.filter((id) => !RAW.includes(id)), needs: [...needs, ...makes.filter((id) => RAW.includes(id))] };
-  return {
-    makes: makes.filter((id) => {
-      const p = PRODUCTS.find((x) => x.id === id)!;
-      return soldInShop(p, faction, type) ?? (GOODS_LEVEL[id] ?? 1) <= TIER_LEVEL[type];
-    }),
-    needs,
-  };
+  const { branches, city, inputs } = CHAIN[faction];
+  const product = (x: string) => PRODUCTS.find((y) => y.id === x)!;
+  // Animais, veículos e armas: quem decide é a loja, pelo tier.
+  const shops = makes.filter((x) => soldInShop(product(x), faction, type));
+  if (type === 'cidade') return { makes: [...city, ...shops], needs: [...needs, ...inputs.filter((x) => !city.includes(x))] };
+  const all = branches.flat();
+  if (id === undefined) return { makes: [...all, ...shops], needs };
+  const mine = branchGoods(faction, type, id);
+  const wanted = [...all, ...city].filter((x) => !mine.includes(x) && !needs.includes(x));
+  return { makes: [...mine, ...shops], needs: [...needs, ...new Set(wanted)] };
 }
 
 /** O que cada facção proíbe de comprar e vender. */
@@ -57,12 +109,12 @@ const NEVER_SOLD = ['ouro', 'carne-camelo', 'leite-camela', 'carne-burro', 'leit
 
 /** Valor, em dinheiro, do estoque de referência de cada produto. */
 const SIZE: Record<SettlementType, number> = {
-  'vilarejo-pequeno': 200,
-  'vilarejo-medio': 350,
-  'vilarejo-grande': 600,
-  cidade: 1500,
-  'forte-pequeno': 250,
-  'forte-medio': 500,
+  'vilarejo-pequeno': 600,
+  'vilarejo-medio': 1200,
+  'vilarejo-grande': 2400,
+  cidade: 8000,
+  'forte-pequeno': 800,
+  'forte-medio': 2000,
 };
 /** Estoque de referência de cada transporte: são caros demais para sair do valor. */
 const TRANSPORT_SIZE: Record<SettlementType, number> = {
@@ -117,7 +169,7 @@ export class Market {
     private readonly cunning: number,
   ) {
     this.places = townPlaces(type);
-    this.trade = tradeOf(place.faction, type);
+    this.trade = tradeOf(place.faction, type, place.id);
   }
 
   /** Ganho do mercador em cada compra ou venda: 20%, menos 1% por ponto de Astúcia. */

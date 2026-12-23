@@ -110,3 +110,41 @@ export function cartGain(counts: TransportCount): number {
 /** Quanto todos os transportes levam, em kg. Sem combustível, os veículos não ajudam. */
 export const transportsLoad = (counts: TransportCount, fuelled = true): number =>
   total(loads(counts, 'animal')) + cartGain(counts) + (fuelled ? total(loads(counts, 'vehicle')) : 0);
+
+/**
+ * Velocidade de cada transporte, em km/h, e quantas pessoas leva (números do Caravaneer 2).
+ * Animal de criação não leva ninguém; cada animal de carga leva uma pessoa.
+ */
+export const TRANSPORT_SPEED: Record<TransportId, number | null> = {
+  burro: 5,
+  boi: 3,
+  cavalo: 12,
+  camelo: 6,
+  ovelha: 3.5,
+  cabra: 4,
+  'carroca-pequena': null,
+  'carroca-media': null,
+  'carroca-grande': null,
+  'carroca-fibra': null,
+  'vagao-metal': null,
+  'carro-leve': 22,
+  'carro-grande': 19,
+  caminhao: 16,
+};
+const SEATS: Partial<Record<TransportId, number>> = { 'carro-leve': 1, 'carro-grande': 3, caminhao: 32 };
+/** A pé: 3 km/h mais meio por ponto de Reflexos, até 8. */
+export const walkSpeed = (reflexos: number): number => Math.min(8, 3 + reflexos / 2);
+
+/**
+ * Velocidade da caravana, em km/h: a do mais lento. Quem tem montaria ou lugar num veículo anda no ritmo
+ * dele (os mais lentos a pé montam primeiro); quem sobra vai a pé. Veículo sem combustível fica de fora.
+ */
+export function caravanSpeed(reflexes: readonly number[], counts: TransportCount, fuelled = true): number {
+  const used = TRANSPORT_IDS.filter((id) => (counts[id] ?? 0) > 0 && TRANSPORT_SPEED[id] !== null && (fuelled || TRANSPORTS[id].kind !== 'vehicle'));
+  const seats = used.reduce((n, id) => n + (TRANSPORTS[id].kind === 'herd' ? 0 : (counts[id] ?? 0) * (SEATS[id] ?? 1)), 0);
+  const onFoot = reflexes
+    .map(walkSpeed)
+    .sort((a, b) => a - b)
+    .slice(seats);
+  return Math.min(...used.map((id) => TRANSPORT_SPEED[id]!), ...onFoot, ...(used.length || onFoot.length ? [] : [walkSpeed(0)]));
+}

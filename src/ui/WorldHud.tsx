@@ -240,7 +240,7 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
   const sky = session.sky;
   const visionText = sky.visionKm >= 1 ? `${sky.visionKm.toFixed(1).replace('.', ',').replace(',0', '')} km` : `${Math.round((sky.visionKm * 1000) / 10) * 10} m`;
   let status: string;
-  if (activity.kind === 'travel') status = `Viajando${session.pace < 1 ? ' devagar' : ''} · chegada em ${formatDuration(session.remainingHours)}`;
+  if (activity.kind === 'travel') status = `Viajando${session.loadPace < 1 ? ' devagar' : ''} · chegada em ${formatDuration(session.remainingHours)}`;
   else if (session.waiting) status = 'Esperando · o tempo corre';
   else if (activity.kind === 'wait') status = `${activity.label} · ${formatDuration(activity.remaining)}`;
   else status = city ? `Em ${city.name}` : 'Parado no deserto';

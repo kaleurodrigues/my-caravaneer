@@ -67,7 +67,7 @@ const num = (n: number, digits = 1) => n.toLocaleString('pt-BR', { maximumFracti
 const names = (ids: string[]) => ids.map((id) => productById(id)!.name.replace(/ \(.*\)/, '')).join(', ');
 
 function Statistics({ session, place }: { session: WorldSession; place: Settlement }) {
-  const { makes, needs } = tradeOf(place.faction, session.settlementType(place));
+  const { makes, needs } = tradeOf(place.faction, session.settlementType(place), place.id);
   const banned = FORBIDDEN[place.faction];
   const Row = ({ label, children }: { label: string; children: ReactNode }) => (
     <div className="town-fact">

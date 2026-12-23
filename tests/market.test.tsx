@@ -2,12 +2,12 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { act } from 'react';
 import { GOOD_IDS } from '../src/game/items/goods';
 import { PRODUCTS, productById } from '../src/game/items/products';
-import { FACTION_TRADE, FORBIDDEN, Market, recover } from '../src/game/world/market';
+import { CHAIN, FACTION_TRADE, FORBIDDEN, Market, recover, tradeOf } from '../src/game/world/market';
 import { FACTION_TRANSPORTS, shopFor, townPlaces } from '../src/game/world/shops';
 import { WorldSession } from '../src/game/world/session';
 import { createNewGameState, type GameState } from '../src/save/saveManager';
 import { gameEvents } from '../src/game/events';
-import { FACTIONS, SETTLEMENT_TYPES, type SettlementType } from '../src/game/world/worldMap';
+import { FACTIONS, SETTLEMENT_TYPES, getWorldMap, type SettlementType } from '../src/game/world/worldMap';
 import { TownHud } from '../src/ui/TownHud';
 
 afterEach(cleanup);
@@ -15,6 +15,12 @@ afterEach(cleanup);
 type F = keyof typeof FACTION_TRADE;
 const market = (faction: F, cunning = 4, type: SettlementType = 'vilarejo-grande') => new Market({ id: 'teste', faction }, type, { at: 1, delta: {} }, cunning);
 const offer = (m: Market, id: string) => m.offer(productById(id)!)!;
+const villages = getWorldMap().settlements.filter((s) => s.type !== 'cidade');
+/** Mercado de um vilarejo do mapa que produz o produto. */
+const maker = (faction: F, id: string) => {
+  const place = villages.find((s) => s.faction === faction && tradeOf(faction, s.type, s.id).makes.includes(id))!;
+  return new Market(place, place.type, { at: 1, delta: {} }, 4);
+};
 
 describe('mercado', () => {
   it('todo produto tem preço, e as listas das facções só citam produtos que existem', () => {
@@ -25,7 +31,7 @@ describe('mercado', () => {
   });
 
   it('quem produz vende barato e quem precisa paga mais: há lucro na rota', () => {
-    const [from, to] = [market('nomades'), market('xerifes')];
+    const [from, to] = [maker('nomades', 'pele'), market('xerifes')];
     expect(to.sellTotal(offer(to, 'pele'), 5)).toBeGreaterThan(1.3 * from.buyTotal(offer(from, 'pele'), 5));
     expect(to.offer(productById('alcool')!)).toBeNull();
     expect(productById('carne-humana')).toBeUndefined();
@@ -71,17 +77,52 @@ describe('mercado', () => {
     expect(sells('nomades', 'vilarejo-grande', 'transportes')).toContain('camelo');
     // Sem a loja, o Armazém compra mas não vende.
     expect(sells('nomades', 'vilarejo-pequeno', 'armazem')).not.toContain('burro');
-    expect(sells('xerifes', 'vilarejo-pequeno', 'mercado')).not.toContain('tecido');
-    expect(sells('xerifes', 'cidade', 'mercado')).toContain('tecido');
+    // O produto final só sai barato na cidade, que fabrica.
+    expect(sells('xerifes', 'vilarejo-pequeno', 'mercado')).not.toContain('camisa');
+    expect(sells('xerifes', 'cidade', 'mercado')).toContain('camisa');
   });
 
   it('há lucro em levar a matéria-prima do vilarejo para a cidade da mesma facção', () => {
-    const [from, to] = [market('aguadeiros', 4, 'vilarejo-pequeno'), market('aguadeiros', 4, 'cidade')];
+    const [from, to] = [maker('aguadeiros', 'algodao'), market('aguadeiros', 4, 'cidade')];
     expect(to.sellTotal(offer(to, 'algodao'), 10)).toBeGreaterThan(1.3 * from.buyTotal(offer(from, 'algodao'), 10));
   });
 
+  it('cada vilarejo trabalha num ramo, e um vizinho da mesma facção paga bem pelo que ele vende', () => {
+    for (const f of FACTIONS) {
+      const { branches, city, inputs } = CHAIN[f];
+      // Todo produto da facção sai de um ramo, da cidade ou de uma loja de animais, veículos ou armas.
+      for (const id of FACTION_TRADE[f].makes) {
+        const p = productById(id)!;
+        expect([...branches.flat(), ...city].includes(id) || p.category === 'transportes' || p.category === 'equipamentos', `${f} ${id}`).toBe(true);
+      }
+      // A cidade paga bem pelo que usa para fabricar.
+      const town = tradeOf(f, 'cidade');
+      for (const id of inputs) expect(town.needs, `${f} cidade ${id}`).toContain(id);
+      const mine = villages.filter((s) => s.faction === f);
+      for (const s of mine) {
+        const here = tradeOf(f, s.type, s.id);
+        const goods = here.makes.filter((id) => branches.flat().includes(id));
+        expect(goods.length, s.name).toBeGreaterThan(0);
+        expect(here.makes.filter((id) => here.needs.includes(id)), s.name).toEqual([]);
+        // Entre as três vizinhas mais próximas, alguma paga bem por algo daqui.
+        const near = mine
+          .filter((x) => x !== s)
+          .sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))
+          .slice(0, 3);
+        expect(near.some((x) => tradeOf(f, x.type, x.id).needs.some((id) => goods.includes(id))), s.name).toBe(true);
+      }
+    }
+    // O vilarejo vende barato ao vizinho que precisa, com lucro.
+    const from = maker('nomades', 'carne-bovina');
+    const buyer = villages.find((x) => x.faction === 'nomades' && tradeOf('nomades', x.type, x.id).needs.includes('carne-bovina'))!;
+    const to = new Market(buyer, buyer.type, { at: 1, delta: {} }, 4);
+    expect(from.place.id).not.toBe(to.place.id);
+    expect(to.offer(productById('carne-bovina')!)!.role).toBe('needs');
+    expect(to.sellTotal(offer(to, 'carne-bovina'), 5)).toBeGreaterThan(1.3 * from.buyTotal(offer(from, 'carne-bovina'), 5));
+  });
+
   it('toda loja compra de tudo, mas a loja errada paga a metade e não vende o que não é dela', () => {
-    const m = market('nomades');
+    const m = maker('nomades', 'la');
     const la = productById('la')!;
     const [right, wrong] = [m.offer(la, 'mercado')!, m.offer(la, 'armazem')!];
     expect([right.wrong, wrong.wrong, wrong.stock]).toEqual([undefined, true, 0]);

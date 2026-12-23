@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { act } from 'react';
 import { gameEvents } from '../src/game/events';
 import { paceWith } from '../src/game/items/cargo';
-import { cartGain, transportCount, transportUse, transportsLoad } from '../src/game/items/transports';
+import { caravanSpeed, cartGain, transportCount, transportUse, transportsLoad, walkSpeed } from '../src/game/items/transports';
 import { WorldSession } from '../src/game/world/session';
 import { getWorldMap, type Faction } from '../src/game/world/worldMap';
 import { createNewGameState, type GameState } from '../src/save/saveManager';
@@ -87,8 +87,9 @@ describe('transportes', () => {
     s.tick(10);
     expect(s.supplies.fuel).toBe(10);
     expect(go(s).ok).toBe(true);
-    s.tick(1);
-    expect(s.supplies.fuel).toBeCloseTo(10 - (3.6 * 7) / 100);
+    // Com lugar no carro, a caravana anda a 22 km/h.
+    s.tick(0.5);
+    expect(s.supplies.fuel).toBeCloseTo(10 - (11 * 7) / 100);
     const { limit } = s.cargo;
     const said: string[] = [];
     s.onMessage((m) => said.push(m));
@@ -97,6 +98,26 @@ describe('transportes', () => {
     expect(s.supplies.fuel).toBe(0);
     expect(said.filter((m) => m.startsWith('O combustível acabou'))).toHaveLength(1);
     expect(limit - s.cargo.limit).toBeCloseTo(600);
+  });
+
+  it('a caravana anda na velocidade do mais lento, e quem tem montaria não vai a pé', () => {
+    expect(walkSpeed(4)).toBe(5);
+    expect(walkSpeed(20)).toBe(8);
+    expect(caravanSpeed([4], {})).toBe(5);
+    expect(caravanSpeed([0], { camelo: 1 })).toBe(6);
+    expect(caravanSpeed([0, 4], { camelo: 1 })).toBe(5);
+    expect(caravanSpeed([6], { burro: 1, cavalo: 1 })).toBe(5);
+    expect(caravanSpeed([6], { cavalo: 2, 'carroca-grande': 2 })).toBe(12);
+    expect(caravanSpeed([6], { camelo: 2, ovelha: 3 })).toBe(3.5);
+    expect(caravanSpeed([2, 2, 2], { caminhao: 1 })).toBe(16);
+    // Sem combustível o caminhão fica de fora, e todos vão a pé.
+    expect(caravanSpeed([2, 2, 2], { caminhao: 1 }, false)).toBe(4);
+    const s = at('sucateiros');
+    const walking = s.kmh;
+    s.state.transports = { cavalo: 1 };
+    expect(s.kmh).toBe(12);
+    expect(s.pace).toBeCloseTo(12 / 3.6);
+    expect(walking).toBe(walkSpeed(s.members[0].attributes.reflexos));
   });
 
   it('peso demais deixa a caravana lenta, e acima de 50% ela não anda', () => {

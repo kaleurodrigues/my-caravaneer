@@ -3,7 +3,6 @@ import { createNewGameState } from '../src/save/saveManager';
 import { HUNTED_KCAL, START_FOODS, foodKcal } from '../src/game/items/foods';
 import { WorldSession } from '../src/game/world/session';
 import { PERSON_PER_DAY, START_SUPPLIES, consumption } from '../src/game/world/supplies';
-import { BASE_KMH } from '../src/game/world/terrain';
 
 const newSession = () => new WorldSession(createNewGameState(), () => {});
 
@@ -68,7 +67,7 @@ describe('planejador de viagem', () => {
     const p = s.planSummary;
     expect(p.legs).toHaveLength(2);
     expect(p.hours).toBeCloseTo(p.legs[0].hours + p.legs[1].hours);
-    expect(p.km).toBeCloseTo(p.hours * BASE_KMH);
+    expect(p.km).toBeCloseTo(p.hours * s.kmh);
     expect(p.need.water).toBeCloseTo((s.dailyUse.water * p.hours) / 24);
     expect(p.have).toBe(s.supplies);
   });
