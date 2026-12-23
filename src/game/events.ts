@@ -1,5 +1,5 @@
 import type { CampStationId } from './camp/layout';
-import type { TownPlaceId } from './town/layout';
+import type { TownPlaceId } from './world/shops';
 
 /**
  * Ponte de eventos entre o Phaser (canvas) e o React (menus).

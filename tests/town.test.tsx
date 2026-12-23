@@ -3,8 +3,9 @@ import { existsSync } from 'node:fs';
 import { act } from 'react';
 import { campToScreen } from '../src/game/camp/layout';
 import { gameEvents } from '../src/game/events';
-import { FORT_SIZE, TOWN_ART, TOWN_PINS, TOWN_SIZE, townLayout } from '../src/game/town/layout';
+import { FORT_SIZE, TOWN_ART, TOWN_SIZE, townLayout } from '../src/game/town/layout';
 import { FORT_PLANS, TOWN_PLANS } from '../src/game/town/plans';
+import { PLACE_IDS, townPlaces } from '../src/game/world/shops';
 import { WorldSession } from '../src/game/world/session';
 import { FACTIONS, SETTLEMENT_TYPES, getWorldMap } from '../src/game/world/worldMap';
 import { createNewGameState } from '../src/save/saveManager';
@@ -23,7 +24,7 @@ const cases = all.flatMap((s) => (isFort(s.type) ? [{ s, type: s.type }] : VILLA
 describe('localidades', () => {
   it('todas as artes existem, e o cenário só usa artes carregadas', () => {
     for (const art of TOWN_ART) for (const s of ['', '-sombra']) expect(existsSync(`public/sprites/cidades/${art}${s}.png`), art + s).toBe(true);
-    for (const id of TOWN_PINS) expect(existsSync(`public/sprites/cidades/pino-${id}.png`)).toBe(true);
+    for (const id of PLACE_IDS) expect(existsSync(`public/sprites/cidades/pino-${id}.png`)).toBe(true);
     for (const faction of FACTIONS) {
       for (const type of TYPES) {
         const l = townLayout({ ...place, faction }, type);
@@ -40,15 +41,21 @@ describe('localidades', () => {
     expect(new Set(looks).size).toBe(looks.length);
   });
 
-  it('o número de casas segue o tipo, só cidades e fortes têm muralha, e todas têm mercado', () => {
+  it('o número de casas segue o tipo, só cidades e fortes têm muralha, e todas têm Mercado e Armazém', () => {
     for (const { s, type } of cases) {
       const { decor, places, wall } = townLayout(s, type);
       const homes = decor.filter((o) => o.art.includes('-casa-')).length + places.length - 1;
-      if (isFort(type)) expect(homes).toBe(0);
+      if (isFort(type)) expect(decor.some((o) => o.art.includes('-casa-'))).toBe(false);
       else if (type === 'cidade') expect(homes, s.name).toBeGreaterThanOrEqual(28);
       else expect(homes, `${s.name} ${type}`).toBe(TOWN_SIZE[type as keyof typeof TOWN_SIZE]);
       expect(!!wall).toBe(!type.startsWith('vilarejo'));
-      expect(places.map((p) => p.id)).toEqual(type === 'cidade' ? ['mercado', 'clinica', 'escola'] : ['mercado']);
+      const ids = places.map((p) => p.id);
+      expect(ids).toEqual(townPlaces(s, type));
+      expect(ids.slice(0, 2)).toEqual(['mercado', 'armazem']);
+      expect(new Set(ids).size).toBe(ids.length);
+      // Os marcadores não ficam uns sobre os outros.
+      const pins = places.map((p) => campToScreen(p.object.tx, p.object.ty));
+      pins.forEach((p, i) => pins.slice(i + 1).forEach((q) => expect(Math.abs(p.x - q.x) >= 20 || Math.abs(p.y - q.y) >= 24, `${s.name} ${type}`).toBe(true)));
     }
   });
 
@@ -77,7 +84,7 @@ describe('localidades', () => {
     for (const s of all.filter((p) => isFort(p.type))) {
       const type = s.type as keyof typeof FORT_SIZE;
       const { decor, places } = townLayout(s, type);
-      const inside = [...decor.filter((o) => /-(torre|quartel)-|poco|treino|marco/.test(o.art)), places[0].object];
+      const inside = [...decor.filter((o) => /-(torre|quartel)-|poco|treino|marco/.test(o.art)), ...places.map((p) => p.object)];
       expect(inside.filter((o) => o.art.includes('-torre-'))).toHaveLength(1);
       expect(inside.filter((o) => o.art.includes('-quartel-')).length, s.name).toBe(FORT_SIZE[type].barracks);
       for (const o of inside) expect(Math.max(Math.abs(o.tx), Math.abs(o.ty))).toBeLessThan(FORT_SIZE[type].half - 0.4);
@@ -90,7 +97,8 @@ describe('localidades', () => {
     fireEvent.click(screen.getByText('Estatísticas'));
     expect(screen.getByRole('dialog').textContent).toContain('Nômades do Vento');
     fireEvent.keyDown(window, { key: 'Escape' });
-    fireEvent.click(screen.getByText('Mercado'));
+    expect(screen.queryByText('Mercado')).toBeNull(); // as lojas abrem pelos marcadores
+    act(() => gameEvents.emit('town-open', 'mercado'));
     expect(screen.getByRole('dialog', { name: 'Mercado' })).toBeTruthy();
     fireEvent.keyDown(window, { key: 'Escape' });
     act(() => gameEvents.emit('town-open', 'clinica'));

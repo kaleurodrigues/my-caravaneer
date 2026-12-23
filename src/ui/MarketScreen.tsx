@@ -3,12 +3,14 @@ import { MAX_TRANSPORTS } from '../game/camp/limits';
 import type { Product, ProductCategory } from '../game/items/products';
 import { CART_FACTOR, TRANSPORTS, transportCount } from '../game/items/transports';
 import type { Market, Offer } from '../game/world/market';
+import { SHOP_LABELS, type ShopId } from '../game/world/shops';
 import type { WorldSession } from '../game/world/session';
 import { HudButton } from './hudParts';
 
 interface Props {
   session: WorldSession;
   market: Market;
+  shop: ShopId;
   placeName: string;
   onClose: () => void;
 }
@@ -72,19 +74,22 @@ function Deal({ label, max, total, onDeal, why }: { label: string; max: number; 
   );
 }
 
-/** Tela cheia do mercado: filtros e dinheiro à esquerda, os produtos no centro e a negociação à direita. */
-export function MarketScreen({ session, market, placeName, onClose }: Props) {
+/** Tela cheia de uma loja: filtros e dinheiro à esquerda, os produtos no centro e a negociação à direita. */
+export function MarketScreen({ session, market, shop, placeName, onClose }: Props) {
   const [category, setCategory] = useState<ProductCategory | 'tudo'>('tudo');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const shown = market.offers((p) => session.holding(p)).filter((o) => category === 'tudo' || o.product.category === category);
+  const all = market.offers(shop, (p) => session.holding(p));
+  const categories = CATEGORIES.filter((c) => c.id === 'tudo' || all.some((o) => o.product.category === c.id));
+  const filter = categories.some((c) => c.id === category) ? category : 'tudo';
+  const shown = all.filter((o) => filter === 'tudo' || o.product.category === filter);
   const selected = shown.find((o) => o.product.id === selectedId);
   const { money } = session.state;
   const { weight: load, limit } = session.cargo;
 
   return (
-    <div className="hud-plate equip-screen cargo-screen market-screen" role="dialog" aria-label="Mercado">
+    <div className="hud-plate equip-screen cargo-screen market-screen" role="dialog" aria-label={SHOP_LABELS[shop]}>
       <div className="equip-top">
-        <div className="hud-title game-menu-title">Mercado de {placeName}</div>
+        <div className="hud-title game-menu-title">{SHOP_LABELS[shop]} de {placeName}</div>
         <HudButton title="Fechar (Esc)" onClick={onClose}>
           Fechar
         </HudButton>
@@ -101,20 +106,27 @@ export function MarketScreen({ session, market, placeName, onClose }: Props) {
             {num(load)} de {num(limit)} kg
           </div>
         </div>
-        <div className="camp-row">
-          <span>Transportes</span>
-          <span className="num">
-            {transportCount(session.transports)} de {MAX_TRANSPORTS}
-          </span>
-        </div>
-        <h3>Mostrar</h3>
-        <div className="cargo-categories">
-          {CATEGORIES.map((c) => (
-            <button key={c.id} className={`equip-item${c.id === category ? ' on' : ''}`} aria-pressed={c.id === category} onClick={() => setCategory(c.id)}>
-              {c.label}
-            </button>
-          ))}
-        </div>
+        {all.some((o) => o.product.category === 'transportes') && (
+          <div className="camp-row">
+            <span>Transportes</span>
+            <span className="num">
+              {transportCount(session.transports)} de {MAX_TRANSPORTS}
+            </span>
+          </div>
+        )}
+        {/* Com uma categoria só, não há o que filtrar. */}
+        {categories.length > 2 && (
+          <>
+            <h3>Mostrar</h3>
+            <div className="cargo-categories">
+              {categories.map((c) => (
+                <button key={c.id} className={`equip-item${c.id === filter ? ' on' : ''}`} aria-pressed={c.id === filter} onClick={() => setCategory(c.id)}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </section>
 
       <section className="equip-panel cargo-list" aria-label="Produtos">

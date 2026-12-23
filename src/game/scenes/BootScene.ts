@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { CAMP_ART } from '../camp/layout';
-import { TOWN_ART, TOWN_PINS } from '../town/layout';
+import { TOWN_ART } from '../town/layout';
+import { PLACE_IDS } from '../world/shops';
 import { iconFiles } from '../world/settlementIcons';
 
 /** Caminhadas para leste: chave da animação e pasta dos quadros em public/sprites. */
@@ -34,7 +35,7 @@ export class BootScene extends Phaser.Scene {
         this.load.image(`iso-${art}-sombra`, `sprites/${dir}/${art}-sombra.png`);
       }
     }
-    for (const id of TOWN_PINS) this.load.image(`pino-${id}`, `sprites/cidades/pino-${id}.png`);
+    for (const id of PLACE_IDS) this.load.image(`pino-${id}`, `sprites/cidades/pino-${id}.png`);
     this.load.spritesheet('camp-chama', 'sprites/acampamento/chama.png', { frameWidth: 24, frameHeight: 34 });
     // Cenário do menu feito no PixelLab (céu, sol, ruínas e dunas numa imagem só).
     this.load.image('menu-pixellab', 'sprites/menu/fundo.png');

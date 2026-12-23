@@ -1,8 +1,8 @@
 import { useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { gameEvents } from '../game/events';
 import { productById } from '../game/items/products';
-import type { TownPlaceId } from '../game/town/layout';
 import { FACTION_TRADE, FORBIDDEN } from '../game/world/market';
+import { PLACE_LABELS, SERVICE_LABELS, isShop, type ServiceId, type TownPlaceId } from '../game/world/shops';
 import { formatClock, type WorldSession } from '../game/world/session';
 import { REGIONS, SETTLEMENT_LABELS, type Settlement } from '../game/world/worldMap';
 import { HUD_PATH } from './hudAssets';
@@ -16,19 +16,20 @@ interface Props {
   onLeave: () => void;
 }
 
-type Panel = Exclude<TownPlaceId, 'mercado'> | 'estatisticas' | 'contratar' | 'industrias';
+type Panel = ServiceId | 'estatisticas' | 'contratar' | 'industrias';
 
 const PANEL_TITLES: Record<Panel, string> = {
   estatisticas: 'Estatísticas',
   contratar: 'Contratar pessoal',
   industrias: 'Indústrias',
-  clinica: 'Clínica',
-  escola: 'Escola',
+  ...SERVICE_LABELS,
 };
 const PENDING: Partial<Record<Panel, string>> = {
   contratar: 'A contratação de membros ainda vai ser feita.',
   industrias: 'As indústrias ainda vão ser feitas.',
   clinica: 'A clínica ainda vai ser feita.',
+  veterinaria: 'A clínica veterinária ainda vai ser feita.',
+  oficina: 'A oficina mecânica ainda vai ser feita.',
   escola: 'A escola ainda vai ser feita.',
 };
 
@@ -76,6 +77,7 @@ function Statistics({ session, place }: { session: WorldSession; place: Settleme
     <>
       <Row label="Tipo">{SETTLEMENT_LABELS[session.settlementType(place)]}</Row>
       <Row label="Facção">{REGIONS[place.region].name}</Row>
+      <Row label="Lojas e serviços">{(session.market?.places ?? []).map((id) => PLACE_LABELS[id]).join(', ')}</Row>
       <Row label="Vende barato">{names(makes)}</Row>
       <Row label="Paga bem por">{names(needs)}</Row>
       {banned && <Row label="Proibido">{names(banned)}</Row>}
@@ -85,7 +87,7 @@ function Statistics({ session, place }: { session: WorldSession; place: Settleme
 
 /** Interface de uma localidade: à direita o menu e, debaixo dele, a placa com a situação da caravana e a tela aberta. */
 export function TownHud({ session, onCamp, onLeave }: Props) {
-  const [open, setOpen] = useState<'mercado' | Panel | null>(null);
+  const [open, setOpen] = useState<TownPlaceId | Panel | null>(null);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   useEffect(() => gameEvents.on('town-open', setOpen), []);
   useEffect(() => session.subscribe(rerender), [session]);
@@ -105,7 +107,7 @@ export function TownHud({ session, onCamp, onLeave }: Props) {
 
   const { cityHere: place, market, cargo, state } = session;
   if (!place) return null;
-  const panel = open && open !== 'mercado' ? open : null;
+  const panel = open && !isShop(open) ? open : null;
   const theme = Object.fromEntries(['moldura', 'fundo', 'faixa'].map((p) => [`--${p}`, art(`${place.faction}-${p}`)])) as CSSProperties;
   return (
     <div className={`hud town-hud town-${place.faction}`} style={theme}>
@@ -118,9 +120,6 @@ export function TownHud({ session, onCamp, onLeave }: Props) {
               {SETTLEMENT_LABELS[session.settlementType(place)]} · {REGIONS[place.region].name}
             </p>
           </header>
-          <MenuItem icon="mercado" title="Comprar e vender" onClick={() => setOpen('mercado')}>
-            Mercado
-          </MenuItem>
           {(['estatisticas', 'contratar', 'industrias'] as const).map((id) => (
             <MenuItem key={id} icon={id} title={PANEL_TITLES[id]} onClick={() => setOpen(id)}>
               {PANEL_TITLES[id]}
@@ -148,7 +147,7 @@ export function TownHud({ session, onCamp, onLeave }: Props) {
           </Fact>
         </dl>
       </div>
-      {open === 'mercado' && market && <MarketScreen session={session} market={market} placeName={place.name} onClose={() => setOpen(null)} />}
+      {open && isShop(open) && market && <MarketScreen key={open} session={session} market={market} shop={open} placeName={place.name} onClose={() => setOpen(null)} />}
       {panel && (
         <div className="game-menu-backdrop" onClick={() => setOpen(null)}>
           <div className="town-card town-panel" role="dialog" aria-label={PANEL_TITLES[panel]} onClick={(e) => e.stopPropagation()}>

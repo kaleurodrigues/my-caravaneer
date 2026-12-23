@@ -3,6 +3,7 @@ import { act } from 'react';
 import { GOOD_IDS } from '../src/game/items/goods';
 import { PRODUCTS, productById } from '../src/game/items/products';
 import { FACTION_TRADE, FORBIDDEN, Market, recover } from '../src/game/world/market';
+import { shopFor, townPlaces } from '../src/game/world/shops';
 import { WorldSession } from '../src/game/world/session';
 import { createNewGameState, type GameState } from '../src/save/saveManager';
 import { gameEvents } from '../src/game/events';
@@ -11,7 +12,7 @@ import { TownHud } from '../src/ui/TownHud';
 afterEach(cleanup);
 
 type F = keyof typeof FACTION_TRADE;
-const market = (faction: F, cunning = 4) => new Market({ id: 'teste', faction }, 'vilarejo-grande', { at: 1, delta: {} }, cunning);
+const market = (faction: F, cunning = 4) => new Market({ id: 'teste', faction, x: 5, y: 5 }, 'vilarejo-grande', { at: 1, delta: {} }, cunning);
 const offer = (m: Market, id: string) => m.offer(productById(id)!)!;
 
 describe('mercado', () => {
@@ -27,6 +28,28 @@ describe('mercado', () => {
     expect(to.sellTotal(offer(to, 'pele'), 5)).toBeGreaterThan(1.3 * from.buyTotal(offer(from, 'pele'), 5));
     expect(to.offer(productById('alcool')!)).toBeNull();
     expect(productById('carne-humana')).toBeUndefined();
+  });
+
+  it('cada produto fica numa loja só, e o Armazém cobre a loja que falta', () => {
+    const p = (id: string) => productById(id)!;
+    const small = townPlaces({ faction: 'nomades', x: 1, y: 1 }, 'vilarejo-pequeno');
+    expect(small.slice(0, 2)).toEqual(['mercado', 'armazem']);
+    expect(['la', 'feijao', 'hay', 'medicine', 'armadura-sucata', 'rifle-sucata', 'camelo'].map((id) => shopFor(p(id), ['mercado', 'armazem']))).toEqual(
+      ['mercado', 'mercado', 'mercado', 'armazem', 'armazem', 'armazem', 'armazem'],
+    );
+    expect(shopFor(p('rifle-sucata'), ['mercado', 'armazem', 'armas'])).toBe('armas');
+    expect(shopFor(p('camelo'), ['mercado', 'armazem', 'transportes'])).toBe('transportes');
+    for (const faction of Object.keys(FACTION_TRADE) as F[]) {
+      const m = market(faction);
+      const shops = (['mercado', 'armazem', 'armas', 'transportes'] as const).filter((id) => m.places.includes(id));
+      const sold = shops.flatMap((shop) => {
+        const list = m.offers(shop, () => 1);
+        expect(m.offers(shop, () => 0).length, `${faction} ${shop}`).toBeGreaterThan(0);
+        return list.map((o) => o.product.id);
+      });
+      expect(new Set(sold).size).toBe(sold.length);
+      expect(sold.length).toBe(PRODUCTS.length - (FORBIDDEN[faction]?.length ?? 0));
+    }
   });
 
   it('comprar e vender no mesmo lugar nunca dá lucro', () => {

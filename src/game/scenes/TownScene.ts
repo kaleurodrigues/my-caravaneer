@@ -1,11 +1,14 @@
 import { campToScreen } from '../camp/layout';
 import { gameEvents } from '../events';
-import { townLayout, type TownPlaceId } from '../town/layout';
+import { townLayout } from '../town/layout';
+import type { TownPlaceId } from '../world/shops';
 import type { WorldSession } from '../world/session';
 import { DEPTH, IsoScene } from './IsoScene';
 
 /** A localidade inteira numa tela, vista de longe, com um marcador sobre cada serviço. */
 export class TownScene extends IsoScene {
+  protected labelsOnHover = true;
+
   constructor() {
     super('Town');
   }

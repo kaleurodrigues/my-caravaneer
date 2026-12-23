@@ -1,5 +1,6 @@
 import { campToScreen, scatter, screenToCamp, type CampObject, type Rect, type Trodden } from '../camp/layout';
 import { hash2 } from '../world/noise';
+import { PLACE_LABELS, townPlaces, type TownPlaceId } from '../world/shops';
 import type { Faction, Settlement, SettlementType } from '../world/worldMap';
 import { FORT_PLANS, MARKS, STREETS, TOWN_PLANS, type FortPlan, type Mark, type Streets, type TownPlan } from './plans';
 
@@ -11,9 +12,7 @@ import { FORT_PLANS, MARKS, STREETS, TOWN_PLANS, type FortPlan, type Mark, type 
  * serviço. Posições em casas isométricas, como no acampamento.
  */
 
-/** Serviços com marcador. Por enquanto só o mercado funciona. */
-export type TownPlaceId = 'mercado' | 'clinica' | 'escola';
-
+/** Loja ou serviço com marcador. */
 export interface TownPlace {
   id: TownPlaceId;
   label: string;
@@ -50,7 +49,6 @@ export const TOWN_ART = [
   ...(Object.keys(MARKS) as Mark[]).map(markArt),
   'treino', 'palmeira-0', 'palmeira-1', 'pedrinha',
 ];
-export const TOWN_PINS: TownPlaceId[] = ['mercado', 'clinica', 'escola'];
 
 /** Quantas casas cada tipo tem. */
 export const TOWN_SIZE: Record<Exclude<SettlementType, FortType>, number> = {
@@ -202,6 +200,32 @@ function desert(place: Pick<Settlement, 'x' | 'y'>, rx: number, ry: number): Cam
 type Place = Pick<Settlement, 'x' | 'y' | 'faction' | 'name'>;
 const put = (art: string, p: { x: number; y: number }): CampObject => ({ art, tx: p.x, ty: p.y });
 
+/**
+ * Dá um prédio a cada loja e serviço (tirando-o da lista), com os marcadores separados: vale o prédio
+ * mais perto do mercado que deixe espaço para eles.
+ */
+function assignPlaces(ids: TownPlaceId[], stall: CampObject, buildings: CampObject[]): TownPlace[] {
+  const places: TownPlace[] = [{ id: 'mercado', label: PLACE_LABELS.mercado, object: stall }];
+  // O marcador é mais alto do que largo, então a distância na vertical pesa menos.
+  const gap = (a: CampObject, b: CampObject) => {
+    const [p, q] = [campToScreen(a.tx, a.ty), campToScreen(b.tx, b.ty)];
+    return Math.hypot(p.x - q.x, (p.y - q.y) * 0.8);
+  };
+  const near = (b: CampObject) => Math.min(...places.map((p) => gap(b, p.object)));
+  for (const id of ids.filter((i) => i !== 'mercado')) {
+    let best: CampObject | undefined;
+    for (const space of [70, 55, 42]) {
+      const free = buildings.filter((b) => near(b) >= space);
+      if (free.length) best = free.reduce((a, b) => (gap(b, stall) < gap(a, stall) ? b : a));
+      if (best) break;
+    }
+    best ??= buildings.reduce((a, b) => (near(b) > near(a) ? b : a));
+    buildings.splice(buildings.indexOf(best), 1);
+    places.push({ id, label: PLACE_LABELS[id], object: best });
+  }
+  return places;
+}
+
 function fortLayout(place: Place, type: FortType): TownLayout {
   const { faction } = place;
   const { half, barracks, tower } = FORT_SIZE[type];
@@ -230,12 +254,13 @@ function fortLayout(place: Place, type: FortType): TownLayout {
       if (plan.rows !== 'x') rows.push({ plot: { x: line, y: along, hx: long.hy, hy: long.hx }, kind: 1 });
     }
   }
+  const quarters: CampObject[] = [];
   let left = barracks;
   for (const { plot, kind } of rows) {
     if (left === 0) break;
     if (!fits(plot) || busy.some((b) => overlaps(b, plot))) continue;
     busy.push(plot);
-    decor.push(put(`${faction}-quartel-${kind}`, plot));
+    quarters.push(put(`${faction}-quartel-${kind}`, plot));
     left--;
   }
   const extras: [string, Spot, { hx: number; hy: number }][] = [
@@ -247,9 +272,10 @@ function fortLayout(place: Place, type: FortType): TownLayout {
     if (plot) decor.push(put(art, plot));
   }
 
+  const places = assignPlaces(townPlaces(place, type), put(`${faction}-mercado`, stall), quarters);
   return {
-    places: [{ id: 'mercado', label: 'Mercado', object: put(`${faction}-mercado`, stall) }],
-    decor: [...decor, ...desert(place, half * 64 + 90, half * 32 + 70)],
+    places,
+    decor: [...decor, ...quarters, ...desert(place, half * 64 + 90, half * 32 + 70)],
     wall: [`${faction}-${type}-fundo`, `${faction}-${type}-frente${plan.turned ? '-1' : ''}`],
     bounds: BOUNDS,
     trodden: {
@@ -332,23 +358,11 @@ export function townLayout(place: Place, type: SettlementType): TownLayout {
     .slice(0, Math.floor(at(0, 0, 58) * 8))
     .map(({ x, y }) => ({ art: `palmeira-${at(x, y, 55) < 0.5 ? 0 : 1}`, tx: x + (at(x, y, 59) - 0.5) * 0.7, ty: y + (at(x, y, 60) - 0.5) * 0.7 }));
 
-  const places: TownPlace[] = [{ id: 'mercado', label: 'Mercado', object: put(`${faction}-mercado`, market) }];
-  // A clínica e a escola só existem nas cidades: ocupam uma casa de cada lado do mercado.
-  if (wall) {
-    const stall = campToScreen(market.x, market.y);
-    for (const [id, label, side, kind] of [['clinica', 'Clínica', -1, 1], ['escola', 'Escola', 1, 0]] as const) {
-      const far = (h: CampObject) => {
-        const p = campToScreen(h.tx, h.ty);
-        return Math.hypot(p.x - stall.x - side * 120, p.y - stall.y - side * 25);
-      };
-      const home = homes.reduce((a, b) => (far(b) < far(a) ? b : a));
-      homes.splice(homes.indexOf(home), 1);
-      places.push({ id, label, object: { ...home, art: `${faction}-casa-${kind}` } });
-    }
-  }
+  // O tamanho da localidade conta também as casas que viram loja.
+  const ends = [...homes, ...marks].map((o) => campToScreen(o.tx, o.ty));
+  const places = assignPlaces(townPlaces(place, type), put(`${faction}-mercado`, market), homes);
 
   // O deserto começa onde a localidade termina.
-  const ends = [...homes, ...marks].map((o) => campToScreen(o.tx, o.ty));
   const rx = wall ? 220 : Math.max(...ends.map((p) => Math.abs(p.x))) + 50;
   const ry = wall ? 125 : Math.max(...ends.map((p) => Math.abs(p.y))) + 30;
   return {

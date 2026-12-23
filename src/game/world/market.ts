@@ -1,10 +1,11 @@
 import { PRODUCTS, type Product } from '../items/products';
+import { shopFor, specialty, townPlaces, type ShopId, type TownPlaceId } from './shops';
 import type { Faction, Settlement, SettlementType } from './worldMap';
 
 /**
  * Preços dos mercados. Cada localidade tem um estoque normal de cada produto: grande do que a facção
  * produz, pequeno do que ela precisa. O preço sai do estoque, então comprar encarece e vender barateia,
- * e com os dias tudo volta ao normal.
+ * e com os dias tudo volta ao normal. As lojas da localidade dividem os produtos (shops.ts).
  */
 
 const MILK = ['leite-vaca', 'leite-cabra', 'leite-ovelha'];
@@ -76,13 +77,18 @@ export interface Offer {
 }
 
 export class Market {
+  /** Lojas e serviços da localidade. */
+  readonly places: TownPlaceId[];
+
   constructor(
-    readonly place: Pick<Settlement, 'id' | 'faction'>,
+    readonly place: Pick<Settlement, 'id' | 'faction' | 'x' | 'y'>,
     private readonly type: SettlementType,
     readonly state: MarketState,
     /** Astúcia de quem negocia. */
     private readonly cunning: number,
-  ) {}
+  ) {
+    this.places = townPlaces(place, type);
+  }
 
   /** Ganho do mercador em cada compra ou venda: 20%, menos 1% por ponto de Astúcia. */
   get margin(): number {
@@ -95,7 +101,7 @@ export class Market {
     if (FORBIDDEN[faction]?.includes(product.id)) return null;
     const { makes, needs } = FACTION_TRADE[faction];
     const role = makes.includes(product.id) ? 'makes' : needs.includes(product.id) ? 'needs' : 'normal';
-    const sold = role === 'makes' || ESSENTIAL.includes(product.id) || (this.type === 'cidade' && !NEVER_SOLD.includes(product.id));
+    const sold = role === 'makes' || ESSENTIAL.includes(product.id) || specialty(product, this.places) || (this.type === 'cidade' && !NEVER_SOLD.includes(product.id));
     const usual = sold ? this.reference(product) * LEVEL[role] : 0;
     return { product, stock: Math.max(0, Math.floor(usual + this.delta(product) + 1e-9)), role };
   }
@@ -150,9 +156,10 @@ export class Market {
     this.state.delta[id] = (this.state.delta[id] ?? 0) + n;
   }
 
-  /** Tudo que está à venda, mais o que o jogador tem para vender. */
-  offers(holding: (p: Product) => number): Offer[] {
+  /** Tudo que está à venda numa loja, mais o que o jogador tem para vender nela. */
+  offers(shop: ShopId, holding: (p: Product) => number): Offer[] {
     return PRODUCTS.flatMap((p) => {
+      if (shopFor(p, this.places) !== shop) return [];
       const offer = this.offer(p);
       return offer && (offer.stock > 0 || holding(p) > 0) ? [offer] : [];
     });

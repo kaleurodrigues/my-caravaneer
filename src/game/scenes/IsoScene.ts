@@ -46,6 +46,8 @@ export abstract class IsoScene extends Phaser.Scene {
   /** Ponto da cena no meio da tela: continua lá quando a janela muda de tamanho. */
   private center = { x: 0, y: 0 };
   private night!: Phaser.GameObjects.Rectangle;
+  /** Mostra o nome de um lugar só com o mouse em cima. */
+  protected labelsOnHover = false;
   private views = new Map<string, StationView>();
   private hovered: StationView | null = null;
   private player: { sprites: CharacterSprites; frame: number } | null = null;
@@ -154,7 +156,8 @@ export abstract class IsoScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0)
       .setResolution(2)
-      .setDepth(DEPTH.label);
+      .setDepth(DEPTH.label)
+      .setVisible(!this.labelsOnHover);
     const view: StationView = { station, parts, outline: [], label };
     this.views.set(station.id, view);
     for (const p of parts) this.makeClickable(view, p);
@@ -241,11 +244,11 @@ export abstract class IsoScene extends Phaser.Scene {
     if (this.hovered) {
       for (const o of this.hovered.outline) o.destroy();
       this.hovered.outline = [];
-      this.hovered.label.setColor('#f2d29b');
+      this.hovered.label.setColor('#f2d29b').setVisible(!this.labelsOnHover);
     }
     this.hovered = view;
     if (!view) return;
-    view.label.setColor('#fff3d0');
+    view.label.setColor('#fff3d0').setVisible(true);
     for (const p of view.parts) {
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const ghost = this.add
