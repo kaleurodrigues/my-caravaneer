@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { gameEvents } from '../game/events';
 import { productById } from '../game/items/products';
-import { FACTION_TRADE, FORBIDDEN } from '../game/world/market';
+import { FORBIDDEN, tradeOf } from '../game/world/market';
 import { PLACE_LABELS, SERVICE_LABELS, isShop, type ServiceId, type TownPlaceId } from '../game/world/shops';
 import { formatClock, type WorldSession } from '../game/world/session';
 import { REGIONS, SETTLEMENT_LABELS, type Settlement } from '../game/world/worldMap';
@@ -66,7 +66,7 @@ const num = (n: number, digits = 1) => n.toLocaleString('pt-BR', { maximumFracti
 const names = (ids: string[]) => ids.map((id) => productById(id)!.name.replace(/ \(.*\)/, '')).join(', ');
 
 function Statistics({ session, place }: { session: WorldSession; place: Settlement }) {
-  const { makes, needs } = FACTION_TRADE[place.faction];
+  const { makes, needs } = tradeOf(place.faction, session.settlementType(place));
   const banned = FORBIDDEN[place.faction];
   const Row = ({ label, children }: { label: string; children: ReactNode }) => (
     <div className="town-fact">

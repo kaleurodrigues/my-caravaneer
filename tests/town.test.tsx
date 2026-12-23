@@ -50,7 +50,7 @@ describe('localidades', () => {
       else expect(homes, `${s.name} ${type}`).toBe(TOWN_SIZE[type as keyof typeof TOWN_SIZE]);
       expect(!!wall).toBe(!type.startsWith('vilarejo'));
       const ids = places.map((p) => p.id);
-      expect(ids).toEqual(townPlaces(s, type));
+      expect(ids).toEqual(townPlaces(type));
       expect(ids.slice(0, 2)).toEqual(['mercado', 'armazem']);
       expect(new Set(ids).size).toBe(ids.length);
       // Os marcadores não ficam uns sobre os outros.

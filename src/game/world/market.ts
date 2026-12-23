@@ -1,5 +1,5 @@
 import { PRODUCTS, type Product } from '../items/products';
-import { shopFor, specialty, townPlaces, type ShopId, type TownPlaceId } from './shops';
+import { TIER_LEVEL, shopFor, soldInShop, townPlaces, type ShopId, type TownPlaceId } from './shops';
 import type { Faction, Settlement, SettlementType } from './worldMap';
 
 /**
@@ -25,6 +25,29 @@ export const FACTION_TRADE: Record<Faction, { makes: string[]; needs: string[] }
   legiao: { makes: ['sal', 'soda', 'calcario', 'cal', 'cimento', 'rifle-sucata', 'armadura-sucata'], needs: [...FOOD, 'water', 'alcool', ...CLOTHES] },
   sucateiros: { makes: ['petroleo', 'fuel', 'lubrificante', 'alcool', ...WHEELS], needs: [...FOOD, 'water', 'hay'] },
 };
+/** Nível dos produtos que não saem em qualquer vilarejo: roupas simples a partir do médio e fabricados a partir do grande. */
+const GOODS_LEVEL: Record<string, number> = {
+  ...Object.fromEntries(['camisa', 'calca', 'chapeu'].map((id) => [id, 2])),
+  ...Object.fromEntries(
+    [...CHEESE, 'fio', 'tecido', 'couro', 'papel', 'soda', 'cal', 'cimento', 'fuel', 'lubrificante', 'alcool', 'cannabis', 'sapatos', 'jaqueta', 'colete', 'turbante', 'jaqueta-couro', 'colete-couro'].map((id) => [id, 3]),
+  ),
+};
+/** Matéria-prima: os vilarejos de quem a produz vendem barato, e a cidade, que fabrica, paga bem por ela. */
+const RAW = ['la', 'pele', 'sebo', 'algodao', 'sal', 'calcario', 'petroleo'];
+
+/** O que uma localidade vende barato e o que ela paga bem para ter, pela facção e pelo tier. */
+export function tradeOf(faction: Faction, type: SettlementType): { makes: string[]; needs: string[] } {
+  const { makes, needs } = FACTION_TRADE[faction];
+  if (type === 'cidade') return { makes: makes.filter((id) => !RAW.includes(id)), needs: [...needs, ...makes.filter((id) => RAW.includes(id))] };
+  return {
+    makes: makes.filter((id) => {
+      const p = PRODUCTS.find((x) => x.id === id)!;
+      return soldInShop(p, faction, type) ?? (GOODS_LEVEL[id] ?? 1) <= TIER_LEVEL[type];
+    }),
+    needs,
+  };
+}
+
 /** O que cada facção proíbe de comprar e vender. */
 export const FORBIDDEN: Partial<Record<Faction, string[]>> = { xerifes: ['alcool', 'cannabis'] };
 /** À venda em qualquer lugar, para ninguém ficar preso sem mantimentos. */
@@ -79,15 +102,18 @@ export interface Offer {
 export class Market {
   /** Lojas e serviços da localidade. */
   readonly places: TownPlaceId[];
+  /** O que sai barato e o que vale mais aqui. */
+  readonly trade: { makes: string[]; needs: string[] };
 
   constructor(
-    readonly place: Pick<Settlement, 'id' | 'faction' | 'x' | 'y'>,
+    readonly place: Pick<Settlement, 'id' | 'faction'>,
     private readonly type: SettlementType,
     readonly state: MarketState,
     /** Astúcia de quem negocia. */
     private readonly cunning: number,
   ) {
-    this.places = townPlaces(place, type);
+    this.places = townPlaces(type);
+    this.trade = tradeOf(place.faction, type);
   }
 
   /** Ganho do mercador em cada compra ou venda: 20%, menos 1% por ponto de Astúcia. */
@@ -99,9 +125,11 @@ export class Market {
   offer(product: Product): Offer | null {
     const { faction } = this.place;
     if (FORBIDDEN[faction]?.includes(product.id)) return null;
-    const { makes, needs } = FACTION_TRADE[faction];
+    const { makes, needs } = this.trade;
     const role = makes.includes(product.id) ? 'makes' : needs.includes(product.id) ? 'needs' : 'normal';
-    const sold = role === 'makes' || ESSENTIAL.includes(product.id) || specialty(product, this.places) || (this.type === 'cidade' && !NEVER_SOLD.includes(product.id));
+    const sold =
+      soldInShop(product, faction, this.type) ??
+      (role === 'makes' || ESSENTIAL.includes(product.id) || (this.type === 'cidade' && !NEVER_SOLD.includes(product.id)));
     const usual = sold ? this.reference(product) * LEVEL[role] : 0;
     return { product, stock: Math.max(0, Math.floor(usual + this.delta(product) + 1e-9)), role };
   }

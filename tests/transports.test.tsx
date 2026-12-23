@@ -13,7 +13,7 @@ afterEach(cleanup);
 /** Sessão parada numa localidade da facção, com dinheiro. */
 function at(faction: Faction, money = 50000) {
   const s = new WorldSession(createNewGameState(), () => {});
-  const place = getWorldMap().settlements.find((p) => p.faction === faction && p.type !== 'cidade')!;
+  const place = getWorldMap().settlements.find((p) => p.faction === faction && p.type === 'vilarejo-grande')!;
   s.teleport(place.x, place.y);
   s.state.money = money;
   return s;

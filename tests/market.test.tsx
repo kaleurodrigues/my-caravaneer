@@ -3,16 +3,17 @@ import { act } from 'react';
 import { GOOD_IDS } from '../src/game/items/goods';
 import { PRODUCTS, productById } from '../src/game/items/products';
 import { FACTION_TRADE, FORBIDDEN, Market, recover } from '../src/game/world/market';
-import { shopFor, townPlaces } from '../src/game/world/shops';
+import { FACTION_TRANSPORTS, shopFor, townPlaces } from '../src/game/world/shops';
 import { WorldSession } from '../src/game/world/session';
 import { createNewGameState, type GameState } from '../src/save/saveManager';
 import { gameEvents } from '../src/game/events';
+import { FACTIONS, SETTLEMENT_TYPES, type SettlementType } from '../src/game/world/worldMap';
 import { TownHud } from '../src/ui/TownHud';
 
 afterEach(cleanup);
 
 type F = keyof typeof FACTION_TRADE;
-const market = (faction: F, cunning = 4) => new Market({ id: 'teste', faction, x: 5, y: 5 }, 'vilarejo-grande', { at: 1, delta: {} }, cunning);
+const market = (faction: F, cunning = 4, type: SettlementType = 'vilarejo-grande') => new Market({ id: 'teste', faction }, type, { at: 1, delta: {} }, cunning);
 const offer = (m: Market, id: string) => m.offer(productById(id)!)!;
 
 describe('mercado', () => {
@@ -32,8 +33,6 @@ describe('mercado', () => {
 
   it('cada produto fica numa loja só, e o Armazém cobre a loja que falta', () => {
     const p = (id: string) => productById(id)!;
-    const small = townPlaces({ faction: 'nomades', x: 1, y: 1 }, 'vilarejo-pequeno');
-    expect(small.slice(0, 2)).toEqual(['mercado', 'armazem']);
     expect(['la', 'feijao', 'hay', 'medicine', 'armadura-sucata', 'rifle-sucata', 'camelo'].map((id) => shopFor(p(id), ['mercado', 'armazem']))).toEqual(
       ['mercado', 'mercado', 'mercado', 'armazem', 'armazem', 'armazem', 'armazem'],
     );
@@ -50,6 +49,33 @@ describe('mercado', () => {
       expect(new Set(sold).size).toBe(sold.length);
       expect(sold.length).toBe(PRODUCTS.length - (FORBIDDEN[faction]?.length ?? 0));
     }
+  });
+
+  it('o tier decide as lojas, e a facção o que elas vendem', () => {
+    expect(townPlaces('vilarejo-pequeno')).toEqual(['mercado', 'armazem']);
+    expect(townPlaces('cidade')).toHaveLength(8);
+    const sells = (f: F, type: SettlementType, shop: 'transportes' | 'armas' | 'mercado' | 'armazem') => market(f, 4, type).offers(shop, () => 0).map((o) => o.product.id);
+    for (const f of FACTIONS) {
+      // Nenhuma loja abre vazia, e a cidade vende tudo que é da facção.
+      for (const type of SETTLEMENT_TYPES) {
+        for (const shop of ['mercado', 'armazem', 'armas', 'transportes'] as const) {
+          if (townPlaces(type).includes(shop)) expect(sells(f, type, shop).length, `${f} ${type} ${shop}`).toBeGreaterThan(0);
+        }
+      }
+      expect(sells(f, 'cidade', 'transportes').sort()).toEqual([...FACTION_TRANSPORTS[f]].sort());
+      expect(sells(f, 'forte-pequeno', 'armas')).toContain('rifle-sucata');
+    }
+    expect(sells('nomades', 'vilarejo-medio', 'transportes')).not.toContain('camelo');
+    expect(sells('nomades', 'vilarejo-grande', 'transportes')).toContain('camelo');
+    // Sem a loja, o Armazém compra mas não vende.
+    expect(sells('nomades', 'vilarejo-pequeno', 'armazem')).not.toContain('burro');
+    expect(sells('xerifes', 'vilarejo-pequeno', 'mercado')).not.toContain('tecido');
+    expect(sells('xerifes', 'cidade', 'mercado')).toContain('tecido');
+  });
+
+  it('há lucro em levar a matéria-prima do vilarejo para a cidade da mesma facção', () => {
+    const [from, to] = [market('aguadeiros', 4, 'vilarejo-pequeno'), market('aguadeiros', 4, 'cidade')];
+    expect(to.sellTotal(offer(to, 'algodao'), 10)).toBeGreaterThan(1.3 * from.buyTotal(offer(from, 'algodao'), 10));
   });
 
   it('comprar e vender no mesmo lugar nunca dá lucro', () => {

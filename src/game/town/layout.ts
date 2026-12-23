@@ -272,7 +272,7 @@ function fortLayout(place: Place, type: FortType): TownLayout {
     if (plot) decor.push(put(art, plot));
   }
 
-  const places = assignPlaces(townPlaces(place, type), put(`${faction}-mercado`, stall), quarters);
+  const places = assignPlaces(townPlaces(type), put(`${faction}-mercado`, stall), quarters);
   return {
     places,
     decor: [...decor, ...quarters, ...desert(place, half * 64 + 90, half * 32 + 70)],
@@ -360,7 +360,7 @@ export function townLayout(place: Place, type: SettlementType): TownLayout {
 
   // O tamanho da localidade conta também as casas que viram loja.
   const ends = [...homes, ...marks].map((o) => campToScreen(o.tx, o.ty));
-  const places = assignPlaces(townPlaces(place, type), put(`${faction}-mercado`, market), homes);
+  const places = assignPlaces(townPlaces(type), put(`${faction}-mercado`, market), homes);
 
   // O deserto começa onde a localidade termina.
   const rx = wall ? 220 : Math.max(...ends.map((p) => Math.abs(p.x))) + 50;
