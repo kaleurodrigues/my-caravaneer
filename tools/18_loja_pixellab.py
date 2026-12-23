@@ -61,6 +61,24 @@ FILTERS = [
     ('acessorios', 'scope icon'), ('socorros', 'medkit icon'), ('animais', 'camel icon'), ('carrocas', 'cart icon'),
     ('veiculos', 'truck icon'),
 ]
+# Ícones do HUD (public/sprites/hud), mais a carroça dos filtros, que saiu errada na primeira folha.
+HUD = [
+    ('relogio', 'pocket watch icon'), ('dinheiro', 'dollar sign icon'), ('agua', 'water canteen icon'), ('comida', 'food sack icon'),
+    ('feno', 'hay bale icon'), ('remedio', 'medkit icon'), ('combustivel', 'fuel can icon'), ('eletricidade', 'battery icon'),
+    ('engrenagem', 'gear icon'), ('olho', 'eye icon'), ('ampulheta', 'hourglass icon'), ('tenda', 'tent icon'),
+    ('bussola', 'compass icon'), ('bandeira', 'flag icon'), ('mira', 'crosshair icon'), ('pausa', 'pause icon'),
+    ('parar', 'stop hand icon'), ('carroca', 'wooden wagon icon'),
+]
+# Faixa do alto do menu da localidade, uma por facção.
+BANDS = [
+    ('nomades', 'orange cloth'), ('aguadeiros', 'teal paint'), ('xerifes', 'yellow paint'),
+    ('sucateiros', 'green paint'), ('legiao', 'red paint'),
+]
+BAND_STYLE = (
+    'set of five long horizontal faction banner strips for a post-apocalyptic game menu header, each a dark gunmetal steel bar '
+    'with rivets at both ends and a wide stripe of worn chipped colored paint along it, each strip a different single color: '
+    'orange, teal, yellow, olive green, red, rusty edges, no text, no letters, no symbols'
+)
 ICON_STYLE = (
     'set of square icon buttons for a post-apocalyptic game inventory filter, each a dark gunmetal steel button with '
     'thin rusty riveted frame and very dark flat center, one simple bold pale cream pictogram silhouette centered in '
@@ -81,12 +99,15 @@ def style_image():
 
 def pieces(seed, kind="pecas"):
     before = balance()
-    icons = kind == "filtros"
-    shapes = [rect(id, 8 + 84 * (i % 6), 8 + 84 * (i // 6), 64, 64, label) for i, (id, label) in enumerate(FILTERS)]
+    icons = kind in ("filtros", "hud")
+    names = HUD if kind == "hud" else FILTERS
+    shapes = [rect(id, 8 + 84 * (i % 6), 8 + 84 * (i // 6), 64, 64, label) for i, (id, label) in enumerate(names)]
+    if kind == "faixas":
+        shapes = [rect(id, 16, 12 + 48 * i, 480, 32, label, 2) for i, (id, label) in enumerate(BANDS)]
     r = call("POST", "/create-ui-asset", {
-        "description": ICON_STYLE if icons else STYLE,
-        "image_size": {"width": 512, "height": 256 if icons else 512},
-        "pieces": shapes if icons else PIECES,
+        "description": ICON_STYLE if icons else BAND_STYLE if kind == "faixas" else STYLE,
+        "image_size": {"width": 512, "height": 256 if icons or kind == "faixas" else 512},
+        "pieces": shapes if icons or kind == "faixas" else PIECES,
         "style_image": style_image(),
         "no_background": True,
         "seed": seed,
@@ -105,7 +126,7 @@ def pieces(seed, kind="pecas"):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] in ("pecas", "filtros"):
+    if sys.argv[1] in ("pecas", "filtros", "hud", "faixas"):
         pieces(int(sys.argv[2]) if len(sys.argv) > 2 else 1, sys.argv[1])
     else:
         print(json.dumps(call("GET", f"/ui-assets/{sys.argv[2]}"), indent=1)[:4000])

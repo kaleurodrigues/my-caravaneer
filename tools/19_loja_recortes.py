@@ -58,3 +58,50 @@ assert len(found) == len(loja.FILTERS), found
 for (id, _), b in zip(loja.FILTERS, found):
     sheet.crop((b[0], b[1], b[2] + 1, b[3] + 1)).save(os.path.join(OUT, 'filtro-' + id + '.png'))
     print('filtro-' + id, b[2] - b[0] + 1, b[3] - b[1] + 1)
+
+
+def pictogram(button):
+    """Só o símbolo claro de um botão: o fundo escuro some, os vãos escuros de dentro ficam, e ganha contorno."""
+    w, h = button.size
+    im = button.crop((8, 8, w - 8, h - 8))
+    w, h = im.size
+    px = im.load()
+    light = [[sum(px[x, y][:3]) > 380 and px[x, y][3] > 40 for x in range(w)] for y in range(h)]
+    outside = [[False] * w for _ in range(h)]
+    todo = [(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)]
+    while todo:
+        x, y = todo.pop()
+        if 0 <= x < w and 0 <= y < h and not outside[y][x] and not light[y][x]:
+            outside[y][x] = True
+            todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    o = out.load()
+    for y in range(h):
+        for x in range(w):
+            if light[y][x]:
+                o[x, y] = px[x, y][:3] + (255,)
+            elif not outside[y][x]:
+                o[x, y] = (38, 32, 28, 255)
+            elif any(0 <= x + dx < w and 0 <= y + dy < h and light[y + dy][x + dx] for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                o[x, y] = (20, 16, 14, 255)
+    return out.crop(out.getbbox())
+
+
+sheet = Image.open(os.path.join(SRC, 'hud-1.png')).convert('RGBA')
+found = islands(sheet)
+assert len(found) == len(loja.HUD), found
+for (id, _), b in zip(loja.HUD, found):
+    button = sheet.crop((b[0], b[1], b[2] + 1, b[3] + 1))
+    if id == 'carroca':
+        button.save(os.path.join(OUT, 'filtro-carrocas.png'))
+    else:
+        icon = pictogram(button)
+        icon.save(os.path.join(OUT, '..', 'hud', id + '.png'))
+        print(id, icon.size)
+
+sheet = Image.open(os.path.join(SRC, 'faixas-1.png')).convert('RGBA')
+found = sorted(islands(sheet), key=lambda b: b[1])
+assert len(found) == len(loja.BANDS), found
+for (id, _), b in zip(loja.BANDS, found):
+    sheet.crop((b[0], b[1], b[2] + 1, b[3] + 1)).save(os.path.join(OUT, '..', 'menu-cidade', id + '-faixa.png'))
+    print('faixa', id, b[2] - b[0] + 1, b[3] - b[1] + 1)

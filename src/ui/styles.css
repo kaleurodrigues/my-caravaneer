@@ -2516,3 +2516,37 @@ body,
 .market-screen .market-item-line.market-wrong > span:last-child {
   color: #ff6f55;
 }
+
+/* Faixa da facção no alto do menu da localidade: uma barra de aço pintada, do PixelLab. */
+.town-card {
+  background: none;
+}
+.town-menu::before {
+  content: '';
+  height: 26px;
+  margin: 0 -0.2rem 0.5rem;
+  background: var(--faixa) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+/* Barrinha de zoom no mesmo aço. */
+.hud-zoom {
+  padding: 0.15rem;
+  border: 7px solid transparent;
+  border-image: var(--loja-filtro) 8 fill / 7px stretch;
+  border-radius: 0;
+  background: none;
+  image-rendering: pixelated;
+}
+.zoom-groove {
+  background: rgba(236, 228, 212, 0.4);
+}
+.zoom-notch {
+  background: rgba(236, 228, 212, 0.75);
+}
+.zoom-notch.on,
+.zoom-knob {
+  background: #f2c14e;
+}
+.zoom-knob {
+  box-shadow: 0 0 4px rgba(242, 193, 78, 0.8);
+}
