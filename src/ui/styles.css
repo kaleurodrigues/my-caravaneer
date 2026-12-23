@@ -2181,3 +2181,229 @@ body,
   height: 1.5rem;
   object-fit: contain;
 }
+
+/* ------------------------------------------------------------------------------------------------
+   Loja com as peças do PixelLab (public/sprites/loja): aço escuro e ferrugem. A arte fica nas bordas;
+   atrás de texto e valor o fundo é sempre escuro e liso, e a letra é reta para ler bem.
+   ------------------------------------------------------------------------------------------------ */
+.hud > .equip-screen.market-screen {
+  font-family: 'Segoe UI', 'Trebuchet MS', Verdana, Arial, sans-serif;
+  color: #ece4d4;
+  text-shadow: 0 1px 0 #000;
+  border: none;
+  padding: 0.6rem;
+  background: #131110;
+  box-shadow: none;
+}
+.market-screen .num,
+.market-screen .market-item-line,
+.market-screen .market-net {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.market-screen .hud-title {
+  font-variant: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 1.15rem;
+  color: #e9d9b0;
+}
+.market-screen .equip-panel {
+  border-style: solid;
+  border-width: 14px;
+  border-image: var(--loja-painel) 18 fill / 14px stretch;
+  background: none;
+  box-shadow: none;
+  padding: 0.25rem 0.35rem;
+  image-rendering: pixelated;
+}
+.market-screen .equip-panel h3 {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 1rem;
+  color: #e9d9b0;
+  padding: 0.3rem 0;
+  border-style: solid;
+  border-width: 8px;
+  border-image: var(--loja-titulo) 9 fill / 8px stretch;
+}
+.market-screen .camp-row strong.num,
+.market-screen .market-side .num {
+  color: #f2c14e;
+  font-weight: 600;
+}
+.market-screen .cargo-name {
+  color: #f4ecdc;
+  font-weight: 600;
+}
+.market-screen .equip-muted {
+  color: #b9b0a0;
+}
+.market-screen .short {
+  color: #ff6f55;
+}
+/* Itens das prateleiras e das cestas. */
+.market-screen .equip-item.market-item,
+.market-screen .equip-item.market-tile {
+  border-style: solid;
+  border-width: 6px;
+  border-image: var(--loja-item) 7 fill / 6px stretch;
+  background: none;
+  border-radius: 0;
+  image-rendering: pixelated;
+  font-weight: 600;
+}
+.market-screen .equip-item.market-item {
+  padding: 0.15rem 0.2rem;
+}
+.market-screen .equip-item.market-item:hover:not(:disabled),
+.market-screen .equip-item.market-tile:hover {
+  filter: brightness(1.35);
+}
+.market-screen .equip-item.market-item.on {
+  outline: 2px solid #f2c14e;
+  outline-offset: -3px;
+}
+.market-screen .market-item-line {
+  font-weight: 400;
+  color: #cfc6b4;
+}
+.market-screen .market-item-line > span:last-child {
+  color: #f2c14e;
+  font-weight: 600;
+}
+.market-screen .market-item-line .market-cheap {
+  color: #9fdc7c;
+}
+.market-screen .market-art {
+  border-style: solid;
+  border-width: 5px;
+  border-image: var(--loja-quadro) 6 fill / 5px stretch;
+  background: none;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+}
+.market-screen .market-tile .market-art,
+.market-screen .market-tip .market-art {
+  width: 60px;
+  height: 60px;
+}
+.market-screen .market-tile strong {
+  color: #f2c14e;
+}
+/* Filtros: o botão já vem desenhado com o símbolo. */
+.market-screen .market-filter {
+  gap: 0.3rem;
+}
+.market-screen .market-filter .equip-item {
+  width: 2.6rem;
+  height: 2.35rem;
+  border: none;
+  background: none;
+  border-radius: 3px;
+  opacity: 0.8;
+}
+.market-screen .market-filter .equip-item img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.market-screen .market-filter .equip-item:hover {
+  opacity: 1;
+}
+.market-screen .market-filter .equip-item.on {
+  opacity: 1;
+  outline: 2px solid #f2c14e;
+  outline-offset: 1px;
+  filter: brightness(1.25);
+}
+/* Cestas, barra do meio e saldo. */
+.market-screen .market-basket {
+  border-style: solid;
+  border-width: 12px;
+  border-image: var(--loja-cesta) 14 fill / 12px stretch;
+  background: none;
+  padding: 0.25rem;
+  image-rendering: pixelated;
+}
+.market-screen .market-bar {
+  border-style: solid;
+  border-width: 10px 14px;
+  border-image: var(--loja-grade) 10 16 fill / 10px 14px stretch;
+  image-rendering: pixelated;
+}
+.market-screen .market-net {
+  border-style: solid;
+  border-width: 8px;
+  border-image: var(--loja-saldo) 9 fill / 8px stretch;
+  background: none;
+  padding: 0.1rem 0.6rem;
+  color: #f4ecdc;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 1.05rem;
+}
+.market-screen .market-net.short {
+  color: #ff6f55;
+}
+/* Luzes de aviso. */
+.market-screen .market-lamps {
+  color: #cfc6b4;
+}
+.market-screen .market-lamp i {
+  width: 21px;
+  height: 21px;
+  border: none;
+  border-radius: 0;
+  background: var(--loja-luz-apagada) center / contain no-repeat;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+.market-screen .market-lamp.on {
+  color: #ff6f55;
+}
+.market-screen .market-lamp.on i {
+  background-image: var(--loja-luz-acesa);
+  filter: drop-shadow(0 0 5px #ff5a2c) brightness(1.3);
+}
+/* Botões: chapa de aço; Negociar tem as faixas de alerta, com o nome numa plaqueta escura. */
+.market-screen .hud-button {
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #f4ecdc;
+  text-shadow: 0 1px 0 #000;
+  height: 2.5rem;
+  padding: 0 0.9rem;
+  filter: none;
+}
+.market-screen .hud-button::before {
+  border-width: 7px;
+  border-image: var(--loja-filtro) 8 fill / 7px stretch;
+}
+.market-screen .hud-button.market-deal::before {
+  border-width: 8px;
+  border-image: var(--loja-negociar) 8 fill / 8px stretch;
+}
+.market-screen .hud-button.market-deal span {
+  padding: 0.1rem 0.5rem;
+  background: #1b1816;
+  border: 1px solid #000;
+  color: #ffd76a;
+}
+/* Informações sob o mouse e a escolha da quantidade. */
+.hud > .equip-screen.market-screen .market-tip,
+.hud > .equip-screen.market-screen .market-ask {
+  border-width: 14px;
+  border-image: var(--loja-painel) 18 fill / 14px stretch;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.8));
+  font-size: 1rem;
+}
+.market-screen .hud-button.market-deal {
+  padding: 0 1.7rem;
+}
+.market-screen .market-bar {
+  gap: 1.4rem;
+}

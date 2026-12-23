@@ -6,7 +6,7 @@ import { TRANSPORTS, cartFactor, transportCount } from '../game/items/transports
 import type { Market, Offer } from '../game/world/market';
 import { SHOP_LABELS, type ShopId } from '../game/world/shops';
 import type { Basket, WorldSession } from '../game/world/session';
-import { HudButton, Icon } from './hudParts';
+import { HudButton } from './hudParts';
 
 interface Props {
   session: WorldSession;
@@ -24,24 +24,24 @@ function sort(p: Product): string {
 }
 
 /** Filtros da loja, um por tipo de coisa, como no Caravaneer. Cada lado só mostra os que têm produto. */
-const CATEGORIES: { id: string; label: string; icon: string; sorts: string[] }[] = [
-  { id: 'tudo', label: 'Tudo', icon: 'filtro-tudo', sorts: [] },
-  { id: 'comercio', label: 'Comércio', icon: 'filtro-comercio', sorts: ['comercio'] },
-  { id: 'alimentos', label: 'Alimentos', icon: 'comida', sorts: ['alimentos'] },
-  { id: 'suprimentos', label: 'Suprimentos', icon: 'agua', sorts: ['suprimentos'] },
-  { id: 'recipientes', label: 'Recipientes', icon: 'filtro-recipientes', sorts: ['recipiente'] },
-  { id: 'aparelhos', label: 'Aparelhos', icon: 'eletricidade', sorts: ['aparelho'] },
-  { id: 'ferramentas', label: 'Ferramentas', icon: 'engrenagem', sorts: ['ferramenta'] },
-  { id: 'diversos', label: 'Diversos', icon: 'filtro-diversos', sorts: ['diverso'] },
-  { id: 'armas', label: 'Armas de longe e explosivos', icon: 'filtro-armas', sorts: ['arma-distancia', 'explosivo'] },
-  { id: 'municao', label: 'Munição', icon: 'filtro-municao', sorts: ['municao'] },
-  { id: 'brancas', label: 'Armas brancas', icon: 'filtro-brancas', sorts: ['arma-branca'] },
-  { id: 'armaduras', label: 'Armaduras e roupas', icon: 'filtro-armaduras', sorts: ['armadura', 'roupa'] },
-  { id: 'acessorios', label: 'Acessórios de arma', icon: 'mira', sorts: ['acessorio'] },
-  { id: 'socorros', label: 'Primeiros socorros', icon: 'remedio', sorts: ['primeiros-socorros'] },
-  { id: 'animais', label: 'Animais', icon: 'filtro-animais', sorts: ['animal', 'herd'] },
-  { id: 'carrocas', label: 'Carroças', icon: 'filtro-transportes', sorts: ['cart'] },
-  { id: 'veiculos', label: 'Veículos', icon: 'filtro-veiculos', sorts: ['vehicle'] },
+const CATEGORIES: { id: string; label: string; sorts: string[] }[] = [
+  { id: 'tudo', label: 'Tudo', sorts: [] },
+  { id: 'comercio', label: 'Comércio', sorts: ['comercio'] },
+  { id: 'alimentos', label: 'Alimentos', sorts: ['alimentos'] },
+  { id: 'suprimentos', label: 'Suprimentos', sorts: ['suprimentos'] },
+  { id: 'recipientes', label: 'Recipientes', sorts: ['recipiente'] },
+  { id: 'aparelhos', label: 'Aparelhos', sorts: ['aparelho'] },
+  { id: 'ferramentas', label: 'Ferramentas', sorts: ['ferramenta'] },
+  { id: 'diversos', label: 'Diversos', sorts: ['diverso'] },
+  { id: 'armas', label: 'Armas de longe e explosivos', sorts: ['arma-distancia', 'explosivo'] },
+  { id: 'municao', label: 'Munição', sorts: ['municao'] },
+  { id: 'brancas', label: 'Armas brancas', sorts: ['arma-branca'] },
+  { id: 'armaduras', label: 'Armaduras e roupas', sorts: ['armadura', 'roupa'] },
+  { id: 'acessorios', label: 'Acessórios de arma', sorts: ['acessorio'] },
+  { id: 'socorros', label: 'Primeiros socorros', sorts: ['primeiros-socorros'] },
+  { id: 'animais', label: 'Animais', sorts: ['animal', 'herd'] },
+  { id: 'carrocas', label: 'Carroças', sorts: ['cart'] },
+  { id: 'veiculos', label: 'Veículos', sorts: ['vehicle'] },
 ];
 
 const ROLE: Record<Offer['role'], string> = { makes: 'Produzido aqui', needs: 'Em falta aqui', normal: '' };
@@ -203,7 +203,7 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
           <div className="market-filter" role="group" aria-label={side === 'give' ? 'Filtrar a sua carga' : 'Filtrar a loja'}>
             {categories.map((c) => (
               <button key={c.id} className={`equip-item${c === filter ? ' on' : ''}`} title={c.label} aria-label={c.label} aria-pressed={c === filter} onClick={() => setChosen((now) => ({ ...now, [side]: c.id }))}>
-                <Icon name={c.icon} />
+                <img src={`${import.meta.env.BASE_URL}sprites/loja/filtro-${c.id}.png`} alt="" />
               </button>
             ))}
           </div>
@@ -320,7 +320,7 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
           <div className={`market-net${noMoney ? ' short' : ''}`} aria-label="Saldo do negócio">
             {empty ? 'Monte o negócio' : net >= 0 ? `Você recebe $ ${cash(net)}` : `Você paga $ ${cash(-net)}`}
           </div>
-          <HudButton title="Fechar o negócio" onClick={deal} disabled={empty || noMoney || noRoom}>
+          <HudButton title="Fechar o negócio" className="market-deal" onClick={deal} disabled={empty || noMoney || noRoom}>
             Negociar
           </HudButton>
         </div>
