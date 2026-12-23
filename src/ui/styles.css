@@ -1781,10 +1781,37 @@ body,
 }
 .equip-item.market-item {
   flex: none;
-  align-items: stretch;
-  gap: 0.1rem;
-  padding: 0.3rem 0.5rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.5rem;
+  row-gap: 0.1rem;
+  padding: 0.3rem 0.4rem;
   text-align: left;
+}
+.market-item .market-art {
+  grid-row: span 2;
+}
+/* Quadro da arte de cada produto: vazio enquanto o desenho não existe. */
+.market-art {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(168, 120, 74, 0.45);
+  background: rgba(20, 10, 6, 0.5);
+}
+.market-art img {
+  max-width: 100%;
+  max-height: 100%;
+  image-rendering: pixelated;
+}
+.market-tile .market-art,
+.market-tip .market-art {
+  width: 56px;
+  height: 56px;
 }
 .market-item-line {
   display: flex;
@@ -1860,7 +1887,7 @@ body,
   flex: none;
   justify-content: space-between;
   width: 7.2rem;
-  min-height: 4.2rem;
+  min-height: 7.4rem;
   padding: 0.3rem;
   text-align: center;
 }

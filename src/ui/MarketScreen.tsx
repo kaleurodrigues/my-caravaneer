@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MAX_TRANSPORTS } from '../game/camp/limits';
-import { ITEM_KINDS, itemById } from '../game/items/items';
+import { ITEM_KINDS, itemById, wearable } from '../game/items/items';
 import type { Product, ProductCategory } from '../game/items/products';
 import { TRANSPORTS, cartFactor, transportCount } from '../game/items/transports';
 import type { Market, Offer } from '../game/world/market';
@@ -45,6 +45,12 @@ function facts(p: Product): [label: string, value: string][] {
   const load: [string, string] = ['Carrega', `${num(t.load)} kg`];
   if (t.kind === 'vehicle') return [load, ['Combustível em 100 km', `${num(t.fuel)} L`]];
   return [load, ['Feno por dia', `${num(t.hay)} kg`], ['Água por dia', `${num(t.water)} L`]];
+}
+
+/** Quadro da arte do produto. Os que ainda não têm desenho ficam com o quadro vazio, à espera dele. */
+function Art({ product }: { product: Product }) {
+  const item = product.category === 'equipamentos' ? itemById(product.id) : undefined;
+  return <span className="market-art">{item && wearable(item) && <img src={`${import.meta.env.BASE_URL}sprites/itens/${item.id}.png`} alt="" />}</span>;
 }
 
 type Side = 'give' | 'take';
@@ -181,6 +187,7 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
               onClick={() => pick(side, o)}
               {...watch(p.id, side, false)}
             >
+              <Art product={p} />
               <span>{p.name}</span>
               <span className="market-item-line">
                 <span>x{num(have - (basket[p.id] ?? 0))}</span>
@@ -201,6 +208,7 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
       <div className="equip-scroll market-basket" aria-label={side === 'give' ? 'O que você entrega' : 'O que você leva'} role="group">
         {list.map(({ offer, n }) => (
           <button key={offer.product.id} className="equip-item market-tile" aria-label={`Tirar ${offer.product.name} da cesta`} onClick={() => drop(side, offer.product.id)} {...watch(offer.product.id, side, true)}>
+            <Art product={offer.product} />
             <span>{offer.product.name}</span>
             <strong>x{num(n)}</strong>
           </button>
@@ -299,6 +307,7 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
 
         {seen && look && !asked && (
           <div className="hud-plate market-tip" role="tooltip">
+            <Art product={seen.product} />
             <strong className="cargo-name">{seen.product.name}</strong>
             {ROLE[seen.role] && <span className={seen.role === 'makes' ? 'market-cheap' : 'market-dear'}>{ROLE[seen.role]}</span>}
             <div className="cargo-facts">
