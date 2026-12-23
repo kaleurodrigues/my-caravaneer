@@ -83,7 +83,7 @@ function Statistics({ session, place }: { session: WorldSession; place: Settleme
   );
 }
 
-/** Interface de uma localidade: o menu à direita, a placa com a situação da caravana embaixo e a tela aberta. */
+/** Interface de uma localidade: à direita o menu e, debaixo dele, a placa com a situação da caravana e a tela aberta. */
 export function TownHud({ session, onCamp, onLeave }: Props) {
   const [open, setOpen] = useState<'mercado' | Panel | null>(null);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
@@ -109,43 +109,45 @@ export function TownHud({ session, onCamp, onLeave }: Props) {
   const theme = Object.fromEntries(['moldura', 'fundo', 'faixa'].map((p) => [`--${p}`, art(`${place.faction}-${p}`)])) as CSSProperties;
   return (
     <div className={`hud town-hud town-${place.faction}`} style={theme}>
-      <nav className="town-card town-menu" aria-label="Opções da localidade">
-        <header className="town-head">
-          <img src={`${MENU_PATH}${place.faction}-emblema.png`} alt="" />
-          <h1 className="town-name">{place.name}</h1>
-          <p>
-            {SETTLEMENT_LABELS[session.settlementType(place)]} · {REGIONS[place.region].name}
-          </p>
-        </header>
-        <MenuItem icon="mercado" title="Comprar e vender" onClick={() => setOpen('mercado')}>
-          Mercado
-        </MenuItem>
-        {(['estatisticas', 'contratar', 'industrias'] as const).map((id) => (
-          <MenuItem key={id} icon={id} title={PANEL_TITLES[id]} onClick={() => setOpen(id)}>
-            {PANEL_TITLES[id]}
+      <div className="town-side">
+        <nav className="town-card town-menu" aria-label="Opções da localidade">
+          <header className="town-head">
+            <img src={`${MENU_PATH}${place.faction}-emblema.png`} alt="" />
+            <h1 className="town-name">{place.name}</h1>
+            <p>
+              {SETTLEMENT_LABELS[session.settlementType(place)]} · {REGIONS[place.region].name}
+            </p>
+          </header>
+          <MenuItem icon="mercado" title="Comprar e vender" onClick={() => setOpen('mercado')}>
+            Mercado
           </MenuItem>
-        ))}
-        <MenuItem icon="caravana" title="Membros, equipamento e carga" onClick={onCamp}>
-          Caravana
-        </MenuItem>
-        <MenuItem icon="partir" className="town-leave" title="Voltar ao mapa (Esc)" onClick={onLeave}>
-          Partir
-        </MenuItem>
-      </nav>
-      <dl className="town-card town-status">
-        <Fact icon={`${MENU_PATH}carga.png`} label="Carga" over={cargo.weight > cargo.limit}>
-          {num(cargo.weight)} <small>/ {num(cargo.limit)} kg</small>
-          <i className="town-load">
-            <i style={{ width: `${Math.min(100, (cargo.weight / cargo.limit) * 100)}%` }} />
-          </i>
-        </Fact>
-        <Fact icon={`${HUD_PATH}moeda.png`} label="Dinheiro">
-          {num(state.money, 2)}
-        </Fact>
-        <Fact icon={`${HUD_PATH}relogio.png`} label={`Dia ${state.day}`}>
-          {formatClock(session.world.hour)}
-        </Fact>
-      </dl>
+          {(['estatisticas', 'contratar', 'industrias'] as const).map((id) => (
+            <MenuItem key={id} icon={id} title={PANEL_TITLES[id]} onClick={() => setOpen(id)}>
+              {PANEL_TITLES[id]}
+            </MenuItem>
+          ))}
+          <MenuItem icon="caravana" title="Membros, equipamento e carga" onClick={onCamp}>
+            Caravana
+          </MenuItem>
+          <MenuItem icon="partir" className="town-leave" title="Voltar ao mapa (Esc)" onClick={onLeave}>
+            Partir
+          </MenuItem>
+        </nav>
+        <dl className="town-card town-status">
+          <Fact icon={`${MENU_PATH}carga.png`} label="Carga" over={cargo.weight > cargo.limit}>
+            {num(cargo.weight)} <small>/ {num(cargo.limit)} kg</small>
+            <i className="town-load">
+              <i style={{ width: `${Math.min(100, (cargo.weight / cargo.limit) * 100)}%` }} />
+            </i>
+          </Fact>
+          <Fact icon={`${HUD_PATH}moeda.png`} label="Dinheiro">
+            {num(state.money, 2)}
+          </Fact>
+          <Fact icon={`${HUD_PATH}relogio.png`} label={`Dia ${state.day}`}>
+            {formatClock(session.world.hour)}
+          </Fact>
+        </dl>
+      </div>
       {open === 'mercado' && market && <MarketScreen session={session} market={market} placeName={place.name} onClose={() => setOpen(null)} />}
       {panel && (
         <div className="game-menu-backdrop" onClick={() => setOpen(null)}>
