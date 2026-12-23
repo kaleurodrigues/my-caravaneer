@@ -95,7 +95,10 @@ for (id, _), b in zip(loja.HUD, found):
     if id == 'carroca':
         button.save(os.path.join(OUT, 'filtro-carrocas.png'))
     else:
-        icon = pictogram(button)
+        # Todos no mesmo quadro, para o largo (olho) e o estreito (cifrão) ficarem na mesma proporção na tela.
+        cut_out = pictogram(button)
+        icon = Image.new('RGBA', (48, 48), (0, 0, 0, 0))
+        icon.paste(cut_out, ((48 - cut_out.width) // 2, (48 - cut_out.height) // 2))
         icon.save(os.path.join(OUT, '..', 'hud', id + '.png'))
         print(id, icon.size)
 
