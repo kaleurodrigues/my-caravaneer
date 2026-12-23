@@ -59,7 +59,6 @@ const STOCKS: Partial<Record<StockKey, { name: string; price: number }>> = {
   medicine: { name: 'Remédio', price: 3 },
   fuel: { name: 'Combustível (1 L)', price: 4 },
 };
-const ITEM_PRICE: Record<string, number> = { 'camisa-lona': 15, 'calca-lona': 20, 'armadura-sucata': 180, 'rifle-sucata': 250 };
 
 export const PRODUCTS: readonly Product[] = [
   ...(Object.keys(STOCKS) as StockKey[]).map((stock): Product => ({ id: stock, category: 'suprimentos', stock, weight: SUPPLY_WEIGHT[stock], ...STOCKS[stock]! })),
@@ -67,7 +66,7 @@ export const PRODUCTS: readonly Product[] = [
     food === 'carne-humana' ? [] : [{ id: food, category: 'alimentos', food, name: FOODS[food].name, weight: FOODS[food].unit, price: FOOD_PRICE[food] }],
   ),
   ...GOOD_IDS.map((good): Product => ({ id: good, category: 'comercio', good, ...GOODS[good] })),
-  ...ITEMS.map((i): Product => ({ id: i.id, category: 'equipamentos', name: i.name, weight: i.weight, price: ITEM_PRICE[i.id] })),
+  ...ITEMS.map((i): Product => ({ id: i.id, category: 'equipamentos', name: i.name, weight: i.weight, price: i.price })),
   // Transporte não vai na carga, então não pesa nela.
   ...TRANSPORT_IDS.map((id): Product => ({ id, category: 'transportes', transport: id, name: TRANSPORTS[id].name, weight: 0, price: TRANSPORTS[id].price })),
 ];

@@ -6,7 +6,7 @@ import { changeStatus, isDead, isThin, liveThrough } from '../characters/health'
 import { moralePerDay, type DayConditions } from '../characters/morale';
 import { gatheredPerDay, visionFactor } from '../characters/caravanSkills';
 import { extraPerDay } from '../characters/traits';
-import { START_EQUIPMENT, START_ITEMS, ITEMS, equipItem, itemById, unequipSlot, type CargoItems, type EquipSlot } from '../items/items';
+import { START_EQUIPMENT, START_ITEMS, ITEMS, equipItem, itemById, unequipSlot, wearable, type CargoItems, type EquipSlot } from '../items/items';
 import { SUPPLY_UNIT, cargoLimit, cargoWeight, paceWith, supplyUnits, type StockKey } from '../items/cargo';
 import { FOODS, FOOD_IDS, HUNTED, START_FOODS, averageTaste, eat, foodKcal, waterPerKcal, type FoodId, type FoodStock } from '../items/foods';
 import { GOODS, type GoodId, type GoodStock } from '../items/goods';
@@ -238,9 +238,9 @@ export class WorldSession {
     return true;
   }
 
-  /** Põe um de cada item e de cada alimento na carga (ferramenta de desenvolvimento). */
+  /** Põe um de cada item equipável e de cada alimento na carga (ferramenta de desenvolvimento). */
   devItems(): void {
-    for (const { id } of ITEMS) this.items[id] = (this.items[id] ?? 0) + 1;
+    for (const { id } of ITEMS.filter(wearable)) this.items[id] = (this.items[id] ?? 0) + 1;
     for (const id of FOOD_IDS) this.foods[id] = (this.foods[id] ?? 0) + FOODS[id].unit;
     this.save();
     this.notify();

@@ -14,7 +14,7 @@ import {
 } from '../game/characters/progress';
 import { SKILLS, STATUS, carryLimit, overloadAp, skillOf, statusOf, type SkillId } from '../game/characters/stats';
 import { DRAWBACKS } from '../game/characters/traits';
-import { EQUIP_SLOTS, cargoList, equipmentWeight, itemById, type EquipSlot, type Item } from '../game/items/items';
+import { EQUIP_SLOTS, cargoList, equipmentWeight, itemById, wearable, type EquipSlot, type Item } from '../game/items/items';
 import type { WorldSession } from '../game/world/session';
 import type { PlayerData } from '../save/saveManager';
 import { AttributeName, HudButton, SkillAttributes } from './hudParts';
@@ -251,9 +251,10 @@ export function EquipmentScreen({ session, onClose }: Props) {
   const member = members[memberIndex] ?? members[0];
   const worn = member.equipment ?? {};
   const overload = overloadAp(member);
-  const cargo = cargoList(session.items, filter);
+  const cargo = cargoList(session.items, filter).filter(({ item }) => wearable(item));
 
-  const selected = selection && itemById(selection.from === 'cargo' ? selection.id : worn[selection.slot]);
+  const picked = selection && itemById(selection.from === 'cargo' ? selection.id : worn[selection.slot]);
+  const selected = picked && wearable(picked) ? picked : undefined;
   /** Campo aceso: o marcado, ou aquele em que o item marcado da carga entra. */
   const activeSlot = selection?.from === 'slot' ? selection.slot : selected?.slot;
 
@@ -267,7 +268,7 @@ export function EquipmentScreen({ session, onClose }: Props) {
   };
   const equip = (id: string) => {
     const item = itemById(id);
-    if (item && session.equip(memberIndex, id)) setSelection({ from: 'slot', slot: item.slot });
+    if (item?.slot && session.equip(memberIndex, id)) setSelection({ from: 'slot', slot: item.slot });
   };
   const unequip = (slot: EquipSlot) => {
     session.unequip(memberIndex, slot);

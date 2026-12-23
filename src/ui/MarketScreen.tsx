@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MAX_TRANSPORTS } from '../game/camp/limits';
+import { ITEM_KINDS, itemById } from '../game/items/items';
 import type { Product, ProductCategory } from '../game/items/products';
 import { CART_FACTOR, TRANSPORTS, transportCount } from '../game/items/transports';
 import type { Market, Offer } from '../game/world/market';
@@ -27,11 +28,17 @@ const CATEGORIES: { id: ProductCategory | 'tudo'; label: string }[] = [
 const ROLE: Record<Offer['role'], string> = { makes: 'Produzido aqui', needs: 'Em falta aqui', normal: '' };
 
 const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-const coins = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+/** Acima de mil moedas os centavos somem, para os preços altos caberem na coluna. */
+const coins = (n: number) => (n >= 1000 ? Math.round(n).toLocaleString('pt-BR') : n.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }));
 const weight = (n: number) => (n < 1 ? `${num(n * 1000)} g` : `${num(n)} kg`);
 
 /** O que interessa saber de cada produto antes de negociar. */
 function facts(p: Product): [label: string, value: string][] {
+  if (p.category === 'equipamentos') {
+    const item = itemById(p.id)!;
+    const stats = Object.entries(item.stats ?? {}).map(([label, value]): [string, string] => [label, typeof value === 'number' ? num(value) : value]);
+    return [['Tipo de item', ITEM_KINDS[item.kind]], ['Peso de cada', weight(p.weight)], ...stats.filter(([label]) => label !== 'Tipo')];
+  }
   if (p.category !== 'transportes') return [['Peso de cada', weight(p.weight)]];
   const t = TRANSPORTS[p.transport];
   if (t.kind === 'cart') return [['Leva até', `${num(t.load)} kg`]];

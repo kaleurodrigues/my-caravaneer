@@ -1,7 +1,8 @@
 import type { LayerSlot } from '../characters/appearance';
+import { CATALOG, type Caliber } from './catalog';
 
 /**
- * Itens equipáveis e os campos do corpo onde eles vão. Nenhuma regra aqui depende da tela.
+ * Itens da carga e os campos do corpo onde os equipáveis vão. Nenhuma regra aqui depende da tela.
  */
 
 /** Campos equipáveis, na ordem em que aparecem de cada lado do boneco. */
@@ -19,28 +20,61 @@ export const EQUIP_SLOTS = [
 
 export type EquipSlot = (typeof EQUIP_SLOTS)[number]['id'];
 
+/** Tipos de item, na ordem em que aparecem na carga. */
+export const ITEM_KINDS = {
+  roupa: 'Roupa',
+  armadura: 'Armadura',
+  'arma-branca': 'Arma branca',
+  'arma-distancia': 'Arma de longe',
+  explosivo: 'Explosivo',
+  municao: 'Munição',
+  acessorio: 'Acessório de arma',
+  'primeiros-socorros': 'Primeiros socorros',
+  ferramenta: 'Ferramenta',
+  recipiente: 'Recipiente',
+  aparelho: 'Aparelho',
+  diverso: 'Diverso',
+} as const;
+export type ItemKind = keyof typeof ITEM_KINDS;
+
 export interface Item {
   id: string;
   name: string;
-  slot: EquipSlot;
+  kind: ItemKind;
   /** Peso de uma unidade, em kg. */
   weight: number;
+  /** Preço médio de uma unidade, em moedas. */
+  price: number;
   description: string;
-  /** Desenho no corpo: camada e opção no manifesto dos personagens. */
-  worn: { layer: LayerSlot; option: string };
+  /** Campo do corpo em que vai, se for de vestir ou empunhar. */
+  slot?: EquipSlot;
+  /** Desenho no corpo: camada e opção no manifesto dos personagens. Sem ele, o item ainda não pode ser equipado. */
+  worn?: { layer: LayerSlot; option: string };
+  /** Números do item, pelo nome com que aparecem na tela. */
+  stats?: Readonly<Record<string, number | string>>;
+  /** Arma: o calibre que ela usa. Munição: o calibre dela. */
+  ammo?: Caliber;
+  caliber?: Caliber;
+  /** A partir de que tier o Armazém vende (1 a 4); as armas seguem a lista de cada facção. */
+  level?: number;
+  /** Não está à venda em loja nenhuma. */
+  rare?: boolean;
 }
 
-/** Só entram itens com arte do PixelLab (ver tools/10_itens.py). */
-const LIST: Item[] = [
-  { id: 'camisa-lona', name: 'Camisa de lona', slot: 'tronco', weight: 0.6, description: 'Camisa simples de lona gasta.', worn: { layer: 'camisa', option: 'inicial' } },
-  { id: 'armadura-sucata', name: 'Armadura de sucata', slot: 'tronco', weight: 6, description: 'Colete de couro com chapas rebitadas e mangas de lona.', worn: { layer: 'camisa', option: 'armadura-sucata' } },
-  { id: 'calca-lona', name: 'Calça de lona', slot: 'pernas', weight: 0.8, description: 'Calça simples de lona gasta.', worn: { layer: 'calca', option: 'inicial' } },
-  { id: 'rifle-sucata', name: 'Rifle de sucata', slot: 'maos', weight: 4.2, description: 'Rifle curto de cano e madeira, com luvas de couro.', worn: { layer: 'maos', option: 'rifle-sucata' } },
+/** Os itens que já têm arte do PixelLab (ver tools/10_itens.py); os outros estão em catalog.ts. */
+const ART: Item[] = [
+  { id: 'camisa-lona', name: 'Camisa de lona', kind: 'roupa', slot: 'tronco', weight: 0.6, price: 15, description: 'Camisa simples de lona gasta.', worn: { layer: 'camisa', option: 'inicial' } },
+  { id: 'armadura-sucata', name: 'Armadura de sucata', kind: 'armadura', slot: 'tronco', weight: 6, price: 180, description: 'Colete de couro com chapas rebitadas e mangas de lona.', worn: { layer: 'camisa', option: 'armadura-sucata' } },
+  { id: 'calca-lona', name: 'Calça de lona', kind: 'roupa', slot: 'pernas', weight: 0.8, price: 20, description: 'Calça simples de lona gasta.', worn: { layer: 'calca', option: 'inicial' } },
+  { id: 'rifle-sucata', name: 'Rifle de sucata', kind: 'arma-distancia', slot: 'maos', weight: 4.2, price: 250, description: 'Rifle curto de cano e madeira, com luvas de couro.', worn: { layer: 'maos', option: 'rifle-sucata' } },
 ];
+const LIST: Item[] = [...ART, ...CATALOG];
 
 const BY_ID = new Map(LIST.map((i) => [i.id, i]));
 export const ITEMS: readonly Item[] = LIST;
 export const itemById = (id: string | undefined): Item | undefined => (id === undefined ? undefined : BY_ID.get(id));
+/** Pode ser vestido ou empunhado: tem campo no corpo e desenho para o boneco. */
+export const wearable = (item: Item): item is Item & { slot: EquipSlot; worn: NonNullable<Item['worn']> } => item.slot !== undefined && item.worn !== undefined;
 
 /** O que uma pessoa veste: campo -> id do item. */
 export type Equipment = Partial<Record<EquipSlot, string>>;
@@ -53,9 +87,10 @@ export const START_EQUIPMENT: Equipment = { tronco: 'camisa-lona', pernas: 'calc
 /** Itens na carga de um jogo novo: nenhum, só a roupa do corpo. */
 export const START_ITEMS: CargoItems = {};
 
-/** Itens da carga em ordem de campo, já com a quantidade; só os de `slot`, se ele for dado. */
+/** Itens da carga, os de vestir primeiro e em ordem de campo, já com a quantidade; só os de `slot`, se ele for dado. */
 export function cargoList(cargo: CargoItems, slot: EquipSlot | null = null): { item: Item; count: number }[] {
-  const order = (i: Item) => EQUIP_SLOTS.findIndex((s) => s.id === i.slot);
+  const kinds = Object.keys(ITEM_KINDS);
+  const order = (i: Item) => (wearable(i) ? EQUIP_SLOTS.findIndex((s) => s.id === i.slot) : 100 + kinds.indexOf(i.kind));
   return LIST.filter((i) => (cargo[i.id] ?? 0) > 0 && (!slot || i.slot === slot))
     .sort((a, b) => order(a) - order(b))
     .map((item) => ({ item, count: cargo[item.id] }));
@@ -70,7 +105,7 @@ function addToCargo(cargo: CargoItems, id: string, n: number): void {
 /** Tira um item da carga e veste; o que estava no campo volta para a carga. Devolve se deu certo. */
 export function equipItem(cargo: CargoItems, worn: Equipment, id: string): boolean {
   const item = itemById(id);
-  if (!item || (cargo[id] ?? 0) <= 0) return false;
+  if (!item || !wearable(item) || (cargo[id] ?? 0) <= 0) return false;
   addToCargo(cargo, id, -1);
   unequipSlot(cargo, worn, item.slot);
   worn[item.slot] = id;

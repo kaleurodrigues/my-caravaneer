@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { SUPPLY_WEIGHT, membersLoad, supplyUnits, type StockKey } from '../game/items/cargo';
 import { FOODS, FOOD_IDS } from '../game/items/foods';
 import { GOODS, GOOD_IDS } from '../game/items/goods';
-import { EQUIP_SLOTS, cargoList } from '../game/items/items';
+import { EQUIP_SLOTS, ITEM_KINDS, cargoList, wearable } from '../game/items/items';
 import { TRANSPORTS, TRANSPORT_IDS, cartGain, countKind } from '../game/items/transports';
 import type { WorldSession } from '../game/world/session';
 import { HUD_PATH } from './hudAssets';
@@ -114,12 +114,19 @@ function entries(session: WorldSession): Entry[] {
     id: item.id,
     category: 'equipamentos',
     name: item.name,
-    icon: `${import.meta.env.BASE_URL}sprites/itens/${item.id}.png`,
+    // Só os itens de vestir têm arte própria.
+    icon: wearable(item) ? `${import.meta.env.BASE_URL}sprites/itens/${item.id}.png` : `${HUD_PATH}moeda.png`,
     amount: count,
     fmt: (n) => `${n}`,
     weight: item.weight,
     eachWeight: true,
-    description: `${item.description} Vai no campo ${EQUIP_SLOTS.find((s) => s.id === item.slot)!.label}.`,
+    description: [
+      `${ITEM_KINDS[item.kind]}. ${item.description}`,
+      ...Object.entries(item.stats ?? {}).map(([label, value]) => `${label}: ${typeof value === 'number' ? value.toLocaleString('pt-BR') : value}.`),
+      wearable(item) ? `Vai no campo ${EQUIP_SLOTS.find((s) => s.id === item.slot)!.label}.` : item.slot ? 'Ainda não pode ser equipado.' : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
     discard: (n) => session.discardItem(item.id, n),
   }));
   return [...foods, ...supplies, ...goods, ...items];

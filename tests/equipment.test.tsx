@@ -2,7 +2,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { existsSync, readFileSync } from 'node:fs';
 import { act } from 'react';
 import { gameEvents } from '../src/game/events';
-import { EQUIP_SLOTS, ITEMS, START_EQUIPMENT, START_ITEMS, equipItem, itemById, unequipSlot, wornLayers } from '../src/game/items/items';
+import { CALIBERS } from '../src/game/items/catalog';
+import { EQUIP_SLOTS, ITEMS, ITEM_KINDS, START_EQUIPMENT, START_ITEMS, cargoList, equipItem, itemById, unequipSlot, wearable, wornLayers } from '../src/game/items/items';
+import { FACTION_ARMS } from '../src/game/world/shops';
 import { SKILLS } from '../src/game/characters/stats';
 import { WorldSession } from '../src/game/world/session';
 import { createNewGameState, type GameState } from '../src/save/saveManager';
@@ -11,9 +13,10 @@ import { CampHud } from '../src/ui/CampHud';
 afterEach(cleanup);
 
 describe('equipamento', () => {
-  it('todo item tem ícone, campo válido e desenho nos dois corpos', () => {
+  it('todo item de vestir tem ícone, campo válido e desenho nos dois corpos', () => {
     const { bodies } = JSON.parse(readFileSync('public/sprites/personagens/manifest.json', 'utf8'));
-    for (const i of ITEMS) {
+    expect(ITEMS.filter(wearable).map((i) => i.id)).toEqual(['camisa-lona', 'armadura-sucata', 'calca-lona', 'rifle-sucata']);
+    for (const i of ITEMS.filter(wearable)) {
       for (const b of ['masculino', 'feminino']) {
         const file = bodies[b].layers[i.worn.layer][i.worn.option].parado;
         expect(existsSync(`public/sprites/personagens/${file}`)).toBe(true);
@@ -22,6 +25,53 @@ describe('equipamento', () => {
       expect(EQUIP_SLOTS.some((s) => s.id === i.slot)).toBe(true);
     }
     for (const id of [...Object.keys(START_ITEMS), ...Object.values(START_EQUIPMENT)]) expect(itemById(id)).toBeDefined();
+  });
+
+  it('os itens sem arte existem com tipo, peso e preço, mas ainda não podem ser equipados', () => {
+    expect(ITEMS.length).toBe(152);
+    expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
+    for (const i of ITEMS) {
+      expect(ITEM_KINDS[i.kind], i.id).toBeDefined();
+      expect(i.weight, i.id).toBeGreaterThan(0);
+      expect(i.price, i.id).toBeGreaterThan(0);
+      expect(i.name && i.description, i.id).toBeTruthy();
+      if (i.slot) expect(EQUIP_SLOTS.some((s) => s.id === i.slot), i.id).toBe(true);
+    }
+    // Toda arma de longe tem munição do calibre dela, e toda munição serve em alguma arma.
+    const guns = ITEMS.filter((i) => i.kind === 'arma-distancia' && i.ammo);
+    const ammo = ITEMS.filter((i) => i.kind === 'municao');
+    expect(guns.length).toBe(28);
+    for (const g of guns) expect(ammo.some((a) => a.caliber === g.ammo), g.id).toBe(true);
+    for (const a of ammo) expect(CALIBERS[a.caliber!] && guns.some((g) => g.ammo === a.caliber), a.id).toBeTruthy();
+    // Vão para a carga e pesam, mas o boneco só veste o que tem desenho.
+    const cargo = { katana: 1, 'capacete-militar': 1, '9mm-fmj': 30 };
+    const worn = { ...START_EQUIPMENT };
+    expect(equipItem(cargo, worn, 'katana')).toBe(false);
+    expect(equipItem(cargo, worn, 'capacete-militar')).toBe(false);
+    expect(worn).toEqual(START_EQUIPMENT);
+    expect(cargoList(cargo).map((c) => c.item.id)).toEqual(['capacete-militar', 'katana', '9mm-fmj']);
+  });
+
+  it('as lojas de armas só listam itens de arma que existem, e o que é raro não está em nenhuma', () => {
+    const arms = ['armadura', 'arma-branca', 'arma-distancia', 'explosivo', 'municao', 'acessorio'];
+    const sold = new Set<string>();
+    for (const list of Object.values(FACTION_ARMS))
+      for (const [id, level] of Object.entries(list)) {
+        const item = itemById(id);
+        expect(item && arms.includes(item.kind), id).toBe(true);
+        expect(item!.rare, id).toBeFalsy();
+        expect([1, 2, 3]).toContain(level);
+        sold.add(id);
+      }
+    // Quem vende uma arma de longe vende também munição para ela, no mesmo nível ou antes.
+    for (const [faction, list] of Object.entries(FACTION_ARMS))
+      for (const [id, level] of Object.entries(list)) {
+        const gun = itemById(id)!;
+        if (gun.kind !== 'arma-distancia' || !gun.ammo) continue;
+        expect(Object.entries(list).some(([other, l]) => itemById(other)!.caliber === gun.ammo && l <= level), `${faction}/${id}`).toBe(true);
+      }
+    const missing = ITEMS.filter((i) => arms.includes(i.kind) && !i.rare && !sold.has(i.id)).map((i) => i.id);
+    expect(missing).toEqual([]);
   });
 
   it('equipar tira da carga e devolve o que estava no campo', () => {
