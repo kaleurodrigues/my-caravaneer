@@ -31,8 +31,8 @@ export interface TownLayout {
 }
 
 const FACTIONS: Faction[] = ['nomades', 'aguadeiros', 'xerifes', 'sucateiros', 'legiao'];
-/** Quantos desenhos de casa cada facção tem: os de número par são construções e os ímpares, o outro modelo. */
-const HOUSE_KINDS: Record<Faction, number> = { nomades: 14, aguadeiros: 4, xerifes: 4, sucateiros: 4, legiao: 4 };
+/** Quantos desenhos de casa cada facção tem: os de número par são um modelo e os ímpares, o outro. */
+const HOUSE_KINDS = 14;
 
 function markArt(mark: Mark): string {
   return mark === 'poco' ? mark : `marco-${mark}`;
@@ -40,7 +40,7 @@ function markArt(mark: Mark): string {
 export const TOWN_ART = [
   ...FACTIONS.flatMap((f) =>
     [
-      ...Array.from({ length: HOUSE_KINDS[f] }, (_, i) => `casa-${i}`),
+      ...Array.from({ length: HOUSE_KINDS }, (_, i) => `casa-${i}`),
       'mercado',
       ...[0, 1, 2].flatMap((w) => [`muralha-${w}-fundo`, `muralha-${w}-frente`]),
       ...['pequeno', 'medio'].flatMap((t) => [`forte-${t}-fundo`, `forte-${t}-frente`, `forte-${t}-frente-1`]),
@@ -318,7 +318,7 @@ export function townLayout(place: Place, type: SettlementType): TownLayout {
   // Cada lugar prefere um dos dois modelos de casa e tem mais ou menos palmeiras.
   const model = 0.25 + at(0, 0, 56) * 0.5;
   // Os desenhos se revezam, para não repetir casas iguais lado a lado.
-  const pairs = HOUSE_KINDS[faction] / 2;
+  const pairs = HOUSE_KINDS / 2;
   const first = Math.floor(at(0, 0, 57) * pairs);
   const homes = lots.slice(0, TOWN_SIZE[type]).map(({ x, y }, i) => ({
     art: `${faction}-casa-${(at(x, y, 51) < model ? 0 : 1) + ((first + i) % pairs) * 2}`,

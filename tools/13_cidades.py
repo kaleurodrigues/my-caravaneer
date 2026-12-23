@@ -1,9 +1,9 @@
 """Monta as miniaturas das localidades: quase tudo é desenhado por código, no estilo do acampamento.
 
-As casas das facções em PAINTED vêm do PixelLab (tools/15_casas_pixellab.py).
+As casas vêm do PixelLab (tools/15_casas_pixellab.py).
 
 A localidade aparece inteira numa tela, vista de longe. Usa os voxels de 09_acampamento.py. Cada
-facção tem quatro casas (dois modelos em dois tamanhos), a banca do mercado e a muralha da cidade,
+facção tem suas casas, a banca do mercado e a muralha da cidade,
 feita em duas metades: a de trás e a da frente das casas. Os fortes têm peças próprias: muralha
 quadrada mais alta e grossa, torre central e quartéis. Uma casa do chão mede 32 voxels de lado.
 
@@ -157,177 +157,6 @@ def flag(m, x, y, z0, h, mat):
 
 
 # --- Casas ---
-
-
-def nomades_0():
-    """Casa de barro com telhado de lona em pirâmide e toldo listrado."""
-    m = Mini(HOUSE)
-    m.box(-26, -26, 0, 52, 46, 32, "barro")
-    for z in m.layers(26):
-        k = 31 * (1 - z / 26) ** 1.15
-        m.box(-k, -k - 3, 32 + z, 2 * k, 2 * k, 1 / m.s, "lona" if z % 9 > 0.8 else "lona2")
-    m.rod((0, -3, 54), (0, -3, 66), 1.1, "madeira2")
-    door(m, -10, 19)
-    window(m, 26, -4, 13, "x")
-    awning(m, -24, 24, 20, 14, 33, ("vermelho", "lona"))
-    return m
-
-
-def nomades_1():
-    """Tenda redonda de lona, com a porta aberta."""
-    m = Mini(HOUSE)
-    m.cyl(0, 0, 0, 27, 24, "lona")
-    m.cyl(0, 0, 18, 27.6, 4, "vermelho")
-    for z in m.layers(27):
-        m.cyl(0, 0, 24 + z, 30 * (1 - z / 27) ** 1.1 + 1, 1 / m.s, "lona" if z % 9 > 0.8 else "lona2")
-    m.rod((0, 0, 48), (0, 0, 60), 1.1, "madeira2")
-    for x in range(-8, 9):
-        h = 21 - abs(x) // 3
-        y = math.sqrt(27 * 27 - x * x)
-        m.box(x, y - 1, 0, 1, 3, h, "escuro" if abs(x) < 7 else "madeira2")
-    for i, a in enumerate((20, 160, 200, 250, 320)):
-        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
-        m.rod((c * 28, s * 28, 22), (c * 37, s * 37, 0), 0.6, "palha")
-    m.sack(27, 22, 0, "lona2", 0.5)
-    return m
-
-
-def aguadeiros_0():
-    """Casa de arenito com cúpula e porta azul."""
-    m = Mini(HOUSE)
-    walls(m, 27, 25, 36, "arenito")
-    dome(m, 0, 0, 37, 20, "arenito", "agua")
-    m.box(-28, -26, 30, 56, 52, 3, "azul")
-    door(m, 0, 24, frame="arenito", leaf="azul")
-    window(m, -17, 24, 14, frame="azul", s=6)
-    window(m, 17, 24, 14, frame="azul", s=6)
-    window(m, 26, 0, 14, "x", frame="azul")
-    return m
-
-
-def aguadeiros_1():
-    """Casa baixa com a cisterna no alto."""
-    m = Mini(HOUSE)
-    walls(m, 28, 25, 28, "arenito")
-    m.cyl(9, -5, 28, 14, 24, "arenito")
-    m.cyl(9, -5, 34, 14.8, 3, "azul")
-    m.cyl(9, -5, 46, 14.8, 3, "azul")
-    m.cyl(9, -5, 52, 12, 1, "agua")
-    m.rod((-6, 26, 0), (-6, 26, 32), 1.6, "azul")  # cano que desce da cisterna
-    door(m, -16, 24, h=22, frame="arenito", leaf="azul")
-    window(m, 10, 24, 11, frame="azul")
-    window(m, 27, 2, 11, "x", frame="azul")
-    return m
-
-
-def xerifes_0():
-    """Casa caiada de frente alta com varanda de madeira."""
-    m = Mini(HOUSE)
-    walls(m, 27, 24, 34, "caiado")
-    m.box(-29, 20, 0, 58, 5, 48, "caiado")
-    m.box(-30, 19, 46, 60, 7, 3, "madeira2")
-    m.box(-18, 25, 36, 36, 1, 8, "madeira")
-    door(m, 0, 24)
-    window(m, -18, 24, 12)
-    window(m, 18, 24, 12)
-    window(m, 26, -4, 12, "x")
-    m.box(-29, 25, 28, 58, 14, 2, "madeira")
-    m.box(-29, 25, 0, 58, 14, 2, "madeira")
-    for x in (-28, -10, 9, 27):
-        m.rod((x, 37, 2), (x, 37, 28), 1.3, "madeira2")
-    return m
-
-
-def xerifes_1():
-    """Casa caiada de dois andares."""
-    m = Mini(HOUSE)
-    walls(m, 28, 24, 30, "caiado")
-    walls(m, 17, 20, 28, "caiado", x=-10, y=-3, z=30)
-    m.box(-29, -25, 27, 58, 50, 2, "madeira2")
-    door(m, -8, 23)
-    window(m, 14, 23, 12, frame="azul")
-    window(m, 27, 0, 12, "x", frame="azul")
-    window(m, -10, 16, 42, frame="azul")
-    window(m, 6, -4, 42, "x", frame="azul")
-    awning(m, -26, 26, 24, 11, 28, ("azul", "caiado"), posts=False)
-    return m
-
-
-def sucateiros_0():
-    """Galpão de chapa com telhado de ferrugem e chaminé."""
-    m = Mini(HOUSE)
-    m.box(-28, -24, 0, 56, 46, 30, "zinco")
-    for y in range(-28, 27):
-        z = 30 + 20 * (1 - abs(y + 1) / 27)
-        m.box(-31, y, max(26, z - 4), 62, 1, 4, "ferrugem")
-        if abs(y + 1) < 23:
-            m.box(-28, y, 28, 56, 1, max(0, z - 30), "zinco")
-    m.cyl(-16, -12, 30, 5, 46, "metal2")
-    m.cyl(-16, -12, 74, 6, 3, "ferrugem")
-    m.box(-12, 22, 0, 26, 1, 25, "escuro")
-    m.box(-14, 22, 24, 30, 2, 3, "metal2")
-    m.box(14, 22, 0, 12, 2, 24, "ferrugem")
-    window(m, 27, 0, 12, "x", frame="metal2")
-    m.barrel(36, 14, m="ferrugem")
-    m.barrel(37, -2, m="metal")
-    return m
-
-
-def sucateiros_1():
-    """Barracão de meia-cana, feito de um tanque cortado."""
-    m = Mini(HOUSE)
-    for x in range(-30, 31):
-        rib = x % 12 == 0
-        r = 26 if rib else 25
-        n = round(r * m.s)
-        for i in range(-n, n + 1):
-            y = i / m.s
-            m.box(x, y, 0, 1, 1 / m.s, math.sqrt(max(0, r * r - y * y)) * 1.45 + 0.5, "metal2" if rib else "ferrugem")
-    m.box(28, -11, 0, 4, 22, 24, "zinco")
-    m.box(31, -8, 0, 2, 16, 21, "escuro")
-    m.cyl(-14, 0, 32, 4, 22, "metal2")
-    m.box(-22, 26, 0, 14, 10, 12, "zinco")
-    m.box(-4, 27, 0, 10, 10, 9, "metal2")
-    for a in range(0, 360, 4):
-        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
-        m.rod((16 + c * 9, 29, 10 + s * 9), (16 + c * 9, 31, 10 + s * 9), 1.5, "cinza")
-    return m
-
-
-def legiao_0():
-    """Bloco de concreto com ameias e estandarte vermelho."""
-    m = Mini(HOUSE)
-    m.box(-27, -25, 0, 54, 50, 40, "concreto")
-    for i in range(-27, 27):
-        if (i + 27) % 12 < 7:
-            for y in (-25, 22):
-                m.box(i, y, 40, 1, 3, 6, "concreto")
-    for i in range(-25, 25):
-        if (i + 25) % 12 < 7:
-            for x in (-27, 24):
-                m.box(x, i, 40, 3, 1, 6, "concreto")
-    door(m, -8, 24, w=14, frame="metal2")
-    m.box(9, 25, 12, 11, 1, 24, "vermelho")
-    m.box(12, 26, 22, 5, 1, 5, "caiado")
-    for y in (-14, 0, 13):
-        window(m, 26, y, 22, "x", s=5, frame="metal2")
-    return m
-
-
-def legiao_1():
-    """Casamata baixa com vigia em cima."""
-    m = Mini(HOUSE)
-    walls(m, 28, 26, 26, "concreto", 4)
-    walls(m, 14, 13, 30, "concreto", 5, x=-8, y=-8, z=26)
-    m.box(-22, 5, 44, 28, 1, 4, "escuro")
-    m.box(6, -20, 44, 1, 24, 4, "escuro")
-    door(m, 8, 25, w=14, h=20, frame="metal2")
-    m.box(-22, 26, 10, 16, 1, 4, "escuro")
-    window(m, 27, 2, 12, "x", s=5, frame="metal2")
-    flag(m, -16, -16, 56, 30, "vermelho")
-    for i, (x, z) in enumerate(((-24, 0), (-14, 0), (-19, 5))):
-        m.ell(x, 34, z + 3, 6, 4, 3.4, "lona2")
-    return m
 
 
 # --- Mercado, muros e torres ---
@@ -1015,14 +844,6 @@ def palmeira(seed):
     return m
 
 
-HOUSES = {
-    "nomades": (nomades_0, nomades_1),
-    "aguadeiros": (aguadeiros_0, aguadeiros_1),
-    "xerifes": (xerifes_0, xerifes_1),
-    "sucateiros": (sucateiros_0, sucateiros_1),
-    "legiao": (legiao_0, legiao_1),
-}
-
 # --- Marcadores dos serviços ---
 
 PINS = {
@@ -1097,8 +918,14 @@ def pin(name, art):
 
 # --- Casas do PixelLab ---
 
-# Quais das imagens geradas entram no jogo. As de ordem par são construções; as ímpares, tendas.
-PAINTED = {"nomades": [1, 5, 2, 6, 3, 7, 12, 8, 13, 9, 14, 10, 15, 11]}
+# Quais das imagens geradas entram no jogo. As de ordem par e as de ordem ímpar são os dois modelos de cada facção.
+PAINTED = {
+    "nomades": [1, 5, 2, 6, 3, 7, 12, 8, 13, 9, 14, 10, 15, 11],
+    "aguadeiros": [3, 4, 1, 2, 7, 8, 9, 6, 11, 12, 13, 14, 15, 10],
+    "xerifes": [1, 3, 4, 2, 8, 7, 9, 10, 12, 11, 13, 14, 5, 15],
+    "sucateiros": [1, 4, 8, 12, 2, 5, 9, 13, 3, 6, 10, 14, 11, 15],
+    "legiao": [2, 9, 4, 12, 1, 8, 5, 13, 3, 10, 7, 14, 0, 11],
+}
 HOMES = os.path.join(HERE, "..", "assets", "localidades", "casas")
 
 
@@ -1131,11 +958,7 @@ def painted(name, path):
 
 if __name__ == "__main__":
     objects = {}
-    for f, houses in HOUSES.items():
-        for size, scale in enumerate((0.46, 0.36)) if f not in PAINTED else ():
-            HOUSE = scale
-            for i, house in enumerate(houses):
-                objects[f"{f}-casa-{size * 2 + i}"] = house()
+    for f in PAINTED:
         objects[f"{f}-mercado"] = market(f)
         for i, front in (("fundo", False), ("frente", True)):
             for shape in WALLS:
