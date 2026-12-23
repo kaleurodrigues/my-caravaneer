@@ -1,5 +1,6 @@
 import { useEffect, useReducer } from 'react';
 import type { WorldSession } from '../game/world/session';
+import { formatDate } from '../game/world/calendar';
 import { settlementById } from '../game/world/worldMap';
 import type { GameState } from '../save/saveManager';
 
@@ -23,12 +24,12 @@ export function GameOver({ session, checkpoints, onRestore, onExit }: Props) {
         <div className="hud-plate game-menu" role="dialog" aria-label="Fim de jogo">
           <div className="hud-title game-menu-title">Fim de jogo</div>
           <p>
-            {state.player!.name} morreu de {state.death ?? 'fome'} no dia {state.day}.
+            {state.player!.name} morreu de {state.death ?? 'fome'} em {formatDate(state.day)}.
           </p>
           <div className="menu-buttons">
             {checkpoints().map((c, i) => (
               <button key={i} className="menu-button" onClick={() => onRestore(i)}>
-                Voltar ao dia {c.day}, {settlementById(c.location)?.name ?? 'início'}
+                Voltar a {formatDate(c.day)}, {settlementById(c.location)?.name ?? 'início'}
               </button>
             ))}
             <button className="menu-button" onClick={onExit}>

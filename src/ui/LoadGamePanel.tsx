@@ -1,3 +1,4 @@
+import { formatDate } from '../game/world/calendar';
 import { useState } from 'react';
 import type { SaveFile, SaveManager } from '../save/saveManager';
 
@@ -43,7 +44,7 @@ export function LoadGamePanel({ saves, onLoad, onClose }: Props) {
                 <div className="save-info">
                   <strong>{name}</strong>
                   <span>
-                    Dia {save.state.day} · Dinheiro: {Math.floor(save.state.money).toLocaleString("pt-BR")}
+                    {formatDate(save.state.day)} · Dinheiro: {Math.floor(save.state.money).toLocaleString("pt-BR")}
                   </span>
                   <span className="muted">Salvo em {formatSavedAt(save)}</span>
                 </div>

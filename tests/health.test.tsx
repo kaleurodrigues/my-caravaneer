@@ -53,7 +53,7 @@ describe('fome, sede e morte', () => {
       s.wait(Infinity, 'Teste');
       for (let i = 0; i < 2000 && !s.dead; i++) s.tick(0.25);
     });
-    expect(screen.getByRole('dialog').textContent).toContain('morreu de sede no dia');
+    expect(screen.getByRole('dialog').textContent).toContain('morreu de sede em ');
     const { day } = s.state;
     act(() => {
       s.wait(48, 'Teste');
@@ -62,7 +62,7 @@ describe('fome, sede e morte', () => {
     expect(s.state.day).toBe(day);
     // Recarregar a página não ressuscita; voltar ao ponto, sim.
     expect(new WorldSession(saves.load(id)!.state, () => {}).dead).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: /Voltar ao dia 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Voltar a 01-JUL-80/ }));
     expect(restored).toBe(0);
     saves.restore(id, 0);
     const back = new WorldSession(saves.load(id)!.state, () => {});

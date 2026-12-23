@@ -3,6 +3,7 @@ import { gameEvents } from '../game/events';
 import { productById } from '../game/items/products';
 import { FORBIDDEN, tradeOf } from '../game/world/market';
 import { PLACE_LABELS, SERVICE_LABELS, isShop, type ServiceId, type TownPlaceId } from '../game/world/shops';
+import { formatDate } from '../game/world/calendar';
 import { formatClock, type WorldSession } from '../game/world/session';
 import { REGIONS, SETTLEMENT_LABELS, type Settlement } from '../game/world/worldMap';
 import { HUD_PATH } from './hudAssets';
@@ -144,7 +145,7 @@ export function TownHud({ session, onCamp, onLeave }: Props) {
           <Fact icon={`${HUD_PATH}dinheiro.png`} label="Dinheiro">
             {num(state.money, state.money < 10000 ? 2 : 0)}
           </Fact>
-          <Fact icon={`${HUD_PATH}relogio.png`} label={`Dia ${state.day}`}>
+          <Fact icon={`${HUD_PATH}relogio.png`} label={formatDate(state.day)}>
             {formatClock(session.world.hour)}
           </Fact>
         </dl>

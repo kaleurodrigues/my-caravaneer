@@ -61,7 +61,7 @@ describe('MainMenu', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Carregar jogo' }));
     const panel = screen.getByRole('region', { name: 'Carregar jogo' });
-    expect(panel.textContent).toContain('Dia 12');
+    expect(panel.textContent).toContain('12-JUL-80');
     expect(screen.getAllByRole('button', { name: /^Carregar / }).map((b) => b.getAttribute('aria-label'))).toEqual([
       'Carregar Omar',
       'Carregar Samira',

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useReducer, useRef, useState } from 'react';
 import { gameEvents, type WorldHover } from '../game/events';
+import { formatDate } from '../game/world/calendar';
 import { TOO_HEAVY, SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/world/session';
 import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS } from '../game/world/worldMap';
 import { HUD_PATH } from './hudAssets';
@@ -82,7 +83,7 @@ function PlannerPanel({ session }: { session: WorldSession }) {
             </div>
           </div>
           <div className="planner-arrival">
-            Chegada <strong>dia {plan.arrivalDay}, {formatClock(plan.arrivalHour)}</strong>
+            Chegada <strong>{formatDate(plan.arrivalDay)} {formatClock(plan.arrivalHour)}</strong>
           </div>
           {plan.pace < 1 && <div className="planner-arrival short">{slowText(plan.pace)}</div>}
           <div className="hud-divider" />
@@ -253,7 +254,7 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
           <span className="clock-time">
             <Icon name="relogio" label="Hora" />
             <span className="num">
-              Dia {state.day} · {formatClock(world.hour)}
+              {formatDate(state.day)} {formatClock(world.hour)}
             </span>
             {sky.sun >= 0.5 ? (
               <img

@@ -449,7 +449,7 @@ body,
   flex-shrink: 0;
 }
 .clock-time .num {
-  min-width: 7.3rem;
+  min-width: 8.4rem;
   text-align: left;
 }
 .clock-grid {
@@ -676,6 +676,7 @@ body,
   margin: 0.15rem 0 0.1rem;
 }
 .planner-arrival strong {
+  font-variant-numeric: lining-nums;
   color: #f1e2c4;
 }
 .planner-supplies {
@@ -2114,6 +2115,7 @@ body,
 .town-status dt {
   font-size: 0.85rem;
   font-variant: small-caps;
+  font-variant-numeric: lining-nums;
   letter-spacing: 0.06em;
   line-height: 1;
   color: var(--cor);
