@@ -30,7 +30,7 @@ function CaravanSkills({ session }: { session: WorldSession }) {
   const effect: Partial<Record<string, string>> = {
     visao: `+${num((visionFactor(session.members) - 1) * 100)}% de visão`,
     caca: `${num(food)} kg de comida por dia`,
-    coleta: countKind(session.transports, 'animal') > 0 ? `${num(hay)} kg de feno por dia` : 'Traz feno quando houver animais',
+    coleta: countKind(session.transports, 'animal') + countKind(session.transports, 'herd') > 0 ? `${num(hay)} kg de feno por dia` : 'Traz feno quando houver animais',
   };
   return (
     <>

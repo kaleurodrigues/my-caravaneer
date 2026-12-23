@@ -325,6 +325,7 @@ export class WorldSession {
     if (p.category !== 'transportes') return Infinity;
     // Cada carroça precisa de um animal só dela.
     if (TRANSPORTS[p.transport].kind === 'cart') return this.freeAnimals;
+    if (TRANSPORTS[p.transport].kind === 'herd') return Infinity;
     return Math.max(0, MAX_TRANSPORTS - transportCount(this.transports));
   }
   /** Quantos deste produto podem ser vendidos agora: animal que puxa carroça fica. */
@@ -372,7 +373,7 @@ export class WorldSession {
   /** O que a caça e a coleta trazem por dia, em kg. Sem animais, ninguém perde tempo juntando feno. */
   get gathered(): { food: number; hay: number } {
     const { food, hay } = gatheredPerDay(this.members);
-    return { food, hay: countKind(this.transports, 'animal') > 0 ? hay : 0 };
+    return { food, hay: countKind(this.transports, 'animal') + countKind(this.transports, 'herd') > 0 ? hay : 0 };
   }
   /** O que a caravana gasta por dia de viagem. */
   get dailyUse(): Supplies {

@@ -17,17 +17,30 @@ interface Animal extends Base {
   /** Água por dia, em litros. */
   water: number;
 }
+/** Animal de criação: não carrega nada nem puxa carroça, só come e bebe. Não conta no limite de transportes. */
+interface Herd extends Base {
+  kind: 'herd';
+  load: 0;
+  hay: number;
+  water: number;
+}
 interface Cart extends Base {
   kind: 'cart';
+  /** Por quanto multiplica o que o animal carrega, quando não é o normal. */
+  factor?: number;
 }
 interface Vehicle extends Base {
   kind: 'vehicle';
   /** Litros de combustível em 100 km. */
   fuel: number;
 }
-export type Transport = Animal | Cart | Vehicle;
+export type Transport = Animal | Herd | Cart | Vehicle;
 
-export const TRANSPORT_IDS = ['burro', 'boi', 'cavalo', 'camelo', 'carroca-pequena', 'carroca-media', 'carroca-grande', 'carro-leve', 'carro-grande'] as const;
+export const TRANSPORT_IDS = [
+  ...['burro', 'boi', 'cavalo', 'camelo', 'ovelha', 'cabra'],
+  ...['carroca-pequena', 'carroca-media', 'carroca-grande', 'carroca-fibra', 'vagao-metal'],
+  ...['carro-leve', 'carro-grande', 'caminhao'],
+] as const satisfies string[];
 export type TransportId = (typeof TRANSPORT_IDS)[number];
 /** Quantos há de cada tipo. */
 export type TransportCount = Partial<Record<TransportId, number>>;
@@ -37,15 +50,24 @@ export const TRANSPORTS: Record<TransportId, Transport> = {
   boi: { kind: 'animal', name: 'Boi de carga', plural: 'Bois de carga', price: 420, load: 80, hay: 6, water: 10 },
   cavalo: { kind: 'animal', name: 'Cavalo', plural: 'Cavalos', price: 700, load: 120, hay: 5.5, water: 11 },
   camelo: { kind: 'animal', name: 'Camelo', plural: 'Camelos', price: 1200, load: 190, hay: 5, water: 6 },
+  ovelha: { kind: 'herd', name: 'Ovelha', plural: 'Ovelhas', price: 120, load: 0, hay: 2.5, water: 5 },
+  cabra: { kind: 'herd', name: 'Cabra', plural: 'Cabras', price: 90, load: 0, hay: 2, water: 3.5 },
   'carroca-pequena': { kind: 'cart', name: 'Carroça pequena', plural: 'Carroças pequenas', price: 250, load: 150 },
   'carroca-media': { kind: 'cart', name: 'Carroça média', plural: 'Carroças médias', price: 600, load: 300 },
   'carroca-grande': { kind: 'cart', name: 'Carroça grande', plural: 'Carroças grandes', price: 1100, load: 450 },
+  'carroca-fibra': { kind: 'cart', name: 'Carroça de fibra', plural: 'Carroças de fibra', price: 900, load: 200, factor: 3.5 },
+  'vagao-metal': { kind: 'cart', name: 'Vagão de metal', plural: 'Vagões de metal', price: 3000, load: 1000 },
   'carro-leve': { kind: 'vehicle', name: 'Carro leve', plural: 'Carros leves', price: 6000, load: 600, fuel: 7 },
   'carro-grande': { kind: 'vehicle', name: 'Carro grande', plural: 'Carros grandes', price: 15000, load: 1600, fuel: 10 },
+  caminhao: { kind: 'vehicle', name: 'Caminhão', plural: 'Caminhões', price: 80000, load: 12000, fuel: 43 },
 };
 
-/** Por quanto a carroça multiplica o que o animal carrega. */
+/** Por quanto a carroça multiplica o que o animal carrega; a de fibra, mais leve, multiplica por mais. */
 export const CART_FACTOR = 3;
+export const cartFactor = (id: TransportId): number => {
+  const t = TRANSPORTS[id];
+  return (t.kind === 'cart' && t.factor) || CART_FACTOR;
+};
 
 export const countKind = (counts: TransportCount, kind: Transport['kind']): number =>
   TRANSPORT_IDS.reduce((n, id) => n + (TRANSPORTS[id].kind === kind ? (counts[id] ?? 0) : 0), 0);
@@ -72,12 +94,14 @@ const total = (list: number[]) => list.reduce((a, b) => a + b, 0);
  * animal mais forte, pulando um animal quando rende mais atrelar outro.
  */
 export function cartGain(counts: TransportCount): number {
-  const carts = loads(counts, 'cart');
+  const carts = TRANSPORT_IDS.filter((id) => TRANSPORTS[id].kind === 'cart')
+    .flatMap((id) => Array<{ load: number; factor: number }>(counts[id] ?? 0).fill({ load: TRANSPORTS[id].load, factor: cartFactor(id) }))
+    .sort((a, b) => b.load - a.load);
   // best[j]: o melhor ganho com os animais já vistos e as j maiores carroças.
   let best = Array<number>(carts.length + 1).fill(0);
   for (const animal of loads(counts, 'animal')) {
     const next = [0];
-    carts.forEach((cart, j) => next.push(Math.max(best[j + 1], next[j], best[j] + Math.min(CART_FACTOR * animal, cart) - animal)));
+    carts.forEach((cart, j) => next.push(Math.max(best[j + 1], next[j], best[j] + Math.max(0, Math.min(cart.factor * animal, cart.load) - animal))));
     best = next;
   }
   return best[carts.length];

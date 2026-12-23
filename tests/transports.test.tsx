@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { act } from 'react';
 import { gameEvents } from '../src/game/events';
 import { paceWith } from '../src/game/items/cargo';
-import { cartGain, transportsLoad } from '../src/game/items/transports';
+import { cartGain, transportCount, transportUse, transportsLoad } from '../src/game/items/transports';
 import { WorldSession } from '../src/game/world/session';
 import { getWorldMap, type Faction } from '../src/game/world/worldMap';
 import { createNewGameState, type GameState } from '../src/save/saveManager';
@@ -37,6 +37,16 @@ describe('transportes', () => {
     expect(cartGain({ camelo: 1, 'carroca-pequena': 1 })).toBe(0);
     expect(cartGain({ camelo: 1, burro: 1, 'carroca-pequena': 1, 'carroca-grande': 1 })).toBe(260 + 100);
     expect(transportsLoad({ 'carro-leve': 1, burro: 1 }, false)).toBe(50);
+    // A de fibra multiplica por 3,5; o vagão de metal só rende com animal forte; o caminhão leva 12 toneladas.
+    expect(transportsLoad({ burro: 1, 'carroca-fibra': 1 })).toBe(175);
+    expect(transportsLoad({ camelo: 1, 'carroca-fibra': 1 })).toBe(200);
+    expect(transportsLoad({ camelo: 1, 'vagao-metal': 1 })).toBe(570);
+    expect(transportsLoad({ caminhao: 1 })).toBe(12000);
+    // Ovelha e cabra não carregam, não puxam carroça e não ocupam lugar de transporte, mas comem e bebem.
+    expect(transportsLoad({ ovelha: 3, cabra: 2, 'carroca-pequena': 1 })).toBe(0);
+    expect(transportCount({ ovelha: 3, cabra: 2, burro: 1 })).toBe(1);
+    expect(transportUse({ ovelha: 2, cabra: 2 }, 'hay')).toBe(9);
+    expect(transportUse({ ovelha: 2, cabra: 2 }, 'water')).toBe(17);
   });
 
   it('nômades vendem animais, até 10 transportes', () => {

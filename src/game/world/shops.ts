@@ -52,6 +52,8 @@ export const TIER_LEVEL: Record<SettlementType, number> = {
 };
 const TRANSPORT_LEVEL: Record<TransportId, number> = {
   burro: 2,
+  cabra: 2,
+  ovelha: 2,
   boi: 2,
   'carroca-pequena': 2,
   cavalo: 3,
@@ -60,14 +62,17 @@ const TRANSPORT_LEVEL: Record<TransportId, number> = {
   'carroca-grande': 4,
   'carro-leve': 4,
   'carro-grande': 4,
+  'carroca-fibra': 4,
+  'vagao-metal': 4,
+  caminhao: 4,
 };
 /** O que a loja de transportes de cada facção vende. */
 export const FACTION_TRANSPORTS: Record<Faction, TransportId[]> = {
-  nomades: ['burro', 'boi', 'cavalo', 'camelo', 'carroca-pequena'],
-  aguadeiros: ['burro', 'boi', 'camelo', 'carroca-pequena', 'carroca-media'],
-  xerifes: ['burro', 'cavalo', 'carroca-pequena', 'carroca-media'],
-  sucateiros: ['carroca-pequena', 'carroca-media', 'carroca-grande', 'carro-leve', 'carro-grande'],
-  legiao: ['boi', 'carroca-grande', 'carro-leve'],
+  nomades: ['burro', 'boi', 'cavalo', 'camelo', 'ovelha', 'cabra', 'carroca-pequena'],
+  aguadeiros: ['burro', 'boi', 'camelo', 'cabra', 'carroca-pequena', 'carroca-media'],
+  xerifes: ['burro', 'cavalo', 'ovelha', 'carroca-pequena', 'carroca-media'],
+  sucateiros: ['carroca-pequena', 'carroca-media', 'carroca-grande', 'carroca-fibra', 'vagao-metal', 'carro-leve', 'carro-grande', 'caminhao'],
+  legiao: ['boi', 'carroca-grande', 'vagao-metal', 'carro-leve', 'caminhao'],
 };
 
 /** Itens que são da loja de armas; os outros equipamentos ficam no Armazém. */

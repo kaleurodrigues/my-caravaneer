@@ -249,7 +249,7 @@ export function CargoScreen({ session, onClose }: Props) {
           {over > 0 && <div className="short">{kg(over)} acima do limite. {slowText(session.pace)}.</div>}
         </div>
         <div>
-          {TRANSPORT_IDS.filter((id) => TRANSPORTS[id].kind !== 'cart' && session.transports[id]).map((id) => {
+          {TRANSPORT_IDS.filter((id) => TRANSPORTS[id].kind !== 'cart' && TRANSPORTS[id].kind !== 'herd' && session.transports[id]).map((id) => {
             const n = session.transports[id]!;
             const { plural, load, kind } = TRANSPORTS[id];
             const stopped = kind === 'vehicle' && session.supplies.fuel <= 0;

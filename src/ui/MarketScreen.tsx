@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MAX_TRANSPORTS } from '../game/camp/limits';
 import { ITEM_KINDS, itemById } from '../game/items/items';
 import type { Product, ProductCategory } from '../game/items/products';
-import { CART_FACTOR, TRANSPORTS, transportCount } from '../game/items/transports';
+import { TRANSPORTS, cartFactor, transportCount } from '../game/items/transports';
 import type { Market, Offer } from '../game/world/market';
 import { SHOP_LABELS, type ShopId } from '../game/world/shops';
 import type { WorldSession } from '../game/world/session';
@@ -42,6 +42,7 @@ function facts(p: Product): [label: string, value: string][] {
   if (p.category !== 'transportes') return [['Peso de cada', weight(p.weight)]];
   const t = TRANSPORTS[p.transport];
   if (t.kind === 'cart') return [['Leva até', `${num(t.load)} kg`]];
+  if (t.kind === 'herd') return [['Feno por dia', `${num(t.hay)} kg`], ['Água por dia', `${num(t.water)} L`]];
   const load: [string, string] = ['Carrega', `${num(t.load)} kg`];
   if (t.kind === 'vehicle') return [load, ['Combustível em 100 km', `${num(t.fuel)} L`]];
   return [load, ['Feno por dia', `${num(t.hay)} kg`], ['Água por dia', `${num(t.water)} L`]];
@@ -178,8 +179,11 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
                 <span className="num">{num(session.holding(selected.product))}</span>
               </div>
             </div>
-            {isCart(selected.product) && (
-              <p className="equip-muted market-none">Multiplica por {CART_FACTOR} o que um animal carrega, até o limite dela. Cada carroça precisa de um animal.</p>
+            {selected.product.category === 'transportes' && TRANSPORTS[selected.product.transport].kind === 'herd' && (
+              <p className="equip-muted market-none">Animal de criação: não carrega nada e não conta no limite de transportes.</p>
+            )}
+            {selected.product.category === 'transportes' && isCart(selected.product) && (
+              <p className="equip-muted market-none">Multiplica por {num(cartFactor(selected.product.transport))} o que um animal carrega, até o limite dela. Cada carroça precisa de um animal.</p>
             )}
             {/* A chave zera a quantidade escolhida ao trocar de produto. */}
             <Deal

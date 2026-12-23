@@ -13,8 +13,8 @@ const CHEESE = ['queijo-vaca', 'queijo-cabra', 'queijo-ovelha'];
 const MEAT = ['carne-bovina', 'carne-cabra', 'carne-cordeiro'];
 const VEGETABLES = ['feijao', 'ervilha', 'batata', 'cenoura', 'cogumelo'];
 const CLOTHES = ['camisa', 'calca', 'sapatos', 'chapeu', 'jaqueta', 'colete', 'turbante', 'jaqueta-couro', 'colete-couro', 'camisa-lona', 'calca-lona'];
-const ANIMALS = ['burro', 'boi', 'cavalo', 'camelo'];
-const WHEELS = ['carroca-pequena', 'carroca-media', 'carroca-grande', 'carro-leve', 'carro-grande'];
+const ANIMALS = ['burro', 'boi', 'cavalo', 'camelo', 'ovelha', 'cabra'];
+const WHEELS = ['carroca-pequena', 'carroca-media', 'carroca-grande', 'carroca-fibra', 'vagao-metal', 'carro-leve', 'carro-grande', 'caminhao'];
 const FOOD = [...MILK, ...CHEESE, ...MEAT, ...VEGETABLES, 'insetos', 'carne-jerboa', 'carne-lagarto', 'carne-cobra'];
 
 /** O que cada facção vende barato e o que ela paga bem para ter. */
