@@ -36,6 +36,7 @@ export function HudButton(props: {
   icon?: string;
   title: string;
   pressed?: boolean;
+  disabled?: boolean;
   children?: ReactNode;
   className?: string;
 }) {
@@ -46,6 +47,7 @@ export function HudButton(props: {
       title={props.title}
       aria-label={props.children ? undefined : props.title}
       aria-pressed={props.pressed}
+      disabled={props.disabled}
     >
       {props.icon && <Icon name={props.icon} />}
       {props.children && <span>{props.children}</span>}

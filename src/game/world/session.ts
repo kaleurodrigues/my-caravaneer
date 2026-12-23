@@ -130,6 +130,9 @@ type Listener = () => void;
 type MessageListener = (text: string) => void;
 
 /** Estado vivo do mapa-múndi: viagem, relógio e névoa. Não depende do Phaser. */
+/** Uma cesta de negócio: produto -> quantas unidades. */
+export type Basket = Record<string, number>;
+
 export class WorldSession {
   readonly map: WorldMap;
   readonly fog: Fog;
@@ -341,14 +344,45 @@ export class WorldSession {
   /** Compra (n > 0) ou vende (n < 0) no mercado daqui. Recusa se faltar dinheiro, estoque ou produto. */
   trade(id: string, n: number): boolean {
     const { market } = this;
+    if (!market || !this.exchange(market, id, n)) return false;
+    this.state.markets![market.place.id] = market.state;
+    this.save();
+    this.notify();
+    return true;
+  }
+
+  /** Uma compra ou venda, sem salvar. */
+  private exchange(market: Market, id: string, n: number): boolean {
     const p = productById(id);
-    const offer = p && market?.offer(p);
-    if (!market || !offer || !Number.isInteger(n) || n === 0) return false;
+    const offer = p && market.offer(p);
+    if (!offer || !Number.isInteger(n) || n === 0) return false;
     if (n > 0 ? n > Math.min(this.room(p), market.affordable(offer, this.state.money)) : -n > this.sellable(p)) return false;
-    const coins = n > 0 ? -market.buyTotal(offer, n) : market.sellTotal(offer, -n);
-    this.state.money = Math.round((this.state.money + coins) * 100) / 100;
+    const value = n > 0 ? -market.buyTotal(offer, n) : market.sellTotal(offer, -n);
+    this.state.money = Math.round((this.state.money + value) * 100) / 100;
     this.change(p, n);
     market.move(id, -n);
+    return true;
+  }
+
+  /**
+   * Fecha um negócio inteiro: entrega tudo de `give` e leva tudo de `take`, ou não muda nada. O que você
+   * entrega entra primeiro, então o dinheiro da venda já paga a compra. Com `dry`, só diz se daria certo.
+   */
+  barter(give: Basket, take: Basket, dry = false): boolean {
+    const { market } = this;
+    const steps = [...Object.entries(give).map(([id, n]) => [id, -n] as const), ...Object.entries(take).map(([id, n]) => [id, n] as const)];
+    if (!market || !steps.length) return false;
+    const boxes: Record<string, number>[] = [this.foods, this.supplies as unknown as Record<string, number>, this.goods, this.transports, this.items, market.state.delta];
+    const before = { money: this.state.money, boxes: boxes.map((box) => ({ ...box })) };
+    const ok = steps.every(([id, n]) => this.exchange(market, id, n));
+    if (!ok || dry) {
+      this.state.money = before.money;
+      boxes.forEach((box, i) => {
+        for (const key of Object.keys(box)) delete box[key];
+        Object.assign(box, before.boxes[i]);
+      });
+      return ok;
+    }
     this.state.markets![market.place.id] = market.state;
     this.save();
     this.notify();

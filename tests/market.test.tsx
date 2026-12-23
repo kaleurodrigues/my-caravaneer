@@ -122,6 +122,17 @@ describe('mercado', () => {
     expect(s.trade('queijo-vaca', 9999)).toBe(false);
     expect(s.trade('la', -3)).toBe(true);
     expect(s.goods).toEqual({});
+    // O negócio inteiro fecha de uma vez ou não muda nada; o ensaio nunca muda.
+    const money = s.state.money;
+    const water = s.supplies.water;
+    expect(s.barter({ water: 2 }, { la: 2 }, true)).toBe(true);
+    expect([s.state.money, s.supplies.water, s.goods.la]).toEqual([money, water, undefined]);
+    expect(s.barter({ water: 2 }, { la: 2, 'queijo-vaca': 9999 })).toBe(false);
+    expect([s.state.money, s.supplies.water, s.goods.la]).toEqual([money, water, undefined]);
+    expect(s.barter({ water: 2 }, { la: 2 })).toBe(true);
+    expect([s.supplies.water, s.goods.la]).toEqual([water - 2, 2]);
+    expect(s.barter({ la: 2 }, { water: 2 })).toBe(true);
+    expect(s.goods).toEqual({});
     expect(saved!.markets![place].delta.water).toBeCloseTo(-5);
     // Fora da localidade não há mercado.
     s.teleport(s.tileX + 12, s.tileY);
@@ -134,10 +145,28 @@ describe('mercado', () => {
     const onLeave = vi.fn();
     render(<TownHud session={s} onCamp={() => {}} onLeave={onLeave} />);
     act(() => gameEvents.emit('town-open', 'mercado'));
+    const before = s.state.money;
+    // Nada muda até Negociar: a lã vai para a cesta de baixo e a água, que é sua, para a de cima.
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Negociar' }).disabled).toBe(true);
     fireEvent.click(screen.getByText('Lã'));
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Quantidade para comprar' }), { target: { value: '4' } });
-    fireEvent.click(screen.getByText(/^Comprar 4 por/));
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Quantidade' }), { target: { value: '4' } });
+    fireEvent.click(screen.getByText('Confirmar'));
+    expect(s.goods.la).toBeUndefined();
+    expect(screen.getByLabelText('Saldo do negócio').textContent).toMatch(/^Você paga \$ /);
+    fireEvent.mouseEnter(screen.getByRole('button', { name: 'Tirar Lã da cesta' }));
+    expect(screen.getByRole('tooltip').textContent).toContain('Valor total de 4');
+    fireEvent.mouseLeave(screen.getByRole('button', { name: 'Tirar Lã da cesta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Negociar' }));
     expect(s.goods.la).toBe(4);
+    expect(s.state.money).toBeLessThan(before);
+    // Tirar da cesta desfaz, e o que não cabe no dinheiro acende o aviso e trava o botão.
+    fireEvent.click(screen.getByText('Lã', { selector: '.market-theirs span' }));
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Quantidade' }), { target: { value: '9999' } });
+    fireEvent.click(screen.getByText('Confirmar'));
+    expect(screen.getByRole('status', { name: 'Dinheiro insuficiente: sim' })).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Negociar' }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Tirar Lã da cesta' }));
+    expect(screen.getByRole('status', { name: 'Dinheiro insuficiente: não' })).toBeTruthy();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(onLeave).not.toHaveBeenCalled();

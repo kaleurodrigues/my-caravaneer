@@ -1759,51 +1759,165 @@ body,
   accent-color: #d9a441;
 }
 
-/* Mercado: a tela de cargas com uma tabela no centro. */
+/* Loja, em forma de troca: a carga à esquerda, a loja à direita e as duas cestas no meio. */
 .hud > .equip-screen.market-screen {
-  grid-template-columns: 11rem minmax(0, 1fr) 16.5rem;
+  grid-template-columns: 15rem minmax(0, 1fr) 15rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'top top top' 'mine table theirs';
 }
-.market-rows {
+.market-mine { grid-area: mine; }
+.market-theirs { grid-area: theirs; }
+.market-table {
+  grid-area: table;
+  position: relative;
+}
+.market-mine .camp-row {
+  gap: 0.4rem;
+}
+.market-shelf {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
 }
-.market-row,
-.equip-item.market-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(4, 4.3rem);
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.3rem 0.5rem;
-  text-align: right;
-}
-.equip-item.market-row {
+.equip-item.market-item {
   flex: none;
-}
-.market-row > :first-child {
+  align-items: stretch;
+  gap: 0.1rem;
+  padding: 0.3rem 0.5rem;
   text-align: left;
 }
-.market-head {
-  color: #ffd27a;
+.market-item-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: #d9c39a;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.equip-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.market-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.market-filter .equip-item {
+  flex: 1 1 auto;
+  padding: 0.2rem 0.4rem;
+}
+.market-side {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+}
+.market-side > div:first-child,
+.market-side > div:last-child:not(.market-lamps) {
+  min-width: 13rem;
+}
+.market-side .equip-muted {
+  max-width: 20rem;
+}
+.market-lamps {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  color: #bfa98a;
+}
+.market-lamp {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.market-lamp i {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 2px solid rgba(20, 10, 6, 0.8);
+  background: #5a4636;
+}
+.market-lamp.on {
+  color: #ff7a5c;
   font-weight: bold;
-  /* Alinha com as linhas, que têm borda e barra de rolagem ao lado. */
-  padding-right: 1.1rem;
+}
+.market-lamp.on i {
+  background: #ff5a3c;
+  box-shadow: 0 0 6px #ff5a3c;
+}
+/* As cestas: peças lado a lado, que quebram de linha. */
+.market-basket {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.35rem;
+  padding: 0.4rem;
+  border: 2px solid rgba(168, 120, 74, 0.45);
+  background: rgba(20, 10, 6, 0.3);
+}
+.equip-item.market-tile {
+  flex: none;
+  justify-content: space-between;
+  width: 7.2rem;
+  min-height: 4.2rem;
+  padding: 0.3rem;
+  text-align: center;
+}
+.market-tile strong {
+  color: #ffd27a;
+}
+.market-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.market-net {
+  flex: 1;
+  padding: 0.35rem 0.6rem;
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: #ffd27a;
+  font-variant-numeric: tabular-nums lining-nums;
+  border: 2px solid rgba(168, 120, 74, 0.6);
+  background: rgba(20, 10, 6, 0.45);
+}
+.hud-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* Informações do produto sob o mouse e a escolha da quantidade: por cima das cestas. */
+.hud > .equip-screen .market-tip,
+.hud > .equip-screen .market-ask {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  width: min(24rem, 92%);
+  padding: 0.5rem 0.7rem;
+}
+.market-tip {
+  pointer-events: none;
+}
+.market-tip .cargo-facts,
+.market-ask .camp-row,
+.market-ask .market-amount {
+  align-self: stretch;
+}
+.market-ask-buttons {
+  display: flex;
+  gap: 0.6rem;
 }
 .market-cheap {
   color: #a9d18a;
 }
 .market-dear {
   color: #ffd27a;
-}
-.market-deal {
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-}
-.market-none {
-  margin: 0;
 }
 .market-amount {
   display: flex;
@@ -1816,7 +1930,7 @@ body,
   accent-color: #d9a441;
 }
 .market-amount input[type='number'] {
-  width: 4.2rem;
+  width: 4.6rem;
   font: inherit;
   color: inherit;
   background: rgba(20, 10, 6, 0.6);

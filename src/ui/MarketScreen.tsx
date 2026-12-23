@@ -5,7 +5,7 @@ import type { Product, ProductCategory } from '../game/items/products';
 import { TRANSPORTS, cartFactor, transportCount } from '../game/items/transports';
 import type { Market, Offer } from '../game/world/market';
 import { SHOP_LABELS, type ShopId } from '../game/world/shops';
-import type { WorldSession } from '../game/world/session';
+import type { Basket, WorldSession } from '../game/world/session';
 import { HudButton } from './hudParts';
 
 interface Props {
@@ -28,91 +28,214 @@ const CATEGORIES: { id: ProductCategory | 'tudo'; label: string }[] = [
 const ROLE: Record<Offer['role'], string> = { makes: 'Produzido aqui', needs: 'Em falta aqui', normal: '' };
 
 const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-/** Acima de mil os centavos somem, para os preços altos caberem na coluna. */
-const coins = (n: number) => (n >= 1000 ? Math.round(n).toLocaleString('pt-BR') : n.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }));
-const weight = (n: number) => (n < 1 ? `${num(n * 1000)} g` : `${num(n)} kg`);
+const cash = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const weight = (n: number) => (n > 0 && n < 1 ? `${num(n * 1000)} g` : `${num(n)} kg`);
 
 /** O que interessa saber de cada produto antes de negociar. */
 function facts(p: Product): [label: string, value: string][] {
   if (p.category === 'equipamentos') {
     const item = itemById(p.id)!;
     const stats = Object.entries(item.stats ?? {}).map(([label, value]): [string, string] => [label, typeof value === 'number' ? num(value) : value]);
-    return [['Tipo de item', ITEM_KINDS[item.kind]], ['Peso de cada', weight(p.weight)], ...stats.filter(([label]) => label !== 'Tipo')];
+    return [['Tipo de item', ITEM_KINDS[item.kind]], ...stats.filter(([label]) => label !== 'Tipo')];
   }
-  if (p.category !== 'transportes') return [['Peso de cada', weight(p.weight)]];
+  if (p.category !== 'transportes') return [];
   const t = TRANSPORTS[p.transport];
-  if (t.kind === 'cart') return [['Leva até', `${num(t.load)} kg`]];
-  if (t.kind === 'herd') return [['Feno por dia', `${num(t.hay)} kg`], ['Água por dia', `${num(t.water)} L`]];
+  if (t.kind === 'cart') return [['Leva até', `${num(t.load)} kg`], ['Multiplica a carga do animal por', num(cartFactor(p.transport))]];
+  if (t.kind === 'herd') return [['Feno por dia', `${num(t.hay)} kg`], ['Água por dia', `${num(t.water)} L`], ['Animal de criação', 'não carrega']];
   const load: [string, string] = ['Carrega', `${num(t.load)} kg`];
   if (t.kind === 'vehicle') return [load, ['Combustível em 100 km', `${num(t.fuel)} L`]];
   return [load, ['Feno por dia', `${num(t.hay)} kg`], ['Água por dia', `${num(t.water)} L`]];
 }
-const isCart = (p: Product) => p.category === 'transportes' && TRANSPORTS[p.transport].kind === 'cart';
 
-/** Um lado da negociação: quanto, o total e o botão. */
-function Deal({ label, max, total, onDeal, why }: { label: string; max: number; total: (n: number) => number; onDeal: (n: number) => void; why: string }) {
-  const [chosen, setChosen] = useState(1);
-  const n = Math.min(chosen, max);
-  if (max < 1) return <p className="equip-muted market-none">{why}</p>;
+type Side = 'give' | 'take';
+/** De onde o mouse está olhando o produto: nas prateleiras ou numa das cestas. */
+interface Look {
+  id: string;
+  side: Side;
+  basket: boolean;
+}
+
+/** Luz de aviso: acesa quando o negócio esbarra nesse limite. */
+function Lamp({ on, children }: { on: boolean; children: string }) {
   return (
-    <div className="market-deal">
-      {max > 1 && (
-        <div className="market-amount">
-          <input type="range" aria-label={`Quanto ${label.toLowerCase()}`} min={1} max={max} value={n} onChange={(e) => setChosen(Number(e.target.value))} />
-          <input
-            type="number"
-            aria-label={`Quantidade para ${label.toLowerCase()}`}
-            min={1}
-            max={max}
-            value={n}
-            onChange={(e) => setChosen(Math.min(max, Math.max(1, Math.floor(Number(e.target.value)) || 1)))}
-          />
-        </div>
-      )}
-      <HudButton
-        title={label}
-        onClick={() => {
-          onDeal(n);
-          setChosen(1);
-        }}
-      >
-        {`${label} ${num(n)} por ${coins(total(n))}`}
-      </HudButton>
+    <span className={`market-lamp${on ? ' on' : ''}`} role="status" aria-label={`${children}: ${on ? 'sim' : 'não'}`}>
+      {children}
+      <i />
+    </span>
+  );
+}
+
+/** Quanto pôr na cesta, para o que vem em mais de uma unidade. */
+function Amount({ offer, max, start, total, onDone, onCancel }: { offer: Offer; max: number; start: number; total: (n: number) => number; onDone: (n: number) => void; onCancel: () => void }) {
+  const [chosen, setChosen] = useState(Math.min(max, Math.max(1, start)));
+  const n = Math.min(chosen, max);
+  return (
+    <div className="hud-plate market-ask" role="group" aria-label={`Quantidade de ${offer.product.name}`}>
+      <strong className="cargo-name">{offer.product.name}</strong>
+      <div className="market-amount">
+        <input type="range" aria-label="Quanto" min={1} max={max} value={n} onChange={(e) => setChosen(Number(e.target.value))} />
+        <input type="number" aria-label="Quantidade" min={1} max={max} value={n} onChange={(e) => setChosen(Math.min(max, Math.max(1, Math.floor(Number(e.target.value)) || 1)))} />
+      </div>
+      <div className="camp-row">
+        <span>
+          {num(n)} de {num(max)}
+        </span>
+        <strong className="num">$ {cash(total(n))}</strong>
+      </div>
+      <div className="market-ask-buttons">
+        <HudButton title="Cancelar" onClick={onCancel}>
+          Cancelar
+        </HudButton>
+        <HudButton title="Pôr na cesta" onClick={() => onDone(n)}>
+          Confirmar
+        </HudButton>
+      </div>
     </div>
   );
 }
 
-/** Tela cheia de uma loja: filtros e dinheiro à esquerda, os produtos no centro e a negociação à direita. */
+/**
+ * Tela cheia de uma loja, em forma de troca: a sua carga à esquerda, a loja à direita e as duas cestas no
+ * meio. Em cima vai o que você entrega e embaixo o que leva; nada muda até Negociar.
+ */
 export function MarketScreen({ session, market, shop, placeName, onClose }: Props) {
   const [category, setCategory] = useState<ProductCategory | 'tudo'>('tudo');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [give, setGive] = useState<Basket>({});
+  const [take, setTake] = useState<Basket>({});
+  const [asking, setAsking] = useState<{ id: string; side: Side } | null>(null);
+  const [look, setLook] = useState<Look | null>(null);
+
   const all = market.offers(shop, (p) => session.holding(p));
+  const byId = new Map(all.map((o) => [o.product.id, o]));
   const categories = CATEGORIES.filter((c) => c.id === 'tudo' || all.some((o) => o.product.category === c.id));
   const filter = categories.some((c) => c.id === category) ? category : 'tudo';
-  const shown = all.filter((o) => filter === 'tudo' || o.product.category === filter);
-  const selected = shown.find((o) => o.product.id === selectedId);
+  const fits = (o: Offer) => filter === 'tudo' || o.product.category === filter;
   const { money } = session.state;
   const { weight: load, limit } = session.cargo;
 
+  const price = (side: Side, o: Offer, n: number) => (side === 'give' ? market.sellTotal(o, n) : market.buyTotal(o, n));
+  const max = (side: Side, o: Offer) => (side === 'give' ? session.sellable(o.product) : Math.min(o.stock, session.room(o.product)));
+  const entries = (basket: Basket) => Object.entries(basket).flatMap(([id, n]) => (byId.has(id) ? [{ offer: byId.get(id)!, n }] : []));
+  const sum = (side: Side, what: 'price' | 'weight') =>
+    entries(side === 'give' ? give : take).reduce((total, { offer, n }) => total + (what === 'price' ? price(side, offer, n) : offer.product.weight * n), 0);
+
+  const gets = sum('give', 'price');
+  const pays = sum('take', 'price');
+  const net = Math.round((gets - pays) * 100) / 100;
+  const after = load - sum('give', 'weight') + sum('take', 'weight');
+  const empty = !Object.keys(give).length && !Object.keys(take).length;
+  const noMoney = money + net < -1e-9;
+  const overload = !empty && after > limit + 1e-9;
+  /** O negócio não cabe por outro motivo: falta lugar para transporte ou animal para a carroça. */
+  const noRoom = !empty && !noMoney && !session.barter(give, take, true);
+
+  const without = (basket: Basket, id: string): Basket => Object.fromEntries(Object.entries(basket).filter(([key]) => key !== id));
+  const put = (side: Side, id: string, n: number) => {
+    const [mine, other] = side === 'give' ? [setGive, setTake] : [setTake, setGive];
+    mine((b) => ({ ...b, [id]: n }));
+    // O mesmo produto não fica nas duas cestas.
+    other((b) => without(b, id));
+    setAsking(null);
+  };
+  const drop = (side: Side, id: string) => {
+    (side === 'give' ? setGive : setTake)((b) => without(b, id));
+    setLook(null);
+  };
+  const pick = (side: Side, o: Offer) => {
+    const most = max(side, o);
+    if (most < 1) return;
+    if (most === 1) put(side, o.product.id, 1);
+    else setAsking({ id: o.product.id, side });
+  };
+  const clear = () => {
+    setGive({});
+    setTake({});
+    setAsking(null);
+  };
+  const deal = () => {
+    if (session.barter(give, take)) clear();
+  };
+  const watch = (id: string, side: Side, basket: boolean) => ({
+    onMouseEnter: () => setLook({ id, side, basket }),
+    onMouseLeave: () => setLook(null),
+    onFocus: () => setLook({ id, side, basket }),
+    onBlur: () => setLook(null),
+  });
+
+  /** Uma prateleira: a sua carga ou o estoque da loja. */
+  const shelf = (side: Side) => {
+    const basket = side === 'give' ? give : take;
+    const rows = all.filter((o) => fits(o) && (side === 'give' ? session.holding(o.product) : o.stock) > 0);
+    return (
+      <div className="equip-scroll market-shelf">
+        {rows.map((o) => {
+          const { product: p } = o;
+          const have = side === 'give' ? session.holding(p) : o.stock;
+          const blocked = max(side, o) < 1;
+          return (
+            <button
+              key={p.id}
+              className={`equip-item market-item${basket[p.id] ? ' on' : ''}`}
+              disabled={blocked}
+              title={blocked ? (side === 'give' ? 'Está puxando uma carroça: venda a carroça antes.' : 'Não há lugar para mais um na caravana.') : undefined}
+              onClick={() => pick(side, o)}
+              {...watch(p.id, side, false)}
+            >
+              <span>{p.name}</span>
+              <span className="market-item-line">
+                <span>x{num(have - (basket[p.id] ?? 0))}</span>
+                <span className={side === 'take' && o.role === 'makes' ? 'market-cheap' : side === 'give' && o.role === 'needs' ? 'market-dear' : ''}>$ {cash(price(side, o, 1))}</span>
+              </span>
+            </button>
+          );
+        })}
+        {!rows.length && <p className="equip-muted">{side === 'give' ? 'Você não tem nada que esta loja compre.' : 'Nada à venda.'}</p>}
+      </div>
+    );
+  };
+
+  /** Uma cesta: o que vai mudar de mãos quando o negócio fechar. */
+  const basketOf = (side: Side) => {
+    const list = entries(side === 'give' ? give : take);
+    return (
+      <div className="equip-scroll market-basket" aria-label={side === 'give' ? 'O que você entrega' : 'O que você leva'} role="group">
+        {list.map(({ offer, n }) => (
+          <button key={offer.product.id} className="equip-item market-tile" aria-label={`Tirar ${offer.product.name} da cesta`} onClick={() => drop(side, offer.product.id)} {...watch(offer.product.id, side, true)}>
+            <span>{offer.product.name}</span>
+            <strong>x{num(n)}</strong>
+          </button>
+        ))}
+        {!list.length && <p className="equip-muted">{side === 'give' ? 'Clique no que é seu, à esquerda, para entregar à loja.' : 'Clique no que é da loja, à direita, para levar.'}</p>}
+      </div>
+    );
+  };
+
+  const seen = look && byId.get(look.id);
+  const seenN = look?.basket ? ((look.side === 'give' ? give : take)[look.id] ?? 1) : 1;
+  const asked = asking && byId.get(asking.id);
+
   return (
-    <div className="hud-plate equip-screen cargo-screen market-screen" role="dialog" aria-label={SHOP_LABELS[shop]}>
+    <div className="hud-plate equip-screen market-screen" role="dialog" aria-label={SHOP_LABELS[shop]}>
       <div className="equip-top">
-        <div className="hud-title game-menu-title">{SHOP_LABELS[shop]} de {placeName}</div>
-        <HudButton title="Fechar (Esc)" onClick={onClose}>
-          Fechar
+        <div className="hud-title game-menu-title">
+          {SHOP_LABELS[shop]} de {placeName}
+        </div>
+        <HudButton title="Sair (Esc)" onClick={onClose}>
+          Sair
         </HudButton>
       </div>
 
-      <section className="equip-panel cargo-side" aria-label="Dinheiro e categorias">
+      <section className="equip-panel market-mine" aria-label="Sua carga">
+        <h3>Sua caravana</h3>
         <div className="camp-row">
           <span>Dinheiro</span>
-          <strong className="num">{coins(money)}</strong>
+          <strong className="num">$ {cash(money)}</strong>
         </div>
-        <div>
-          <div>Carga</div>
-          <div className={`cargo-total${load > limit ? ' short' : ''}`}>
+        <div className="camp-row">
+          <span>Carga</span>
+          <span className={`num${load > limit ? ' short' : ''}`}>
             {num(load)} de {num(limit)} kg
-          </div>
+          </span>
         </div>
         {all.some((o) => o.product.category === 'transportes') && (
           <div className="camp-row">
@@ -122,99 +245,130 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
             </span>
           </div>
         )}
-        {/* Com uma categoria só, não há o que filtrar. */}
-        {categories.length > 2 && (
-          <>
-            <h3>Mostrar</h3>
-            <div className="cargo-categories">
-              {categories.map((c) => (
-                <button key={c.id} className={`equip-item${c.id === filter ? ' on' : ''}`} aria-pressed={c.id === filter} onClick={() => setCategory(c.id)}>
-                  {c.label}
-                </button>
-              ))}
+        {shelf('give')}
+      </section>
+
+      <section className="equip-panel market-table" aria-label="Negociação">
+        <div className="market-side">
+          <div>
+            <strong className="cargo-name">Você entrega</strong>
+            <div className="camp-row">
+              <span>Valor total</span>
+              <span className="num">$ {cash(gets)}</span>
             </div>
-          </>
-        )}
-      </section>
-
-      <section className="equip-panel cargo-list" aria-label="Produtos">
-        <div className="market-row market-head">
-          <span>Produto</span>
-          <span>Aqui</span>
-          <span>Você</span>
-          <span>Compra</span>
-          <span>Venda</span>
+            <div className="camp-row">
+              <span>Peso total</span>
+              <span className="num">{weight(sum('give', 'weight'))}</span>
+            </div>
+          </div>
+          <div className="market-lamps">
+            <Lamp on={overload}>Sobrecarga</Lamp>
+            <Lamp on={noMoney}>Dinheiro insuficiente</Lamp>
+            <Lamp on={noRoom}>Sem lugar na caravana</Lamp>
+          </div>
         </div>
-        <div className="equip-scroll market-rows">
-          {shown.map((o) => {
-            const { product: p } = o;
-            return (
-              <button key={p.id} className={`equip-item market-row${p.id === selectedId ? ' on' : ''}`} aria-pressed={p.id === selectedId} onClick={() => setSelectedId(p.id)}>
-                <span>{p.name}</span>
-                <span>{num(o.stock)}</span>
-                <span>{num(session.holding(p))}</span>
-                <span className={o.role === 'makes' ? 'market-cheap' : ''}>{o.stock > 0 ? coins(market.buyTotal(o, 1)) : '–'}</span>
-                <span className={o.role === 'needs' ? 'market-dear' : ''}>{coins(market.sellTotal(o, 1))}</span>
-              </button>
-            );
-          })}
-        </div>
-        {!shown.length && <p className="equip-muted">Nada aqui.</p>}
-      </section>
+        {basketOf('give')}
 
-      <section className="equip-panel cargo-details" aria-label="Negociação">
-        {selected ? (
-          <>
-            <strong className="cargo-name">{selected.product.name}</strong>
-            {ROLE[selected.role] && <span className={selected.role === 'makes' ? 'market-cheap' : 'market-dear'}>{ROLE[selected.role]}</span>}
+        <div className="market-bar">
+          <HudButton title="Esvaziar as duas cestas" onClick={clear} disabled={empty}>
+            Limpar
+          </HudButton>
+          <div className={`market-net${noMoney ? ' short' : ''}`} aria-label="Saldo do negócio">
+            {empty ? 'Monte o negócio' : net >= 0 ? `Você recebe $ ${cash(net)}` : `Você paga $ ${cash(-net)}`}
+          </div>
+          <HudButton title="Fechar o negócio" onClick={deal} disabled={empty || noMoney || noRoom}>
+            Negociar
+          </HudButton>
+        </div>
+
+        {basketOf('take')}
+        <div className="market-side">
+          <small className="equip-muted">O preço sobe a cada unidade comprada e cai a cada unidade vendida. Volta ao normal com os dias.</small>
+          <div>
+            <strong className="cargo-name">Você leva</strong>
+            <div className="camp-row">
+              <span>Valor total</span>
+              <span className="num">$ {cash(pays)}</span>
+            </div>
+            <div className="camp-row">
+              <span>Peso total</span>
+              <span className="num">{weight(sum('take', 'weight'))}</span>
+            </div>
+          </div>
+        </div>
+
+        {seen && look && !asked && (
+          <div className="hud-plate market-tip" role="tooltip">
+            <strong className="cargo-name">{seen.product.name}</strong>
+            {ROLE[seen.role] && <span className={seen.role === 'makes' ? 'market-cheap' : 'market-dear'}>{ROLE[seen.role]}</span>}
             <div className="cargo-facts">
-              {facts(selected.product).map(([label, value]) => (
+              <div className="camp-row">
+                <span>{look.side === 'give' ? 'A loja paga por unidade' : 'Preço por unidade'}</span>
+                <span className="num">$ {cash(price(look.side, seen, 1))}</span>
+              </div>
+              {look.basket && (
+                <div className="camp-row">
+                  <span>Valor total de {num(seenN)}</span>
+                  <span className="num">$ {cash(price(look.side, seen, seenN))}</span>
+                </div>
+              )}
+              {seen.product.category !== 'transportes' && (
+                <div className="camp-row">
+                  <span>Peso por unidade</span>
+                  <span className="num">{weight(seen.product.weight)}</span>
+                </div>
+              )}
+              {look.basket && seen.product.category !== 'transportes' && (
+                <div className="camp-row">
+                  <span>Peso total</span>
+                  <span className="num">{weight(seen.product.weight * seenN)}</span>
+                </div>
+              )}
+              <div className="camp-row">
+                <span>Você tem</span>
+                <span className="num">{num(session.holding(seen.product))}</span>
+              </div>
+              <div className="camp-row">
+                <span>A loja tem</span>
+                <span className="num">{num(seen.stock)}</span>
+              </div>
+              {facts(seen.product).map(([label, value]) => (
                 <div className="camp-row" key={label}>
                   <span>{label}</span>
                   <span className="num">{value}</span>
                 </div>
               ))}
-              <div className="camp-row">
-                <span>Você tem</span>
-                <span className="num">{num(session.holding(selected.product))}</span>
-              </div>
             </div>
-            {selected.product.category === 'transportes' && TRANSPORTS[selected.product.transport].kind === 'herd' && (
-              <p className="equip-muted market-none">Animal de criação: não carrega nada e não conta no limite de transportes.</p>
-            )}
-            {selected.product.category === 'transportes' && isCart(selected.product) && (
-              <p className="equip-muted market-none">Multiplica por {num(cartFactor(selected.product.transport))} o que um animal carrega, até o limite dela. Cada carroça precisa de um animal.</p>
-            )}
-            {/* A chave zera a quantidade escolhida ao trocar de produto. */}
-            <Deal
-              key={`c-${selected.product.id}`}
-              label="Comprar"
-              max={Math.min(session.room(selected.product), market.affordable(selected, money))}
-              total={(n) => market.buyTotal(selected, n)}
-              onDeal={(n) => session.trade(selected.product.id, n)}
-              why={
-                selected.stock < 1
-                  ? 'Não está à venda aqui.'
-                  : session.room(selected.product) > 0
-                    ? 'Falta dinheiro para comprar.'
-                    : isCart(selected.product)
-                      ? 'Falta um animal sem carroça para puxar.'
-                      : `A caravana já tem ${MAX_TRANSPORTS} transportes.`
-              }
-            />
-            <Deal
-              key={`v-${selected.product.id}`}
-              label="Vender"
-              max={session.sellable(selected.product)}
-              total={(n) => market.sellTotal(selected, n)}
-              onDeal={(n) => session.trade(selected.product.id, -n)}
-              why={session.holding(selected.product) > 0 ? 'Está puxando uma carroça: venda a carroça antes.' : 'Você não tem para vender.'}
-            />
-            <small className="equip-muted">O preço sobe a cada compra e cai a cada venda. Volta ao normal com os dias.</small>
-          </>
-        ) : (
-          <p className="equip-muted">Clique num produto para comprar ou vender.</p>
+            <small className="equip-muted">{look.basket ? 'Clique para tirar da cesta' : look.side === 'give' ? 'Clique para entregar à loja' : 'Clique para levar'}</small>
+          </div>
         )}
+
+        {asked && asking && (
+          <Amount
+            key={`${asking.side}-${asking.id}`}
+            offer={asked}
+            max={max(asking.side, asked)}
+            start={(asking.side === 'give' ? give : take)[asking.id] ?? 1}
+            total={(n) => price(asking.side, asked, n)}
+            onDone={(n) => put(asking.side, asking.id, n)}
+            onCancel={() => setAsking(null)}
+          />
+        )}
+      </section>
+
+      <section className="equip-panel market-theirs" aria-label="Estoque da loja">
+        <h3>{SHOP_LABELS[shop]}</h3>
+        {/* Com uma categoria só, não há o que filtrar. */}
+        {categories.length > 2 && (
+          <div className="market-filter">
+            {categories.map((c) => (
+              <button key={c.id} className={`equip-item${c.id === filter ? ' on' : ''}`} aria-pressed={c.id === filter} onClick={() => setCategory(c.id)}>
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {shelf('take')}
       </section>
     </div>
   );

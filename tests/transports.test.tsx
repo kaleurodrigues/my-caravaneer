@@ -123,9 +123,11 @@ describe('transportes', () => {
     const s = at('nomades', 5000);
     render(<TownHud session={s} onCamp={() => {}} onLeave={() => {}} />);
     act(() => gameEvents.emit('town-open', s.market!.places.includes('transportes') ? 'transportes' : 'armazem'));
-    fireEvent.click(screen.getByText('Burro'));
-    expect(screen.getByRole('region', { name: 'Negociação' }).textContent).toContain('Carrega50 kgFeno por dia3 kg');
-    fireEvent.click(screen.getByTitle('Comprar'));
+    fireEvent.mouseEnter(screen.getByText('Burro').closest('button')!);
+    expect(screen.getByRole('tooltip').textContent).toContain('Carrega50 kgFeno por dia3 kg');
+    fireEvent.click(screen.getByText('Burro', { selector: '.market-theirs span' }));
+    fireEvent.click(screen.getByText('Confirmar'));
+    fireEvent.click(screen.getByRole('button', { name: 'Negociar' }));
     expect(s.transports).toEqual({ burro: 1 });
     expect(screen.getByRole('dialog').textContent).toContain('Transportes1 de 10');
   });
