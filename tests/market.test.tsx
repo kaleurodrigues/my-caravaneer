@@ -31,7 +31,7 @@ describe('mercado', () => {
     expect(productById('carne-humana')).toBeUndefined();
   });
 
-  it('cada produto fica numa loja só, e o Armazém cobre a loja que falta', () => {
+  it('cada produto tem uma loja certa só, e o Armazém cobre a loja que falta', () => {
     const p = (id: string) => productById(id)!;
     expect(['la', 'feijao', 'hay', 'medicine', 'armadura-sucata', 'rifle-sucata', 'camelo'].map((id) => shopFor(p(id), ['mercado', 'armazem']))).toEqual(
       ['mercado', 'mercado', 'mercado', 'armazem', 'armazem', 'armazem', 'armazem'],
@@ -44,7 +44,9 @@ describe('mercado', () => {
       const sold = shops.flatMap((shop) => {
         const list = m.offers(shop, () => 1);
         expect(m.offers(shop, () => 0).length, `${faction} ${shop}`).toBeGreaterThan(0);
-        return list.map((o) => o.product.id);
+        // Toda loja lista tudo o que o jogador carrega; só uma delas é a loja certa de cada produto.
+        expect(list.length).toBe(PRODUCTS.length - (FORBIDDEN[faction]?.length ?? 0));
+        return list.filter((o) => !o.wrong).map((o) => o.product.id);
       });
       expect(new Set(sold).size).toBe(sold.length);
       expect(sold.length).toBe(PRODUCTS.length - (FORBIDDEN[faction]?.length ?? 0));
@@ -76,6 +78,20 @@ describe('mercado', () => {
   it('há lucro em levar a matéria-prima do vilarejo para a cidade da mesma facção', () => {
     const [from, to] = [market('aguadeiros', 4, 'vilarejo-pequeno'), market('aguadeiros', 4, 'cidade')];
     expect(to.sellTotal(offer(to, 'algodao'), 10)).toBeGreaterThan(1.3 * from.buyTotal(offer(from, 'algodao'), 10));
+  });
+
+  it('toda loja compra de tudo, mas a loja errada paga a metade e não vende o que não é dela', () => {
+    const m = market('nomades');
+    const la = productById('la')!;
+    const [right, wrong] = [m.offer(la, 'mercado')!, m.offer(la, 'armazem')!];
+    expect([right.wrong, wrong.wrong, wrong.stock]).toEqual([undefined, true, 0]);
+    expect(right.stock).toBeGreaterThan(0);
+    expect(m.sellTotal(wrong, 3)).toBeCloseTo(m.sellTotal(right, 3) / 2, 1);
+    // Na lista de cada loja entra o que é dela e tudo o que o jogador carrega.
+    const held = (id: string) => (x: { id: string }) => (x.id === id ? 5 : 0);
+    expect(m.offers('armazem', held('la')).find((o) => o.product.id === 'la')?.wrong).toBe(true);
+    expect(m.offers('armazem', () => 0).some((o) => o.product.id === 'la')).toBe(false);
+    expect(m.offers('mercado', () => 0).some((o) => o.product.id === 'la')).toBe(true);
   });
 
   it('comprar e vender no mesmo lugar nunca dá lucro', () => {

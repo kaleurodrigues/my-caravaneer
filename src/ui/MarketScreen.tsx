@@ -156,7 +156,7 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
   const noMoney = money + net < -1e-9;
   const overload = !empty && after > limit + 1e-9;
   /** O negócio não cabe por outro motivo: falta lugar para transporte ou animal para a carroça. */
-  const noRoom = !empty && !noMoney && !session.barter(give, take, true);
+  const noRoom = !empty && !noMoney && !session.barter(give, take, true, shop);
 
   const without = (basket: Basket, id: string): Basket => Object.fromEntries(Object.entries(basket).filter(([key]) => key !== id));
   const put = (side: Side, id: string, n: number) => {
@@ -182,7 +182,7 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
     setAsking(null);
   };
   const deal = () => {
-    if (session.barter(give, take)) clear();
+    if (session.barter(give, take, false, shop)) clear();
   };
   const watch = (id: string, side: Side, basket: boolean) => ({
     onMouseEnter: () => setLook({ id, side, basket }),
@@ -224,7 +224,7 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
             >
               <Art product={p} />
               <span>{p.name}</span>
-              <span className="market-item-line">
+              <span className={`market-item-line${o.wrong ? ' market-wrong' : ''}`}>
                 <span>x{num(have - (basket[p.id] ?? 0))}</span>
                 <span className={side === 'take' && o.role === 'makes' ? 'market-cheap' : side === 'give' && o.role === 'needs' ? 'market-dear' : ''}>$ {cash(price(side, o, 1))}</span>
               </span>
@@ -346,6 +346,7 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
             <Art product={seen.product} />
             <strong className="cargo-name">{seen.product.name}</strong>
             {ROLE[seen.role] && <span className={seen.role === 'makes' ? 'market-cheap' : 'market-dear'}>{ROLE[seen.role]}</span>}
+            {seen.wrong && <span className="short">Esta loja não trabalha com isso e paga só a metade.</span>}
             <div className="cargo-facts">
               <div className="camp-row">
                 <span>{look.side === 'give' ? 'A loja paga por unidade' : 'Preço por unidade'}</span>

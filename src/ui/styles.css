@@ -2511,3 +2511,8 @@ body,
 .hud-button:hover::after {
   filter: brightness(1.3);
 }
+
+/* Produto que a loja não trabalha: o preço, pela metade, aparece em vermelho. */
+.market-screen .market-item-line.market-wrong > span:last-child {
+  color: #ff6f55;
+}

@@ -75,6 +75,8 @@ const TRANSPORT_SIZE: Record<SettlementType, number> = {
 };
 /** Estoque normal, em relação ao de referência. */
 const LEVEL = { makes: 1.4, normal: 1, needs: 0.4 };
+/** Loja que não trabalha com o produto compra assim mesmo, mas paga só esta parte do valor. */
+export const WRONG_SHOP = 0.5;
 /** Parte da diferença para o normal que some a cada dia. */
 export const RECOVERY = 0.15;
 
@@ -97,6 +99,8 @@ export interface Offer {
   /** Unidades à venda. */
   stock: number;
   role: 'makes' | 'normal' | 'needs';
+  /** A loja não trabalha com o produto: não vende, e compra pagando menos. */
+  wrong?: boolean;
 }
 
 export class Market {
@@ -121,8 +125,8 @@ export class Market {
     return Math.max(0.05, 0.2 - 0.01 * this.cunning);
   }
 
-  /** Oferta de um produto, ou null se ele é proibido aqui. */
-  offer(product: Product): Offer | null {
+  /** Oferta de um produto, ou null se ele é proibido aqui. Com a loja, é a oferta dela. */
+  offer(product: Product, shop?: ShopId): Offer | null {
     const { faction } = this.place;
     if (FORBIDDEN[faction]?.includes(product.id)) return null;
     const { makes, needs } = this.trade;
@@ -131,7 +135,10 @@ export class Market {
       soldInShop(product, faction, this.type) ??
       (role === 'makes' || ESSENTIAL.includes(product.id) || (this.type === 'cidade' && !NEVER_SOLD.includes(product.id)));
     const usual = sold ? this.reference(product) * LEVEL[role] : 0;
-    return { product, stock: Math.max(0, Math.floor(usual + this.delta(product) + 1e-9)), role };
+    const stock = Math.max(0, Math.floor(usual + this.delta(product) + 1e-9));
+    // O que se vende à loja errada vai para o estoque da localidade e aparece na loja certa.
+    if (shop && shopFor(product, this.places) !== shop) return { product, stock: 0, role, wrong: true };
+    return { product, stock, role };
   }
 
   private delta(p: Product): number {
@@ -166,7 +173,7 @@ export class Market {
   sellTotal(offer: Offer, n: number): number {
     let sum = 0;
     for (let i = 1; i <= n; i++) sum += this.unitPrice(offer, i);
-    return Math.floor(sum * (1 - this.margin) * 100 + 1e-6) / 100;
+    return Math.floor(sum * (1 - this.margin) * (offer.wrong ? WRONG_SHOP : 1) * 100 + 1e-6) / 100;
   }
 
   /** Quantas unidades dá para comprar com esse dinheiro. */
@@ -184,11 +191,10 @@ export class Market {
     this.state.delta[id] = (this.state.delta[id] ?? 0) + n;
   }
 
-  /** Tudo que está à venda numa loja, mais o que o jogador tem para vender nela. */
+  /** Tudo que está à venda numa loja, mais tudo que o jogador tem: toda loja compra de tudo. */
   offers(shop: ShopId, holding: (p: Product) => number): Offer[] {
     return PRODUCTS.flatMap((p) => {
-      if (shopFor(p, this.places) !== shop) return [];
-      const offer = this.offer(p);
+      const offer = this.offer(p, shop);
       return offer && (offer.stock > 0 || holding(p) > 0) ? [offer] : [];
     });
   }
