@@ -55,7 +55,7 @@ const ESSENTIAL = ['water', 'hay', 'medicine', 'feijao', 'ervilha', 'insetos', '
 /** Só aparece à venda se alguém tiver vendido ali. */
 const NEVER_SOLD = ['ouro', 'carne-camelo', 'leite-camela', 'carne-burro', 'leite-burra', 'carne-cavalo', 'leite-egua'];
 
-/** Valor, em moedas, do estoque de referência de cada produto. */
+/** Valor, em dinheiro, do estoque de referência de cada produto. */
 const SIZE: Record<SettlementType, number> = {
   'vilarejo-pequeno': 200,
   'vilarejo-medio': 350,

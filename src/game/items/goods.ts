@@ -6,7 +6,7 @@ interface Good {
   name: string;
   /** Peso de uma unidade, em kg. */
   weight: number;
-  /** Preço médio de uma unidade, em moedas. */
+  /** Preço médio de uma unidade, em dinheiro. */
   price: number;
 }
 

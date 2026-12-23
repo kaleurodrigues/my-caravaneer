@@ -43,7 +43,7 @@ export interface Item {
   kind: ItemKind;
   /** Peso de uma unidade, em kg. */
   weight: number;
-  /** Preço médio de uma unidade, em moedas. */
+  /** Preço médio de uma unidade, em dinheiro. */
   price: number;
   description: string;
   /** Campo do corpo em que vai, se for de vestir ou empunhar. */

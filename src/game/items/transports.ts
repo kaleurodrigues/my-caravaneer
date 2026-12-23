@@ -5,7 +5,7 @@
 interface Base {
   name: string;
   plural: string;
-  /** Preço médio, em moedas. */
+  /** Preço médio, em dinheiro. */
   price: number;
   /** Quanto carrega sozinho, em kg. Numa carroça, o máximo que ela leva, por mais forte que seja o animal. */
   load: number;

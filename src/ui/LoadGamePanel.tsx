@@ -43,7 +43,7 @@ export function LoadGamePanel({ saves, onLoad, onClose }: Props) {
                 <div className="save-info">
                   <strong>{name}</strong>
                   <span>
-                    Dia {save.state.day} · {Math.floor(save.state.money)} moedas
+                    Dia {save.state.day} · Dinheiro: {Math.floor(save.state.money).toLocaleString("pt-BR")}
                   </span>
                   <span className="muted">Salvo em {formatSavedAt(save)}</span>
                 </div>

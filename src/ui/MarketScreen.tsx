@@ -28,7 +28,7 @@ const CATEGORIES: { id: ProductCategory | 'tudo'; label: string }[] = [
 const ROLE: Record<Offer['role'], string> = { makes: 'Produzido aqui', needs: 'Em falta aqui', normal: '' };
 
 const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-/** Acima de mil moedas os centavos somem, para os preços altos caberem na coluna. */
+/** Acima de mil os centavos somem, para os preços altos caberem na coluna. */
 const coins = (n: number) => (n >= 1000 ? Math.round(n).toLocaleString('pt-BR') : n.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }));
 const weight = (n: number) => (n < 1 ? `${num(n * 1000)} g` : `${num(n)} kg`);
 
