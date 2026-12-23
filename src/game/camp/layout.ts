@@ -202,3 +202,19 @@ export const CAMP_VIEW = { width: 600, height: 340 };
 export function campScale(width: number, height: number): number {
   return Math.max(1, Math.floor(Math.min(width / CAMP_VIEW.width, height / CAMP_VIEW.height)));
 }
+
+/** Tamanho com que um pixel da arte começa na tela, no máximo, em pixels do navegador: acima disso ele parece estourado. */
+const START_PIXEL = 2.7;
+
+/**
+ * Níveis de zoom do acampamento e das localidades, sempre inteiros para os pixels saírem iguais.
+ * As medidas são em pixels reais da tela, e `dpr` é quantos deles cabem num pixel do navegador.
+ */
+export function isoZooms(width: number, height: number, dpr: number): { min: number; max: number; start: number } {
+  const fit = campScale(width, height);
+  return {
+    min: Math.min(fit, Math.max(1, Math.round(dpr))),
+    max: fit + 1,
+    start: Math.min(fit, Math.max(1, Math.round(START_PIXEL * dpr))),
+  };
+}

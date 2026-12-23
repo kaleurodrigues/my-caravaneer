@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { existsSync } from 'node:fs';
 import { act } from 'react';
-import { CAMP_ART, campLayout, campScale, campToScreen, screenToCamp } from '../src/game/camp/layout';
+import { CAMP_ART, campLayout, campScale, campToScreen, isoZooms, screenToCamp } from '../src/game/camp/layout';
 import { MAX_MEMBERS, MAX_TRANSPORTS, tentsFor } from '../src/game/camp/limits';
 import { gameEvents } from '../src/game/events';
 import { WorldSession } from '../src/game/world/session';
@@ -34,6 +34,10 @@ describe('acampamento', () => {
     expect(campScale(1280, 720)).toBe(2);
     expect(campScale(1920, 1080)).toBe(3);
     expect(campScale(300, 200)).toBe(1);
+    // Tela pequena começa enchendo a janela; na 4K a 150% começa mais longe, e dá para aproximar.
+    expect(isoZooms(1280, 720, 1)).toEqual({ min: 1, max: 3, start: 2 });
+    expect(isoZooms(3840, 2160, 1.5)).toEqual({ min: 2, max: 7, start: 4 });
+    expect(isoZooms(300, 200, 2)).toEqual({ min: 1, max: 2, start: 1 });
   });
 
   it('carrega todas as artes que usa', () => {

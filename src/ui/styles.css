@@ -737,6 +737,11 @@ body,
   border: 1px solid rgba(168, 120, 74, 0.45);
   border-radius: 6px;
 }
+/* Na localidade o menu fica à direita. */
+.town-hud > .hud-zoom {
+  right: auto;
+  left: 0.6rem;
+}
 .hud-zoom .hud-button {
   min-width: 1.6rem;
   width: 1.6rem;

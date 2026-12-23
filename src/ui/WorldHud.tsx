@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useReducer, useRef, useState } from 'react';
-import { gameEvents, type WorldHover, type WorldZoom } from '../game/events';
+import { gameEvents, type WorldHover } from '../game/events';
 import { TOO_HEAVY, SPEEDS, formatClock, formatDuration, type WorldSession } from '../game/world/session';
 import { FACTION_COLORS, REGIONS, SETTLEMENT_LABELS } from '../game/world/worldMap';
 import { HUD_PATH } from './hudAssets';
 import { HudButton, Icon, RESOURCES, slowText } from './hudParts';
+import { ZoomBar } from './ZoomBar';
 
 interface Props {
   session: WorldSession;
@@ -43,41 +44,6 @@ function GameMenu({ onResume, onSave, onExit }: { onResume: () => void; onSave: 
         </div>
         <small className="game-menu-hint">Esc volta ao jogo · o jogo é salvo ao sair</small>
       </div>
-    </div>
-  );
-}
-
-/**
- * Barra de zoom, discreta: um trilho fino com um ponto por nível e um cursor que desliza
- * junto com a animação do zoom. O trecho que não dá para afastar fica apagado.
- */
-function ZoomBar({ zoom }: { zoom: WorldZoom }) {
-  // De cima (mais perto) para baixo (mais afastado).
-  const top = (t: number) => `${(1 - t) * 100}%`;
-  return (
-    <div className="hud-zoom" role="group" aria-label="Zoom do mapa">
-      <HudButton title="Aproximar" onClick={() => gameEvents.emit('world-zoom-to', { step: 1 })}>
-        +
-      </HudButton>
-      <div className="zoom-track">
-        <div className="zoom-groove" />
-        <div className="zoom-off" style={{ top: top(zoom.minT), bottom: 0 }} />
-        {zoom.levels.map((t, i) => (
-          <button
-            key={i}
-            className={`zoom-notch${t < zoom.minT - 1e-6 ? ' off' : ''}${i === zoom.level ? ' on' : ''}`}
-            style={{ top: top(t) }}
-            title={`Zoom ${i + 1}`}
-            aria-label={`Zoom nível ${i + 1}`}
-            disabled={t < zoom.minT - 1e-6}
-            onClick={() => gameEvents.emit('world-zoom-to', { level: i })}
-          />
-        ))}
-        <div className="zoom-knob" style={{ top: top(zoom.t) }} />
-      </div>
-      <HudButton title="Afastar" onClick={() => gameEvents.emit('world-zoom-to', { step: -1 })}>
-        −
-      </HudButton>
     </div>
   );
 }
@@ -163,7 +129,6 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [hover, setHover] = useState<WorldHover | null>(null);
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
-  const [zoom, setZoom] = useState<WorldZoom | null>(null);
   const [political, setPolitical] = useState(false);
   /** HUD escondido: só o mapa, o botão de olho e os avisos ficam. */
   const [hidden, setHidden] = useState(false);
@@ -181,11 +146,6 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
   };
   // A cena começa sempre com a visão política desligada; o HUD também.
   useEffect(() => () => gameEvents.emit('world-political', false), []);
-  useEffect(() => {
-    const off = gameEvents.on('world-zoom', setZoom);
-    gameEvents.emit('world-zoom-ask');
-    return off;
-  }, []);
 
   useEffect(() => session.subscribe(rerender), [session]);
   useEffect(() => gameEvents.on('world-hover', setHover), []);
@@ -233,8 +193,6 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
       if (key === 'p') return session.setPlanning(!session.planning);
       if (key === 'v') return setPolitical((p) => !p);
       if (key === 'c') return gameEvents.emit('world-center');
-      if (e.key === '+' || e.key === '=') return gameEvents.emit('world-zoom-to', { step: 1 });
-      if (e.key === '-' || e.key === '_') return gameEvents.emit('world-zoom-to', { step: -1 });
       const n = Number(e.key);
       if (SPEEDS.includes(n as (typeof SPEEDS)[number])) session.setSpeed(n);
     };
@@ -400,7 +358,7 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
         </div>
       </div>
 
-      {zoom && <ZoomBar zoom={zoom} />}
+      <ZoomBar />
       {menu && (
         <GameMenu
           onResume={closeMenu}

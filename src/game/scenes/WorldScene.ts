@@ -201,19 +201,23 @@ export class WorldScene extends Phaser.Scene {
     // Se a janela crescer, o zoom mínimo sobe; só corrige o zoom, sem mexer na posição da câmera
     // (o evento pode vir várias vezes seguidas e recentralizar travaria o arrasto).
     const onResize = () => {
+      // Dormindo, o canvas está na resolução do acampamento ou da localidade: ajusta ao acordar.
+      if (this.sys.isSleeping()) return;
       const zoom = this.zoomAt(this.zoomIndex);
       this.zoomTarget = zoom;
       if (zoom > cam.zoom) cam.setZoom(zoom);
       this.emitZoom();
     };
     this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
+    this.events.on(Phaser.Scenes.Events.WAKE, onResize);
 
     this.setupInput();
     const offZoom = gameEvents.on('world-zoom-to', (req) => {
+      if (this.sys.isSleeping()) return;
       const middle = { x: cam.width / 2, y: cam.height / 2 };
       this.zoomTo('step' in req ? this.zoomIndex + req.step : req.level, middle);
     });
-    const offAsk = gameEvents.on('world-zoom-ask', () => this.emitZoom());
+    const offAsk = gameEvents.on('world-zoom-ask', () => !this.sys.isSleeping() && this.emitZoom());
     this.emitZoom();
     const offPolitical = gameEvents.on('world-political', (on) => this.setPolitical(on));
     const offCenter = gameEvents.on('world-center', () => {
@@ -222,6 +226,7 @@ export class WorldScene extends Phaser.Scene {
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
+      this.events.off(Phaser.Scenes.Events.WAKE, onResize);
       offCenter();
       offPolitical();
       offZoom();

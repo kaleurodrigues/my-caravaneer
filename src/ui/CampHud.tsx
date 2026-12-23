@@ -10,6 +10,7 @@ import { TRANSPORTS, TRANSPORT_IDS, countKind, transportCount, transportUse, tra
 import { CargoScreen } from './CargoScreen';
 import { EquipmentScreen } from './EquipmentScreen';
 import { AttributeName, HudButton, SkillAttributes } from './hudParts';
+import { ZoomBar } from './ZoomBar';
 
 interface Props {
   session: WorldSession;
@@ -151,6 +152,7 @@ export function CampHud({ session, back = 'Voltar ao mapa', onLeave }: Props) {
   const Content = open && open !== 'equipamento' && open !== 'cargas' ? CONTENT[open] : null;
   return (
     <div className="hud">
+      <ZoomBar />
       <div className="hud-plate camp-title">
         <div className="hud-title">Acampamento</div>
         <HudButton title={`${back} (A ou Esc)`} onClick={onLeave}>

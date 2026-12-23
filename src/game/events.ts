@@ -14,7 +14,7 @@ export interface GameEvents {
   'world-hover': WorldHover | null;
   /** Pede à câmera do mapa para voltar a seguir a caravana. */
   'world-center': void;
-  /** Zoom atual do mapa-múndi, para a barra de zoom do HUD. */
+  /** Zoom atual da cena aberta (mapa-múndi, acampamento ou localidade), para a barra de zoom do HUD. */
   'world-zoom': WorldZoom;
   /** Pede um nível de zoom: um passo (+1 aproxima, -1 afasta) ou um nível exato. */
   'world-zoom-to': { step: number } | { level: number };

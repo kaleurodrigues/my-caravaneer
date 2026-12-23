@@ -7,6 +7,7 @@ import { formatClock, type WorldSession } from '../game/world/session';
 import { REGIONS, SETTLEMENT_LABELS, type Settlement } from '../game/world/worldMap';
 import { HUD_PATH } from './hudAssets';
 import { MarketScreen } from './MarketScreen';
+import { ZoomBar } from './ZoomBar';
 
 interface Props {
   session: WorldSession;
@@ -111,6 +112,7 @@ export function TownHud({ session, onCamp, onLeave }: Props) {
   const theme = Object.fromEntries(['moldura', 'fundo', 'faixa'].map((p) => [`--${p}`, art(`${place.faction}-${p}`)])) as CSSProperties;
   return (
     <div className={`hud town-hud town-${place.faction}`} style={theme}>
+      <ZoomBar />
       <div className="town-side">
         <nav className="town-card town-menu" aria-label="Opções da localidade">
           <header className="town-head">

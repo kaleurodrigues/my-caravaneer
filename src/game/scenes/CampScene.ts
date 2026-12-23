@@ -44,8 +44,8 @@ export class CampScene extends IsoScene {
     return part.texture.key === CAMEL_KEY ? { x: 22, y: 28 } : { x: 0, y: 0 };
   }
 
-  update(time: number): void {
-    super.update(time);
+  update(time: number, delta: number): void {
+    super.update(time, delta);
     if (!this.session) return;
     // De dia o brilho da fogueira quase não aparece; à noite ele tremula em volta dela.
     this.glow.setAlpha((0.12 + this.session.sky.darkness * 0.75) * (0.9 + 0.1 * Math.sin(time / 130) * Math.sin(time / 47)));

@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { campScale, campToScreen, type Rect, type Trodden } from '../camp/layout';
+import { campToScreen, isoZooms, type Rect, type Trodden } from '../camp/layout';
 import { paintCampGround } from '../camp/ground';
 import { sharedCharacterSprites, type CharacterSprites } from '../characters/sprites';
+import { gameEvents } from '../events';
 import { getActiveSession, type WorldSession } from '../world/session';
 import { pixelShadowTexture } from './drawing';
 
@@ -11,6 +12,8 @@ const GROUND_BLOCK = 160;
 const DRAG_THRESHOLD = 5;
 /** Sobra da camada da noite em volta do mapa, para telas maiores que ele. */
 const NIGHT_EDGE = 1500;
+/** Zoom escolhido pelo jogador; vale para o acampamento e as localidades até fechar o jogo. */
+let chosenZoom: number | null = null;
 const PLAYER_KEY = 'iso-jogador';
 const PLAYER_FPS = 6;
 /** Ordem de desenho: chão, sombras, objetos (pela altura na tela), noite, fogo e nomes. */
@@ -45,6 +48,12 @@ export abstract class IsoScene extends Phaser.Scene {
   private drag: { x: number; y: number; scrollX: number; scrollY: number; moved: boolean } | null = null;
   /** Ponto da cena no meio da tela: continua lá quando a janela muda de tamanho. */
   private center = { x: 0, y: 0 };
+  /** Pixels reais da tela em cada pixel do navegador. */
+  private dpr = 1;
+  private zooms = { min: 1, max: 1, start: 1 };
+  private zoomTarget = 1;
+  /** Ponto da tela que fica parado enquanto o zoom anda. */
+  private zoomAnchor = { x: 0, y: 0 };
   private night!: Phaser.GameObjects.Rectangle;
   /** Mostra o nome de um lugar só com o mouse em cima. */
   protected labelsOnHover = false;
@@ -76,18 +85,30 @@ export abstract class IsoScene extends Phaser.Scene {
 
     this.setupDrag();
     this.center = { x: 0, y: 0 };
+    this.fitResolution();
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
+    const offZoom = gameEvents.on('world-zoom-to', (req) => {
+      const { width, height } = this.scale;
+      this.zoomTo('step' in req ? this.zoomTarget + req.step : this.zooms.min + req.level, { x: width / 2, y: height / 2 });
+    });
+    const offAsk = gameEvents.on('world-zoom-ask', () => this.emitZoom());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
+      offZoom();
+      offAsk();
+      this.restoreResolution();
       for (const key of this.ground) this.textures.remove(key);
       this.ground.clear();
       this.input.setDefaultCursor('default');
     });
   }
 
-  update(time: number): void {
+  update(time: number, delta = 16): void {
     if (!this.session) return;
+    // A janela foi para uma tela com outra escala.
+    if (window.devicePixelRatio !== this.dpr && this.fitResolution()) this.layout();
+    this.stepZoom(Math.min(delta, 100) / 1000);
     this.night.setFillStyle(0x1c1030, this.session.sky.darkness);
     this.drawPlayer(Math.floor((time / 1000) * PLAYER_FPS));
     this.updateGround();
@@ -202,6 +223,9 @@ export abstract class IsoScene extends Phaser.Scene {
     const end = () => (this.drag = null);
     this.input.on('pointerup', end);
     this.input.on('pointerupoutside', end);
+    this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => {
+      if (dy && !this.drag) this.zoomTo(this.zoomTarget + (dy > 0 ? -1 : 1), { x: p.x, y: p.y });
+    });
   }
 
   /** Move a câmera sem passar da areia. */
@@ -263,14 +287,86 @@ export abstract class IsoScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Desenha nos pixels reais da tela. Com a escala do sistema em 125% ou 150%, o navegador
+   * esticaria a imagem pronta e os pixels da arte sairiam uns maiores que os outros.
+   * Devolve se algo mudou.
+   */
+  private fitResolution(): boolean {
+    const { scale } = this;
+    const dpr = window.devicePixelRatio || 1;
+    const width = Math.round(scale.parentSize.width * dpr);
+    const height = Math.round(scale.parentSize.height * dpr);
+    if (scale.scaleMode === Phaser.Scale.NONE && this.dpr === dpr && scale.width === width && scale.height === height) return false;
+    this.dpr = dpr;
+    scale.scaleMode = Phaser.Scale.NONE;
+    scale.zoom = 1 / dpr;
+    scale.resize(width, height);
+    // O Phaser arredonda o tamanho na página, e isso esticaria a imagem de novo.
+    scale.canvas.style.width = `${width / dpr}px`;
+    scale.canvas.style.height = `${height / dpr}px`;
+    return true;
+  }
+
+  /** Devolve o canvas às outras cenas, que usam os pixels do navegador. */
+  private restoreResolution(): void {
+    // A propriedade falta nos tipos do Phaser: o jogo inteiro está fechando.
+    if ((this.game as unknown as { pendingDestroy: boolean }).pendingDestroy) return;
+    this.scale.scaleMode = Phaser.Scale.RESIZE;
+    this.scale.zoom = 1;
+    this.scale.canvas.style.width = '';
+    this.scale.canvas.style.height = '';
+    this.scale.refresh();
+  }
+
   /** Ajusta a ampliação à janela, sem sair do lugar que o jogador está olhando. */
   private layout(): void {
+    // Mudar a resolução chama esta função de novo, já com o tamanho certo.
+    if (this.fitResolution()) return;
     const { width, height } = this.scale;
-    const zoom = campScale(width, height);
+    this.zooms = isoZooms(width, height, this.dpr);
+    this.zoomTarget = Phaser.Math.Clamp(chosenZoom ?? this.zooms.start, this.zooms.min, this.zooms.max);
+    this.applyZoom(this.zoomTarget);
+  }
+
+  private zoomTo(level: number, anchor: { x: number; y: number }): void {
+    const next = Phaser.Math.Clamp(level, this.zooms.min, this.zooms.max);
+    if (next === this.zoomTarget) return;
+    this.zoomTarget = chosenZoom = next;
+    this.zoomAnchor = anchor;
+    this.emitZoom();
+  }
+
+  /** Leva o zoom até o nível escolhido em cerca de um quarto de segundo, como no mapa-múndi. */
+  private stepZoom(dt: number): void {
+    const { zoom, width, height } = this.cameras.main;
+    if (zoom === this.zoomTarget) return;
+    let next = zoom * Math.pow(this.zoomTarget / zoom, 1 - Math.exp(-dt * 14));
+    if (Math.abs(Math.log(next / this.zoomTarget)) < 0.01) next = this.zoomTarget;
+    const k = 1 / zoom - 1 / next;
+    this.center.x += (this.zoomAnchor.x - width / 2) * k;
+    this.center.y += (this.zoomAnchor.y - height / 2) * k;
+    this.applyZoom(next);
+  }
+
+  private applyZoom(zoom: number): void {
     const cam = this.cameras.main;
     cam.setZoom(zoom);
     this.scrollTo(this.center.x - cam.width / 2, this.center.y - cam.height / 2);
-    for (const v of this.views.values()) v.label.setScale(1 / zoom);
+    for (const v of this.views.values()) v.label.setScale(this.dpr / zoom);
     this.updateGround();
+    this.emitZoom();
+  }
+
+  /** Conta à barra de zoom do HUD onde o zoom está. */
+  private emitZoom(): void {
+    const { min, max } = this.zooms;
+    const pos = (z: number) => Phaser.Math.Clamp(Math.log(z / min) / Math.log(max / min), 0, 1);
+    gameEvents.emit('world-zoom', {
+      t: pos(this.cameras.main.zoom),
+      minT: 0,
+      levels: Array.from({ length: max - min + 1 }, (_, i) => pos(min + i)),
+      level: this.zoomTarget - min,
+    });
   }
 }
