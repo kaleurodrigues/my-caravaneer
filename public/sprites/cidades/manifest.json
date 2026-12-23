@@ -29,29 +29,65 @@
   "x": 35,
   "y": 43
  },
- "nomades-muralha-grande-fundo": {
+ "nomades-muralha-fundo": {
   "w": 505,
   "h": 205,
   "x": 240,
   "y": 155
  },
- "nomades-muralha-grande-frente": {
+ "nomades-forte-pequeno-fundo": {
+  "w": 382,
+  "h": 164,
+  "x": 178,
+  "y": 155
+ },
+ "nomades-forte-medio-fundo": {
+  "w": 438,
+  "h": 178,
+  "x": 206,
+  "y": 169
+ },
+ "nomades-muralha-frente": {
   "w": 505,
   "h": 128,
   "x": 240,
   "y": 1
  },
- "nomades-muralha-pequena-fundo": {
-  "w": 397,
-  "h": 169,
-  "x": 186,
-  "y": 128
+ "nomades-forte-pequeno-frente": {
+  "w": 442,
+  "h": 178,
+  "x": 204,
+  "y": 69
  },
- "nomades-muralha-pequena-frente": {
-  "w": 397,
-  "h": 110,
-  "x": 186,
-  "y": 10
+ "nomades-forte-medio-frente": {
+  "w": 498,
+  "h": 192,
+  "x": 232,
+  "y": 69
+ },
+ "nomades-torre-pequeno": {
+  "w": 124,
+  "h": 119,
+  "x": 48,
+  "y": 90
+ },
+ "nomades-torre-medio": {
+  "w": 149,
+  "h": 138,
+  "x": 58,
+  "y": 102
+ },
+ "nomades-quartel-0": {
+  "w": 89,
+  "h": 61,
+  "x": 39,
+  "y": 38
+ },
+ "nomades-quartel-1": {
+  "w": 89,
+  "h": 61,
+  "x": 38,
+  "y": 38
  },
  "aguadeiros-casa-0": {
   "w": 61,
@@ -83,29 +119,65 @@
   "x": 35,
   "y": 43
  },
- "aguadeiros-muralha-grande-fundo": {
+ "aguadeiros-muralha-fundo": {
   "w": 505,
   "h": 205,
   "x": 240,
   "y": 155
  },
- "aguadeiros-muralha-grande-frente": {
+ "aguadeiros-forte-pequeno-fundo": {
+  "w": 382,
+  "h": 164,
+  "x": 178,
+  "y": 155
+ },
+ "aguadeiros-forte-medio-fundo": {
+  "w": 438,
+  "h": 178,
+  "x": 206,
+  "y": 169
+ },
+ "aguadeiros-muralha-frente": {
   "w": 505,
   "h": 128,
   "x": 240,
   "y": 1
  },
- "aguadeiros-muralha-pequena-fundo": {
-  "w": 397,
-  "h": 169,
-  "x": 186,
-  "y": 128
+ "aguadeiros-forte-pequeno-frente": {
+  "w": 442,
+  "h": 178,
+  "x": 204,
+  "y": 69
  },
- "aguadeiros-muralha-pequena-frente": {
-  "w": 397,
-  "h": 110,
-  "x": 186,
-  "y": 10
+ "aguadeiros-forte-medio-frente": {
+  "w": 498,
+  "h": 192,
+  "x": 232,
+  "y": 69
+ },
+ "aguadeiros-torre-pequeno": {
+  "w": 124,
+  "h": 119,
+  "x": 48,
+  "y": 90
+ },
+ "aguadeiros-torre-medio": {
+  "w": 149,
+  "h": 138,
+  "x": 58,
+  "y": 102
+ },
+ "aguadeiros-quartel-0": {
+  "w": 89,
+  "h": 61,
+  "x": 39,
+  "y": 38
+ },
+ "aguadeiros-quartel-1": {
+  "w": 89,
+  "h": 61,
+  "x": 38,
+  "y": 38
  },
  "xerifes-casa-0": {
   "w": 67,
@@ -137,29 +209,65 @@
   "x": 35,
   "y": 43
  },
- "xerifes-muralha-grande-fundo": {
+ "xerifes-muralha-fundo": {
   "w": 505,
   "h": 205,
   "x": 240,
   "y": 155
  },
- "xerifes-muralha-grande-frente": {
+ "xerifes-forte-pequeno-fundo": {
+  "w": 382,
+  "h": 164,
+  "x": 178,
+  "y": 155
+ },
+ "xerifes-forte-medio-fundo": {
+  "w": 438,
+  "h": 178,
+  "x": 206,
+  "y": 169
+ },
+ "xerifes-muralha-frente": {
   "w": 505,
   "h": 128,
   "x": 240,
   "y": 1
  },
- "xerifes-muralha-pequena-fundo": {
-  "w": 397,
-  "h": 169,
-  "x": 186,
-  "y": 128
+ "xerifes-forte-pequeno-frente": {
+  "w": 442,
+  "h": 178,
+  "x": 204,
+  "y": 69
  },
- "xerifes-muralha-pequena-frente": {
-  "w": 397,
-  "h": 110,
-  "x": 186,
-  "y": 10
+ "xerifes-forte-medio-frente": {
+  "w": 498,
+  "h": 192,
+  "x": 232,
+  "y": 69
+ },
+ "xerifes-torre-pequeno": {
+  "w": 124,
+  "h": 119,
+  "x": 48,
+  "y": 90
+ },
+ "xerifes-torre-medio": {
+  "w": 149,
+  "h": 138,
+  "x": 58,
+  "y": 102
+ },
+ "xerifes-quartel-0": {
+  "w": 89,
+  "h": 61,
+  "x": 39,
+  "y": 38
+ },
+ "xerifes-quartel-1": {
+  "w": 89,
+  "h": 61,
+  "x": 38,
+  "y": 38
  },
  "sucateiros-casa-0": {
   "w": 64,
@@ -191,29 +299,65 @@
   "x": 35,
   "y": 43
  },
- "sucateiros-muralha-grande-fundo": {
+ "sucateiros-muralha-fundo": {
   "w": 505,
   "h": 205,
   "x": 240,
   "y": 155
  },
- "sucateiros-muralha-grande-frente": {
+ "sucateiros-forte-pequeno-fundo": {
+  "w": 382,
+  "h": 164,
+  "x": 178,
+  "y": 155
+ },
+ "sucateiros-forte-medio-fundo": {
+  "w": 438,
+  "h": 178,
+  "x": 206,
+  "y": 169
+ },
+ "sucateiros-muralha-frente": {
   "w": 505,
   "h": 128,
   "x": 240,
   "y": 1
  },
- "sucateiros-muralha-pequena-fundo": {
-  "w": 397,
-  "h": 169,
-  "x": 186,
-  "y": 128
+ "sucateiros-forte-pequeno-frente": {
+  "w": 442,
+  "h": 178,
+  "x": 204,
+  "y": 69
  },
- "sucateiros-muralha-pequena-frente": {
-  "w": 397,
-  "h": 110,
-  "x": 186,
-  "y": 10
+ "sucateiros-forte-medio-frente": {
+  "w": 498,
+  "h": 192,
+  "x": 232,
+  "y": 69
+ },
+ "sucateiros-torre-pequeno": {
+  "w": 124,
+  "h": 119,
+  "x": 48,
+  "y": 90
+ },
+ "sucateiros-torre-medio": {
+  "w": 149,
+  "h": 138,
+  "x": 58,
+  "y": 102
+ },
+ "sucateiros-quartel-0": {
+  "w": 89,
+  "h": 61,
+  "x": 39,
+  "y": 38
+ },
+ "sucateiros-quartel-1": {
+  "w": 89,
+  "h": 61,
+  "x": 38,
+  "y": 38
  },
  "legiao-casa-0": {
   "w": 64,
@@ -245,29 +389,71 @@
   "x": 35,
   "y": 43
  },
- "legiao-muralha-grande-fundo": {
+ "legiao-muralha-fundo": {
   "w": 505,
   "h": 205,
   "x": 240,
   "y": 155
  },
- "legiao-muralha-grande-frente": {
+ "legiao-forte-pequeno-fundo": {
+  "w": 382,
+  "h": 164,
+  "x": 178,
+  "y": 155
+ },
+ "legiao-forte-medio-fundo": {
+  "w": 438,
+  "h": 178,
+  "x": 206,
+  "y": 169
+ },
+ "legiao-muralha-frente": {
   "w": 505,
   "h": 128,
   "x": 240,
   "y": 1
  },
- "legiao-muralha-pequena-fundo": {
-  "w": 397,
-  "h": 169,
-  "x": 186,
-  "y": 128
+ "legiao-forte-pequeno-frente": {
+  "w": 442,
+  "h": 178,
+  "x": 204,
+  "y": 69
  },
- "legiao-muralha-pequena-frente": {
-  "w": 397,
-  "h": 110,
-  "x": 186,
-  "y": 10
+ "legiao-forte-medio-frente": {
+  "w": 498,
+  "h": 192,
+  "x": 232,
+  "y": 69
+ },
+ "legiao-torre-pequeno": {
+  "w": 124,
+  "h": 119,
+  "x": 48,
+  "y": 90
+ },
+ "legiao-torre-medio": {
+  "w": 149,
+  "h": 138,
+  "x": 58,
+  "y": 102
+ },
+ "legiao-quartel-0": {
+  "w": 89,
+  "h": 61,
+  "x": 39,
+  "y": 38
+ },
+ "legiao-quartel-1": {
+  "w": 89,
+  "h": 61,
+  "x": 38,
+  "y": 38
+ },
+ "treino": {
+  "w": 64,
+  "h": 46,
+  "x": 27,
+  "y": 27
  },
  "poco": {
   "w": 43,

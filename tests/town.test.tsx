@@ -3,15 +3,16 @@ import { existsSync } from 'node:fs';
 import { act } from 'react';
 import { campToScreen } from '../src/game/camp/layout';
 import { gameEvents } from '../src/game/events';
-import { TOWN_ART, TOWN_PINS, TOWN_SIZE, townLayout } from '../src/game/town/layout';
+import { FORTS, TOWN_ART, TOWN_PINS, TOWN_SIZE, townLayout } from '../src/game/town/layout';
 import { WorldSession } from '../src/game/world/session';
-import { FACTIONS, type SettlementType } from '../src/game/world/worldMap';
+import { FACTIONS, SETTLEMENT_TYPES } from '../src/game/world/worldMap';
 import { createNewGameState } from '../src/save/saveManager';
 import { TownHud } from '../src/ui/TownHud';
 
 afterEach(cleanup);
 
-const TYPES = Object.keys(TOWN_SIZE) as SettlementType[];
+const TYPES = SETTLEMENT_TYPES;
+const VILLAGES = Object.keys(TOWN_SIZE) as (keyof typeof TOWN_SIZE)[];
 const place = { x: 120, y: 340, faction: 'xerifes' as const };
 
 describe('localidades', () => {
@@ -28,9 +29,12 @@ describe('localidades', () => {
   });
 
   it('o número de casas segue o tipo, só cidades e fortes têm muralha, e todas têm mercado', () => {
-    for (const type of TYPES) {
-      const { decor, places, wall } = townLayout(place, type);
+    for (const type of VILLAGES) {
+      const { decor, places } = townLayout(place, type);
       expect(decor.filter((o) => o.art.includes('-casa-')).length + places.length - 1).toBe(TOWN_SIZE[type].houses);
+    }
+    for (const type of TYPES) {
+      const { places, wall } = townLayout(place, type);
       expect(!!wall).toBe(!type.startsWith('vilarejo'));
       expect(places.map((p) => p.id)).toEqual(type === 'cidade' ? ['mercado', 'clinica', 'escola'] : ['mercado']);
     }
@@ -45,6 +49,17 @@ describe('localidades', () => {
         expect(x - 28).toBeGreaterThan(l.bounds.x);
         expect(Math.abs(y) + 30).toBeLessThan(l.bounds.height / 2);
       }
+    }
+  });
+
+  it('o forte não tem casas: tem uma torre central e quartéis, tudo dentro da muralha', () => {
+    for (const type of ['forte-pequeno', 'forte-medio'] as const) {
+      const { decor, places } = townLayout(place, type);
+      const inside = [...decor.filter((o) => /-(torre|quartel)-|poco|treino/.test(o.art)), places[0].object];
+      expect(decor.some((o) => o.art.includes('-casa-'))).toBe(false);
+      expect(inside.filter((o) => o.art.includes('-torre-'))).toHaveLength(1);
+      expect(inside.filter((o) => o.art.includes('-quartel-')).length).toBe(type === 'forte-medio' ? 6 : 2);
+      for (const o of inside) expect(Math.max(Math.abs(o.tx), Math.abs(o.ty))).toBeLessThan(FORTS[type].half - 0.6);
     }
   });
 

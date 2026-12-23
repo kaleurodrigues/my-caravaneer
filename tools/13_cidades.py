@@ -1,8 +1,9 @@
 """Desenha as miniaturas das localidades por código (sem PixelLab), no estilo do acampamento.
 
 A localidade aparece inteira numa tela, vista de longe. Usa os voxels de 09_acampamento.py. Cada
-facção tem quatro casas (dois modelos em dois tamanhos), a banca do mercado e a muralha, feita em
-duas metades: a de trás e a da frente das casas. Uma casa do chão mede 32 voxels de lado.
+facção tem quatro casas (dois modelos em dois tamanhos), a banca do mercado e a muralha da cidade,
+feita em duas metades: a de trás e a da frente das casas. Os fortes têm peças próprias: muralha
+quadrada mais alta e grossa, torre central e quartéis. Uma casa do chão mede 32 voxels de lado.
 
 Uso: python3 tools/13_cidades.py
 Saída: public/sprites/cidades/<objeto>.png, <objeto>-sombra.png, manifest.json e pino-<lugar>.png.
@@ -420,6 +421,157 @@ def rampart(f, half, cut, front):
     return m
 
 
+# --- Fortes ---
+
+ROOF = {"nomades": "couro", "aguadeiros": "azul", "xerifes": "madeira2", "sucateiros": "ferrugem", "legiao": "metal2"}
+
+
+# Metade do lado da muralha, em voxels; a do jogo está em src/game/town/layout.ts.
+FORT_HALF = {"pequeno": 86, "medio": 100}
+
+
+def battlements(m, x, y, z, r, mat):
+    """Ameias em volta de um quadrado de lado 2r."""
+    for a in range(-r, r):
+        if (a + r) % 7 < 4:
+            for b in (-r, r - 3):
+                m.box(x + a, y + b, z, 1, 3, 5, mat)
+                m.box(x + b, y + a, z, 3, 1, 5, mat)
+
+
+def turned(m):
+    """O mesmo modelo virado para o outro lado (troca x por y)."""
+    t = iso.Model()
+    t.v = {(y, x, z): c for (x, y, z), c in m.v.items()}
+    return t
+
+
+def torre(f, big):
+    """Torre central do forte, em dois andares recuados, com o estandarte da facção no alto."""
+    m = iso.Model()
+    mat = STONE[f]
+    a, h = (25, 48) if big else (20, 40)
+    b, h2 = a - 8, h + (26 if big else 22)
+    for z in range(8):  # base mais larga
+        k = a + 4 - z // 2
+        m.box(-k, -k, z, 2 * k, 2 * k, 1, mat)
+    m.box(-a, -a, 8, 2 * a, 2 * a, h - 8, mat)
+    m.box(-a - 1, -a - 1, h - 4, 2 * a + 2, 2 * a + 2, 4, ROOF[f])
+    battlements(m, 0, 0, h, a + 1, mat)
+    m.box(-b, -b, h, 2 * b, 2 * b, h2 - h, mat)
+    m.box(-b - 1, -b - 1, h2 - 3, 2 * b + 2, 2 * b + 2, 3, ROOF[f])
+    battlements(m, 0, 0, h2, b + 1, mat)
+    door(m, 0, a, w=10, h=17, frame=ROOF[f])
+    for z in (26, h - 14, h + 10):
+        w = a if z < h else b
+        for c in ((-a // 2, a // 2) if z < h else (0,)):
+            m.box(c - 1, w, z, 3, 1, 8, "escuro")
+            m.box(w, c - 1, z, 1, 3, 8, "escuro")
+    for x in (-a + 6, a - 12):  # estandartes ao lado da porta
+        m.box(x, a, 10, 7, 1, 13, STRIPES[f][0])
+    flag(m, 0, 0, h2, 26, STRIPES[f][0])
+    return m
+
+
+def quartel(f):
+    """Quartel comprido e baixo, de portas iguais, com telhado de duas águas."""
+    m = iso.Model()
+    mat = STONE[f]
+    m.box(-24, -10, 0, 48, 20, 15, mat)
+    for y in range(-12, 13):
+        z = 15 + round(9 * (1 - abs(y) / 12.5))
+        m.box(-26, y, z - 2, 52, 1, 3, ROOF[f])
+        if abs(y) < 10:
+            m.box(-24, y, 15, 48, 1, max(0, z - 16), mat)
+    for x in (-16, 0, 16):
+        m.box(x - 3, 10, 0, 6, 1, 11, "escuro")
+        m.box(x - 4, 10, 11, 8, 1, 1, ROOF[f])
+    for y in (-4, 4):
+        m.box(24, y - 1, 6, 1, 3, 4, "escuro")
+    return m
+
+
+def treino():
+    """Canto de treino do pátio: alvos de palha e um cavalete com armas."""
+    m = iso.Model()
+    for x in (-18, 0):
+        m.rod((x - 4, -2, 0), (x, 0, 16), 0.7, "madeira2")
+        m.rod((x + 4, -2, 0), (x, 0, 16), 0.7, "madeira2")
+        for a in range(-6, 7):
+            for b in range(-6, 7):
+                d = math.hypot(a, b)
+                if d <= 6:
+                    m.box(x + a, 1, 11 + b, 1, 2, 1, "vermelho" if d < 2 or 3.5 < d < 5 else "palha")
+    m.box(11, 0, 9, 18, 2, 2, "madeira")
+    for x in (12, 27):
+        m.box(x, 0, 0, 2, 2, 10, "madeira2")
+    for x in (15, 19, 23):
+        m.rod((x, 4, 0), (x, 1, 16), 0.6, "metal2")
+    return m
+
+
+def fortress(f, half, front):
+    """Metade da muralha quadrada do forte: alta, grossa, com torreões, portão e estacas na frente."""
+    m = iso.Model()
+    mat = STONE[f]
+
+    def tower(x, y, r=13, h=50):
+        for z in range(8):
+            k = r + 3 - z // 3
+            m.box(x - k, y - k, z, 2 * k, 2 * k, 1, mat)
+        m.box(x - r, y - r, 8, 2 * r, 2 * r, h - 8, mat)
+        m.box(x - r - 1, y - r - 1, h - 3, 2 * r + 2, 2 * r + 2, 3, ROOF[f])
+        battlements(m, x, y, h, r + 1, mat)
+        for z in (18, 32):
+            m.box(x - 1, y + r, z, 3, 1, 7, "escuro")
+            m.box(x + r, y - 1, z, 1, 3, 7, "escuro")
+
+    def stretch(place):
+        for i in range(-half, half):
+            for w in range(-6, 6):
+                # Mais grossa embaixo, com o caminho dos guardas atrás das ameias.
+                edge = w in (-6, 5)
+                top = 6 if edge else 33
+                if w in (3, 4) and (i + half) % 9 < 6:
+                    top = 38
+                for z in range(top):
+                    place(i, w, z, ROOF[f] if z == 32 and -5 < w < 3 else mat)
+
+    if front:
+        def south(i, w, z, c):
+            if abs(i) >= 13:
+                m.put(i, half + w, z, c)
+        stretch(south)
+        stretch(lambda i, w, z, c: m.put(half + w, i, z, c))
+        # Portaria: arco sobre a passagem, com a grade erguida.
+        m.box(-14, half - 6, 26, 28, 12, 16, mat)
+        m.box(-13, half - 4, 0, 26, 2, 26, "escuro")
+        for x in range(-12, 13, 4):
+            m.box(x, half + 3, 17, 1, 1, 9, "metal2")
+        for a in range(-14, 14):
+            if (a + 14) % 7 < 4:
+                m.box(a, half + 3, 42, 1, 3, 5, mat)
+        for x in (-21, 21):
+            tower(x, half, 9, 50)
+        for x in (-24, 18):
+            m.box(x, half + 9, 20, 7, 1, 20, STRIPES[f][0])
+        tower(half, half)
+        tower(half, -half)
+        tower(-half, half)
+        flag(m, half, half, 50, 26, STRIPES[f][0])
+        # Estacas cruzadas do lado de fora.
+        for i in range(-half + 24, half - 14, 7):
+            for k, (a, b) in enumerate(((-5, 5), (5, -5))):
+                if abs(i) > 32:
+                    m.rod((i + k, half + 24 + a, 0), (i + k, half + 24 + b, 13), 0.9, "madeira" if k else "madeira2")
+                m.rod((half + 24 + a, i + k, 0), (half + 24 + b, i + k, 13), 0.9, "madeira" if k else "madeira2")
+    else:
+        stretch(lambda i, w, z, c: m.put(i, -half - 1 - w, z, c))
+        stretch(lambda i, w, z, c: m.put(-half - 1 - w, i, z, c))
+        tower(-half, -half)
+    return m
+
+
 # --- Enfeites ---
 
 
@@ -557,10 +709,15 @@ if __name__ == "__main__":
             for i, house in enumerate(houses):
                 objects[f"{f}-casa-{size * 2 + i}"] = house()
         objects[f"{f}-mercado"] = market(f)
-        for name, half, cut in (("grande", 154, 224), ("pequena", 118, 170)):
-            objects[f"{f}-muralha-{name}-fundo"] = rampart(f, half, cut, False)
-            objects[f"{f}-muralha-{name}-frente"] = rampart(f, half, cut, True)
-    objects.update({"poco": poco(), "palmeira-0": palmeira(0), "palmeira-1": palmeira(1), "pedrinha": iso.pedra(0, 0.35)})
+        for i, front in (("fundo", False), ("frente", True)):
+            objects[f"{f}-muralha-{i}"] = rampart(f, 154, 224, front)
+            for size, half in FORT_HALF.items():
+                objects[f"{f}-forte-{size}-{i}"] = fortress(f, half, front)
+        for size in FORT_HALF:
+            objects[f"{f}-torre-{size}"] = torre(f, size == "medio")
+        objects[f"{f}-quartel-0"] = quartel(f)
+        objects[f"{f}-quartel-1"] = turned(quartel(f))
+    objects.update({"treino": treino(), "poco": poco(), "palmeira-0": palmeira(0), "palmeira-1": palmeira(1), "pedrinha": iso.pedra(0, 0.35)})
     manifest = {name: iso.render(name, model) for name, model in objects.items()}
     with open(os.path.join(iso.OUT, "manifest.json"), "w") as out:
         json.dump(manifest, out, indent=1)
