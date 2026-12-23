@@ -29,11 +29,23 @@
   "x": 35,
   "y": 43
  },
- "nomades-muralha-fundo": {
+ "nomades-muralha-0-fundo": {
   "w": 505,
   "h": 205,
   "x": 240,
   "y": 155
+ },
+ "nomades-muralha-1-fundo": {
+  "w": 478,
+  "h": 250,
+  "x": 236,
+  "y": 162
+ },
+ "nomades-muralha-2-fundo": {
+  "w": 468,
+  "h": 224,
+  "x": 226,
+  "y": 158
  },
  "nomades-forte-pequeno-fundo": {
   "w": 382,
@@ -47,11 +59,23 @@
   "x": 206,
   "y": 169
  },
- "nomades-muralha-frente": {
+ "nomades-muralha-0-frente": {
   "w": 505,
   "h": 128,
   "x": 240,
   "y": 1
+ },
+ "nomades-muralha-1-frente": {
+  "w": 486,
+  "h": 240,
+  "x": 225,
+  "y": 106
+ },
+ "nomades-muralha-2-frente": {
+  "w": 476,
+  "h": 207,
+  "x": 215,
+  "y": 81
  },
  "nomades-forte-pequeno-frente": {
   "w": 442,
@@ -59,7 +83,19 @@
   "x": 204,
   "y": 69
  },
+ "nomades-forte-pequeno-frente-1": {
+  "w": 442,
+  "h": 178,
+  "x": 204,
+  "y": 69
+ },
  "nomades-forte-medio-frente": {
+  "w": 498,
+  "h": 192,
+  "x": 232,
+  "y": 69
+ },
+ "nomades-forte-medio-frente-1": {
   "w": 498,
   "h": 192,
   "x": 232,
@@ -119,11 +155,23 @@
   "x": 35,
   "y": 43
  },
- "aguadeiros-muralha-fundo": {
+ "aguadeiros-muralha-0-fundo": {
   "w": 505,
   "h": 205,
   "x": 240,
   "y": 155
+ },
+ "aguadeiros-muralha-1-fundo": {
+  "w": 478,
+  "h": 250,
+  "x": 236,
+  "y": 162
+ },
+ "aguadeiros-muralha-2-fundo": {
+  "w": 468,
+  "h": 224,
+  "x": 226,
+  "y": 158
  },
  "aguadeiros-forte-pequeno-fundo": {
   "w": 382,
@@ -137,11 +185,23 @@
   "x": 206,
   "y": 169
  },
- "aguadeiros-muralha-frente": {
+ "aguadeiros-muralha-0-frente": {
   "w": 505,
   "h": 128,
   "x": 240,
   "y": 1
+ },
+ "aguadeiros-muralha-1-frente": {
+  "w": 486,
+  "h": 240,
+  "x": 225,
+  "y": 106
+ },
+ "aguadeiros-muralha-2-frente": {
+  "w": 476,
+  "h": 207,
+  "x": 215,
+  "y": 81
  },
  "aguadeiros-forte-pequeno-frente": {
   "w": 442,
@@ -149,7 +209,19 @@
   "x": 204,
   "y": 69
  },
+ "aguadeiros-forte-pequeno-frente-1": {
+  "w": 442,
+  "h": 178,
+  "x": 204,
+  "y": 69
+ },
  "aguadeiros-forte-medio-frente": {
+  "w": 498,
+  "h": 192,
+  "x": 232,
+  "y": 69
+ },
+ "aguadeiros-forte-medio-frente-1": {
   "w": 498,
   "h": 192,
   "x": 232,
@@ -209,11 +281,23 @@
   "x": 35,
   "y": 43
  },
- "xerifes-muralha-fundo": {
+ "xerifes-muralha-0-fundo": {
   "w": 505,
   "h": 205,
   "x": 240,
   "y": 155
+ },
+ "xerifes-muralha-1-fundo": {
+  "w": 478,
+  "h": 250,
+  "x": 236,
+  "y": 162
+ },
+ "xerifes-muralha-2-fundo": {
+  "w": 468,
+  "h": 224,
+  "x": 226,
+  "y": 158
  },
  "xerifes-forte-pequeno-fundo": {
   "w": 382,
@@ -227,11 +311,23 @@
   "x": 206,
   "y": 169
  },
- "xerifes-muralha-frente": {
+ "xerifes-muralha-0-frente": {
   "w": 505,
   "h": 128,
   "x": 240,
   "y": 1
+ },
+ "xerifes-muralha-1-frente": {
+  "w": 486,
+  "h": 240,
+  "x": 225,
+  "y": 106
+ },
+ "xerifes-muralha-2-frente": {
+  "w": 476,
+  "h": 207,
+  "x": 215,
+  "y": 81
  },
  "xerifes-forte-pequeno-frente": {
   "w": 442,
@@ -239,7 +335,19 @@
   "x": 204,
   "y": 69
  },
+ "xerifes-forte-pequeno-frente-1": {
+  "w": 442,
+  "h": 178,
+  "x": 204,
+  "y": 69
+ },
  "xerifes-forte-medio-frente": {
+  "w": 498,
+  "h": 192,
+  "x": 232,
+  "y": 69
+ },
+ "xerifes-forte-medio-frente-1": {
   "w": 498,
   "h": 192,
   "x": 232,
@@ -299,11 +407,23 @@
   "x": 35,
   "y": 43
  },
- "sucateiros-muralha-fundo": {
+ "sucateiros-muralha-0-fundo": {
   "w": 505,
   "h": 205,
   "x": 240,
   "y": 155
+ },
+ "sucateiros-muralha-1-fundo": {
+  "w": 480,
+  "h": 251,
+  "x": 236,
+  "y": 162
+ },
+ "sucateiros-muralha-2-fundo": {
+  "w": 467,
+  "h": 224,
+  "x": 226,
+  "y": 158
  },
  "sucateiros-forte-pequeno-fundo": {
   "w": 382,
@@ -317,11 +437,23 @@
   "x": 206,
   "y": 169
  },
- "sucateiros-muralha-frente": {
+ "sucateiros-muralha-0-frente": {
   "w": 505,
   "h": 128,
   "x": 240,
   "y": 1
+ },
+ "sucateiros-muralha-1-frente": {
+  "w": 486,
+  "h": 240,
+  "x": 225,
+  "y": 106
+ },
+ "sucateiros-muralha-2-frente": {
+  "w": 476,
+  "h": 203,
+  "x": 215,
+  "y": 77
  },
  "sucateiros-forte-pequeno-frente": {
   "w": 442,
@@ -329,7 +461,19 @@
   "x": 204,
   "y": 69
  },
+ "sucateiros-forte-pequeno-frente-1": {
+  "w": 442,
+  "h": 178,
+  "x": 204,
+  "y": 69
+ },
  "sucateiros-forte-medio-frente": {
+  "w": 498,
+  "h": 192,
+  "x": 232,
+  "y": 69
+ },
+ "sucateiros-forte-medio-frente-1": {
   "w": 498,
   "h": 192,
   "x": 232,
@@ -389,11 +533,23 @@
   "x": 35,
   "y": 43
  },
- "legiao-muralha-fundo": {
+ "legiao-muralha-0-fundo": {
   "w": 505,
   "h": 205,
   "x": 240,
   "y": 155
+ },
+ "legiao-muralha-1-fundo": {
+  "w": 478,
+  "h": 250,
+  "x": 236,
+  "y": 162
+ },
+ "legiao-muralha-2-fundo": {
+  "w": 468,
+  "h": 224,
+  "x": 226,
+  "y": 158
  },
  "legiao-forte-pequeno-fundo": {
   "w": 382,
@@ -407,11 +563,23 @@
   "x": 206,
   "y": 169
  },
- "legiao-muralha-frente": {
+ "legiao-muralha-0-frente": {
   "w": 505,
   "h": 128,
   "x": 240,
   "y": 1
+ },
+ "legiao-muralha-1-frente": {
+  "w": 486,
+  "h": 240,
+  "x": 225,
+  "y": 106
+ },
+ "legiao-muralha-2-frente": {
+  "w": 476,
+  "h": 207,
+  "x": 215,
+  "y": 81
  },
  "legiao-forte-pequeno-frente": {
   "w": 442,
@@ -419,7 +587,19 @@
   "x": 204,
   "y": 69
  },
+ "legiao-forte-pequeno-frente-1": {
+  "w": 442,
+  "h": 178,
+  "x": 204,
+  "y": 69
+ },
  "legiao-forte-medio-frente": {
+  "w": 498,
+  "h": 192,
+  "x": 232,
+  "y": 69
+ },
+ "legiao-forte-medio-frente-1": {
   "w": 498,
   "h": 192,
   "x": 232,
@@ -448,6 +628,144 @@
   "h": 61,
   "x": 38,
   "y": 38
+ },
+ "marco-lagoa": {
+  "w": 123,
+  "h": 68,
+  "x": 59,
+  "y": 35
+ },
+ "marco-horta": {
+  "w": 100,
+  "h": 57,
+  "x": 47,
+  "y": 31
+ },
+ "marco-curral": {
+  "w": 117,
+  "h": 68,
+  "x": 54,
+  "y": 38
+ },
+ "marco-ruina": {
+  "w": 93,
+  "h": 65,
+  "x": 42,
+  "y": 40
+ },
+ "marco-rochas": {
+  "w": 109,
+  "h": 92,
+  "x": 51,
+  "y": 63
+ },
+ "marco-caixa": {
+  "w": 78,
+  "h": 82,
+  "x": 22,
+  "y": 63
+ },
+ "marco-moinho": {
+  "w": 82,
+  "h": 95,
+  "x": 19,
+  "y": 73
+ },
+ "marco-farol": {
+  "w": 78,
+  "h": 100,
+  "x": 17,
+  "y": 80
+ },
+ "marco-silo": {
+  "w": 87,
+  "h": 91,
+  "x": 30,
+  "y": 68
+ },
+ "marco-sucata": {
+  "w": 88,
+  "h": 47,
+  "x": 46,
+  "y": 29
+ },
+ "marco-caminhao": {
+  "w": 76,
+  "h": 55,
+  "x": 33,
+  "y": 35
+ },
+ "marco-onibus": {
+  "w": 94,
+  "h": 68,
+  "x": 38,
+  "y": 44
+ },
+ "marco-fogueira": {
+  "w": 58,
+  "h": 33,
+  "x": 27,
+  "y": 17
+ },
+ "marco-carcaca": {
+  "w": 81,
+  "h": 55,
+  "x": 34,
+  "y": 34
+ },
+ "marco-forno": {
+  "w": 75,
+  "h": 80,
+  "x": 32,
+  "y": 60
+ },
+ "marco-cisterna": {
+  "w": 72,
+  "h": 54,
+  "x": 33,
+  "y": 34
+ },
+ "marco-cactos": {
+  "w": 76,
+  "h": 62,
+  "x": 30,
+  "y": 45
+ },
+ "marco-represa": {
+  "w": 153,
+  "h": 98,
+  "x": 65,
+  "y": 60
+ },
+ "marco-torta": {
+  "w": 99,
+  "h": 94,
+  "x": 26,
+  "y": 68
+ },
+ "marco-conteiner": {
+  "w": 85,
+  "h": 67,
+  "x": 34,
+  "y": 42
+ },
+ "marco-barco": {
+  "w": 91,
+  "h": 78,
+  "x": 42,
+  "y": 55
+ },
+ "marco-porteira": {
+  "w": 73,
+  "h": 61,
+  "x": 29,
+  "y": 42
+ },
+ "marco-posto": {
+  "w": 100,
+  "h": 74,
+  "x": 40,
+  "y": 48
  },
  "treino": {
   "w": 64,

@@ -17,8 +17,8 @@ export class TownScene extends IsoScene {
     for (const o of plan.decor) this.place(o.art, o.tx, o.ty);
     // As duas metades da muralha: uma atrás de todas as casas e outra na frente.
     if (plan.wall) {
-      this.place(`${plan.wall}-fundo`, 0, 0).setDepth(DEPTH.shadow + 1);
-      this.place(`${plan.wall}-frente`, 0, 0).setDepth(DEPTH.night - 1);
+      this.place(plan.wall[0], 0, 0).setDepth(DEPTH.shadow + 1);
+      this.place(plan.wall[1], 0, 0).setDepth(DEPTH.night - 1);
     }
     for (const p of plan.places) {
       const building = this.place(p.object.art, p.object.tx, p.object.ty);

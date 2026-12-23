@@ -376,12 +376,24 @@ def market(f):
     return m
 
 
-def rampart(f, half, cut, front):
-    """Metade da muralha de oito lados, com torres nos cantos e o portão no meio do lado da frente."""
+# Contornos das cidades, em voxels, e o lado onde fica o portão. O jogo usa os mesmos pontos em
+# src/game/town/layout.ts.
+WALLS = {
+    "0": ([(154, -70), (154, 70), (70, 154), (-70, 154), (-154, 70), (-154, -70), (-70, -154), (70, -154)], 2),
+    "1": ([(190, -30), (190, 48), (128, 110), (-30, 110), (-190, 30), (-190, -48), (-128, -110), (30, -110)], 2),
+    "2": ([(168, -52), (118, 104), (-20, 158), (-160, 50), (-120, -110), (40, -160)], 2),
+}
+
+
+def rampart(f, shape, front):
+    """Metade da muralha da cidade, com torres nos cantos e o portão no meio de um dos lados."""
     m = iso.Model()
     mat = STONE[f]
-    k = cut - half
-    corners = [(half, -k), (half, k), (k, half), (-k, half), (-half, k), (-half, -k), (-k, -half), (k, -half)]
+    corners, gate = WALLS[shape]
+    (gx, gy), (hx, hy) = corners[gate], corners[(gate + 1) % len(corners)]
+    size = math.hypot(hx - gx, hy - gy)
+    ux, uy = (hx - gx) / size, (hy - gy) / size
+    gx, gy = (gx + hx) / 2, (gy + hy) / 2
 
     def tower(x, y):
         m.box(x - 7, y - 7, 0, 14, 14, 31, mat)
@@ -395,13 +407,13 @@ def rampart(f, half, cut, front):
         m.box(x + 7, y - 1, 18, 1, 3, 5, "escuro")
 
     for i, (ax, ay) in enumerate(corners):
-        bx, by = corners[(i + 1) % 8]
-        if (ax + ay + bx + by > 0) != front:
+        bx, by = corners[(i + 1) % len(corners)]
+        if (by - ay - bx + ax > 0) != front:  # para que lado a face olha
             continue
         n = max(abs(bx - ax), abs(by - ay))
         for j in range(n + 1):
             x, y = round(ax + (bx - ax) * j / n), round(ay + (by - ay) * j / n)
-            if y == half and abs(x) < 15:
+            if i == gate and math.hypot(x - gx, y - gy) < 15:
                 continue  # portão
             h = 21 + (3 if j % 8 < 5 else 0)
             c = mat
@@ -415,9 +427,10 @@ def rampart(f, half, cut, front):
         if (x + y > 0) == front:
             tower(x, y)
     if front:
-        for x in (-18, 18):
-            tower(x, half)
-            flag(m, x, half, 32, 20, STRIPES[f][0])
+        for k in (-18, 18):
+            x, y = round(gx + ux * k), round(gy + uy * k)
+            tower(x, y)
+            flag(m, x, y, 32, 20, STRIPES[f][0])
     return m
 
 
@@ -572,6 +585,385 @@ def fortress(f, half, front):
     return m
 
 
+# --- Marcos: o que cada localidade tem de só seu ---
+
+
+def lagoa():
+    m = iso.Model()
+    for x in range(-46, 47):
+        for y in range(-37, 38):
+            a = math.atan2(y, x)
+            d = math.hypot(x / 40, y / 31) - 0.07 * math.sin(3 * a + 1) - 0.05 * math.sin(5 * a)
+            if d < 1:
+                m.box(x, y, -3, 1, 1, 6, "agua")
+            elif d < 1.1:
+                m.box(x, y, 0, 1, 1, 3, "planta" if rnd(x // 4, y // 4, 3) > 0.45 else "palha")
+    for i in range(46):
+        a = rnd(i, 21) * math.tau
+        if rnd(int(a * 2), 22) > 0.4:
+            x, y = round(math.cos(a) * 41), round(math.sin(a) * 32)
+            m.rod((x, y, 0), (x + rnd(i, 23) * 3, y, 5 + rnd(i, 24) * 7), 0.6, "planta")
+    return m
+
+
+def horta():
+    m = iso.Model()
+    m.box(-27, -20, 0, 54, 40, 1, "couro")
+    for i, y in enumerate(range(-17, 19, 7)):
+        for x in range(-24, 25, 5):
+            if rnd(x, y, 31) > 0.12:
+                m.ell(x, y, 3, 2, 2, 2 + i % 2, "planta" if i % 3 else "palha")
+    for x, y in ((-27, -20), (26, -20), (-27, 19), (26, 19)):
+        m.box(x, y, 0, 1, 1, 7, "madeira2")
+    return m
+
+
+def curral():
+    m = iso.Model()
+    W, D = 29, 23
+    for z in (5, 9):
+        m.box(-W, -D, z, 2 * W, 1, 1, "madeira")
+        m.box(-W, -D, z, 1, 2 * D, 1, "madeira")
+        m.box(W, -D, z, 1, 2 * D, 1, "madeira")
+        m.box(-W, D, z, 2 * W - 16, 1, 1, "madeira")
+    for i in range(-W, W + 1, 8):
+        for y in (-D, D):
+            m.box(i, y, 0, 2, 2, 12, "madeira2")
+    for i in range(-D, D + 1, 8):
+        for x in (-W, W):
+            m.box(x, i, 0, 2, 2, 12, "madeira2")
+    for x, y in ((-20, -14), (-10, -15), (-19, -4)):
+        m.box(x, y, 0, 8, 6, 6, "palha")
+    m.box(4, -14, 0, 18, 6, 4, "madeira2")
+    m.box(5, -13, 3, 16, 4, 1, "agua")
+    return m
+
+
+def ruina():
+    m = iso.Model()
+    for i in range(-22, 23):
+        for x, y, k in ((i, -17, 1), (i, 17, 2), (-22, i * 0.77, 3), (22, i * 0.77, 4)):
+            h = round((20 if k in (1, 3) else 9) * (0.35 + rnd(i // 4, k, 41)))
+            if not (k == 2 and abs(i) < 6):
+                m.box(round(x), round(y), 0, 3, 3, h, "barro")
+    m.box(2, -16, 0, 3, 20, 8, "barro")
+    for i in range(9):
+        m.box(round(rnd(i, 42) * 40 - 20), round(rnd(i, 43) * 28 - 14), 0, 4, 3, 2, "pedra")
+    m.rod((-14, -10, 0), (4, 8, 12), 1, "madeira2")
+    return m
+
+
+def rochas():
+    """Morro de topo chato, com pedras caídas em volta."""
+    m = iso.Model()
+    for cx, cy, r, h in ((-8, -8, 24, 40), (18, 4, 14, 24), (-24, 12, 10, 14)):
+        for z in range(h):
+            k = r * (1.12 - 0.28 * z / h) - (2 if z % 11 < 2 else 0)
+            for x in range(-round(k) - 3, round(k) + 4):
+                for y in range(-round(k) - 3, round(k) + 4):
+                    a = math.atan2(y, x)
+                    if math.hypot(x, y * 1.2) < k + 1.8 * math.sin(4 * a + cx) + math.sin(7 * a):
+                        m.put(cx + x, cy + y, z, "barro" if z % 11 < 2 else "pedra")
+    for x, y, q in ((6, 22, 4), (32, 16, 3), (-6, 25, 3), (-36, 0, 3)):
+        m.ell(x, y, 1, q + 1, q, q, "pedra")
+    return m
+
+
+def caixa():
+    m = iso.Model()
+    for x in (-9, 9):
+        for y in (-9, 9):
+            m.rod((x, y, 0), (x * 0.8, y * 0.8, 32), 1, "madeira2")
+    for y in (-8, 8):
+        m.rod((-9, y, 4), (8, y, 28), 0.6, "madeira")
+    m.rod((8, -8, 4), (8, 8, 28), 0.6, "madeira")
+    m.box(-11, -11, 31, 22, 22, 2, "madeira")
+    m.cyl(0, 0, 33, 11, 20, "ferrugem")
+    for z in (36, 48):
+        m.cyl(0, 0, z, 11.8, 2, "metal2")
+    for z in range(8):
+        m.cyl(0, 0, 53 + z, 12.5 - z * 1.5, 1, "metal2")
+    m.rod((0, 0, 0), (0, 0, 31), 1, "metal")
+    return m
+
+
+def moinho():
+    m = iso.Model()
+    for x in (-8, 8):
+        for y in (-8, 8):
+            m.rod((x, y, 0), (x / 5, y / 5, 56), 0.8, "metal2")
+    for z in (14, 28, 42):
+        k = round(8 - z * 0.115)
+        for x0, y0, x1, y1 in ((-k, k, k, k), (k, -k, k, k)):
+            m.rod((x0, y0, z), (x1, y1, z), 0.5, "metal2")
+    for i in range(12):
+        a = i * math.tau / 12
+        for q in range(4, 15):
+            for w in (-0.12, 0, 0.12):
+                m.put(round(math.cos(a + w) * q), 4, 58 + round(math.sin(a + w) * q), "metal" if i % 2 else "ferrugem")
+    m.ell(0, 5, 58, 2, 1, 2, "metal2")
+    m.rod((0, 3, 58), (0, -12, 58), 0.7, "metal2")
+    m.box(0, -18, 54, 1, 7, 9, "ferrugem")
+    m.box(8, 10, 0, 14, 7, 5, "metal2")
+    m.box(9, 11, 4, 12, 5, 1, "agua")
+    return m
+
+
+def farol():
+    m = iso.Model()
+    for z in range(62):
+        m.cyl(0, 0, z, 12 - z * 0.08, 1, "vermelho" if (z // 12) % 2 else "caiado")
+    m.cyl(0, 0, 62, 10, 2, "metal2")
+    m.cyl(0, 0, 64, 5.5, 9, "escuro")
+    for z in range(6):
+        m.cyl(0, 0, 73 + z, 7 - z, 1, "metal2")
+    m.box(-3, 11, 0, 6, 2, 10, "escuro")
+    m.box(-1, 9, 34, 3, 2, 5, "escuro")
+    return m
+
+
+def silo():
+    m = iso.Model()
+    for x, h in ((-13, 50), (13, 38)):
+        m.cyl(x, 0, 0, 11, h, "zinco")
+        for z in range(6, h, 10):
+            m.cyl(x, 0, z, 11.8, 2, "ferrugem")
+        m.ell(x, 0, h, 11, 11, 7, "ferrugem")
+    m.rod((-13, 0, 58), (13, 0, 46), 1.2, "metal2")
+    m.box(-15, 10, 0, 6, 2, 9, "escuro")
+    return m
+
+
+def sucata():
+    m = iso.Model()
+    for i in range(70):
+        a, q = rnd(i, 51) * math.tau, rnd(i, 52) ** 0.7
+        x, y = math.cos(a) * q * 24, math.sin(a) * q * 17
+        z = max(0, round((1 - q) * 20 - 3))
+        w, d, h = (3 + int(rnd(i, k) * 7) for k in (53, 54, 55))
+        m.box(round(x) - w // 2, round(y) - d // 2, z, w, d, h, ("ferrugem", "metal2", "zinco", "metal")[i % 4])
+    m.box(-30, 8, 0, 15, 8, 7, "azul")  # carro velho
+    m.box(-27, 8, 7, 8, 8, 4, "escuro")
+    return m
+
+
+def caminhao():
+    m = iso.Model()
+    for x in (-18, -8, 15):
+        for y in (-8, 6):
+            m.rod((x, y, 4), (x, y + 2, 4), 4, "cinza")
+    m.box(-24, -8, 5, 48, 16, 2, "metal2")
+    m.box(-24, -9, 7, 31, 18, 11, "ferrugem")
+    m.box(-22, -7, 10, 27, 14, 8, "escuro")
+    m.box(9, -8, 7, 10, 16, 16, "azul")
+    m.box(19, -7, 7, 7, 14, 7, "azul")
+    m.box(19, -6, 15, 1, 12, 5, "escuro")
+    m.box(11, 8, 15, 6, 1, 5, "escuro")
+    m.box(26, -5, 8, 1, 10, 4, "metal")
+    return m
+
+
+def onibus():
+    m = iso.Model()
+    for x in (-19, 18):
+        for y in (-9, 7):
+            m.rod((x, y, 4), (x, y + 2, 4), 4, "cinza")
+    m.box(-29, -9, 4, 58, 18, 21, "caiado")
+    m.box(-29, -9, 9, 58, 18, 3, "azul")
+    for x in range(-26, 22, 8):
+        m.box(x, 9, 14, 6, 1, 7, "escuro")
+    m.box(22, 9, 5, 5, 1, 16, "escuro")
+    m.box(29, -7, 13, 1, 14, 8, "escuro")
+    for x in (-14, 8):
+        m.box(x, -5, 25, 12, 9, 4, "couro")
+    return m
+
+
+def fogueira():
+    """Roda da fogueira apagada: lenha, brasas, pedras e troncos para sentar."""
+    m = iso.Model()
+    m.cyl(0, 0, 0, 8, 1, "cinza")
+    for i in range(12):
+        a = i * math.tau / 12
+        m.ell(round(math.cos(a) * 9), round(math.sin(a) * 9), 1, 2.4, 2.4, 2.4, "pedra")
+    for i in range(6):
+        a = i * math.tau / 6
+        m.rod((math.cos(a) * 6, math.sin(a) * 6, 0), (0, 0, 11), 1.1, "madeira2")
+    m.ell(0, 0, 1, 4, 4, 2.4, "vermelho")
+    for x0, y0, x1, y1 in ((-7, -17, 7, -17), (-17, -7, -17, 7), (17, -7, 17, 7), (-7, 17, 7, 17)):
+        m.rod((x0, y0, 2), (x1, y1, 2), 2, "madeira")
+    return m
+
+
+def carcaca():
+    """Ossada de um bicho enorme."""
+    m = iso.Model()
+    m.rod((-30, 0, 15), (12, 0, 21), 1.8, "papel")
+    for i, x in enumerate(range(-22, 12, 6)):
+        q = 9 + 4 * math.sin((i + 1) / 7 * math.pi)
+        for side in (-1, 1):
+            for t in range(0, 24):
+                a = t / 23 * 2.5
+                m.rod((x, side * math.sin(a) * q, 10 + math.cos(a) * 10), (x, side * math.sin(a) * q, 10 + math.cos(a) * 10), 0.9, "papel")
+    m.ell(20, 0, 8, 9, 6, 6, "papel")
+    m.box(27, -3, 3, 6, 6, 5, "papel")
+    for y in (-6, 5):
+        m.box(21, y, 9, 4, 2, 3, "escuro")
+        m.rod((17, y, 12), (12, y * 3, 20), 1, "palha")
+    return m
+
+
+def forno():
+    m = iso.Model()
+    m.ell(-6, 0, 2, 17, 17, 20, "barro")
+    m.cyl(-6, 0, 0, 18, 4, "pedra")
+    m.box(-10, 14, 0, 9, 5, 10, "pedra")
+    m.box(-8, 18, 0, 5, 2, 7, "escuro")
+    m.box(-7, 19, 0, 3, 1, 3, "vermelho")
+    m.cyl(-8, -9, 10, 5, 36, "barro")
+    m.cyl(-8, -9, 44, 6, 3, "pedra")
+    for i in range(4):
+        for k in range(4 - i):
+            m.rod((16, -8 + k * 5 + i * 2.5, 2 + i * 4), (26, -8 + k * 5 + i * 2.5, 2 + i * 4), 2, "madeira")
+    return m
+
+
+def cisterna():
+    m = iso.Model()
+    m.cyl(0, 0, 0, 23, 8, "pedra")
+    for x in range(-19, 20):
+        for y in range(-19, 20):
+            if x * x + y * y < 361:
+                for z in range(5, 8):
+                    m.v.pop((x, y, z), None)
+                m.put(x, y, 4, "agua")
+    for y in (-3, 3):
+        m.rod((0, y, 0), (0, y, 0), 0.6, "madeira2")
+    m.rod((-24, 0, 0), (-24, 0, 20), 1.2, "madeira2")
+    m.rod((-24, 0, 20), (-6, 0, 24), 0.9, "madeira")
+    m.rod((-6, 0, 24), (-6, 0, 10), 0.5, "palha")
+    m.cyl(-6, 0, 8, 2.4, 4, "metal2")
+    return m
+
+
+def cactos():
+    m = iso.Model()
+    for x, y, h in ((-10, -8, 32), (8, -12, 22), (2, 6, 27), (-18, 8, 16), (18, 4, 14)):
+        m.rod((x, y, 0), (x, y, h), 2.6, "planta")
+        for side, z in ((-1, 0.45), (1, 0.6)):
+            if h > 20:
+                m.rod((x, y, h * z), (x + side * 7, y, h * z + 1), 1.7, "planta")
+                m.rod((x + side * 7, y, h * z), (x + side * 7, y, h * z + 9), 1.7, "planta")
+        m.ell(x, y, h + 2, 1.4, 1.4, 1.4, "vermelho")
+    m.ell(8, 14, 1, 5, 4, 4, "pedra")
+    return m
+
+
+def represa():
+    m = iso.Model()
+    for x in range(-42, 43):
+        c = round(-6 * (1 - (x / 42) ** 2))
+        for y in range(-24, c + 14):
+            m.put(x, y, 3, "agua")
+            m.box(x, y, 0, 1, 1, 3, "agua")
+        m.box(x, c + 12, 0, 1, 7, 20, "pedra")
+        m.box(x, c + 19, 0, 1, 3, 9, "pedra")
+        m.box(x, c + 11, 20, 1, 9, 2, "concreto")
+        if x % 21 == 0:
+            m.box(x - 1, c + 12, 20, 3, 8, 7, "concreto")
+    for x in (-42, 42):
+        m.box(x - 3, -26, 0, 6, 46, 24, "pedra")
+    m.box(-42, -27, 0, 84, 3, 6, "pedra")
+    m.box(-4, 13, 0, 8, 4, 7, "escuro")
+    return m
+
+
+def torta():
+    m = iso.Model()
+    for z in range(60):
+        k = 10 - z // 14
+        x = round(z * z * 0.0042) - 6
+        m.box(x - k, -k, z, 2 * k, 2 * k, 1, "madeira2" if z % 15 < 2 else "arenito")
+    m.box(9 - 9, -9, 60, 20, 18, 3, "madeira2")
+    m.rod((-12, 0, 0), (2, 0, 40), 1.2, "madeira")
+    m.rod((22, 0, 0), (8, 6, 46), 1.4, "madeira")
+    for z in (12, 34):
+        x = round(z * z * 0.0042) - 6
+        m.box(x - 2, 10 - z // 14, z, 4, 1, 7, "escuro")
+    return m
+
+
+def conteiner():
+    m = iso.Model()
+
+    def one(x, y, z, c):
+        m.box(x, y, z, 38, 13, 14, c)
+        for i in range(x + 2, x + 37, 3):
+            m.box(i, y + 13, z + 2, 1, 1, 10, c)
+        m.box(x + 38, y + 1, z + 1, 1, 11, 12, "metal2")
+
+    one(-22, -16, 0, "ferrugem")
+    one(-20, 1, 0, "azul")
+    one(-17, -10, 14, "verde")
+    m.crate(22, 4, 0, 9, 9, 9)
+    return m
+
+
+def barco():
+    """Barco de madeira encalhado na areia."""
+    m = iso.Model()
+    for x in range(-34, 35):
+        t = x / 34
+        w = 11 * (1 - max(0, t) ** 2.2) * (1 - max(0, -t) ** 5 * 0.4)
+        top = 13 + round(7 * t * t)
+        for z in range(top):
+            k = w * min(1, 0.35 + z / 11)
+            for y in range(-round(k), round(k) + 1):
+                if z < 9 or abs(y) > k - 1.6:
+                    m.put(x, y, z, "vermelho" if z == top - 2 else "madeira" if z % 4 else "madeira2")
+    m.box(-24, -6, 9, 16, 12, 13, "caiado")
+    m.box(-25, -7, 21, 18, 14, 2, "azul")
+    m.box(-21, 6, 14, 4, 1, 4, "escuro")
+    m.box(-14, 6, 14, 4, 1, 4, "escuro")
+    m.rod((4, 0, 9), (6, 0, 56), 1.2, "madeira2")
+    m.rod((5, -12, 44), (6, 13, 42), 0.8, "madeira2")
+    m.rod((6, 0, 54), (32, 0, 20), 0.4, "palha")
+    return m
+
+
+def porteira():
+    m = iso.Model()
+    for x in (-13, 13):
+        m.rod((x, 0, 0), (x, 0, 32), 1.8, "madeira2")
+    m.rod((-18, 0, 30), (18, 0, 31), 1.8, "madeira")
+    m.ell(0, 1, 27, 3, 2, 3, "papel")
+    m.rod((-7, 1, 31), (7, 1, 31), 0.8, "papel")
+    for side in (-1, 1):
+        for z in (6, 11):
+            m.rod((side * 14, 0, z), (side * 27, 0, z), 0.8, "madeira")
+        m.rod((side * 27, 0, 0), (side * 27, 0, 14), 1.2, "madeira2")
+    return m
+
+
+def posto():
+    """Posto de combustível abandonado."""
+    m = iso.Model()
+    m.box(-24, -14, 25, 48, 28, 4, "caiado")
+    m.box(-25, -15, 26, 50, 30, 2, "vermelho")
+    for x in (-15, 14):
+        m.box(x, -1, 0, 3, 3, 25, "metal2")
+    for x in (-6, 4):
+        m.box(x, 2, 0, 5, 4, 12, "vermelho")
+        m.box(x + 1, 6, 6, 3, 1, 4, "caiado")
+    m.box(-18, -2, 0, 36, 10, 1, "concreto")
+    m.barrel(20, 12, r=3, h=8, m="ferrugem")
+    return m
+
+
+MARKS = [lagoa, horta, curral, ruina, rochas, caixa, moinho, farol, silo, sucata, caminhao, onibus, fogueira, carcaca, forno,
+         cisterna, cactos, represa, torta, conteiner, barco, porteira, posto]
+
+
 # --- Enfeites ---
 
 
@@ -710,13 +1102,17 @@ if __name__ == "__main__":
                 objects[f"{f}-casa-{size * 2 + i}"] = house()
         objects[f"{f}-mercado"] = market(f)
         for i, front in (("fundo", False), ("frente", True)):
-            objects[f"{f}-muralha-{i}"] = rampart(f, 154, 224, front)
+            for shape in WALLS:
+                objects[f"{f}-muralha-{shape}-{i}"] = rampart(f, shape, front)
             for size, half in FORT_HALF.items():
                 objects[f"{f}-forte-{size}-{i}"] = fortress(f, half, front)
+                if front:  # com o portão do outro lado
+                    objects[f"{f}-forte-{size}-{i}-1"] = turned(fortress(f, half, front))
         for size in FORT_HALF:
             objects[f"{f}-torre-{size}"] = torre(f, size == "medio")
         objects[f"{f}-quartel-0"] = quartel(f)
         objects[f"{f}-quartel-1"] = turned(quartel(f))
+    objects.update({"marco-" + mark.__name__: mark() for mark in MARKS})
     objects.update({"treino": treino(), "poco": poco(), "palmeira-0": palmeira(0), "palmeira-1": palmeira(1), "pedrinha": iso.pedra(0, 0.35)})
     manifest = {name: iso.render(name, model) for name, model in objects.items()}
     with open(os.path.join(iso.OUT, "manifest.json"), "w") as out:

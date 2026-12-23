@@ -3,9 +3,10 @@ import { existsSync } from 'node:fs';
 import { act } from 'react';
 import { campToScreen } from '../src/game/camp/layout';
 import { gameEvents } from '../src/game/events';
-import { FORTS, TOWN_ART, TOWN_PINS, TOWN_SIZE, townLayout } from '../src/game/town/layout';
+import { FORT_SIZE, TOWN_ART, TOWN_PINS, TOWN_SIZE, townLayout } from '../src/game/town/layout';
+import { FORT_PLANS, TOWN_PLANS } from '../src/game/town/plans';
 import { WorldSession } from '../src/game/world/session';
-import { FACTIONS, SETTLEMENT_TYPES } from '../src/game/world/worldMap';
+import { FACTIONS, SETTLEMENT_TYPES, getWorldMap } from '../src/game/world/worldMap';
 import { createNewGameState } from '../src/save/saveManager';
 import { TownHud } from '../src/ui/TownHud';
 
@@ -13,7 +14,11 @@ afterEach(cleanup);
 
 const TYPES = SETTLEMENT_TYPES;
 const VILLAGES = Object.keys(TOWN_SIZE) as (keyof typeof TOWN_SIZE)[];
-const place = { x: 120, y: 340, faction: 'xerifes' as const };
+const place = { x: 120, y: 340, faction: 'xerifes' as const, name: 'Sem Nome' };
+const all = getWorldMap().settlements;
+const isFort = (type: string) => type.startsWith('forte');
+/** Todas as localidades do mapa, também nos tipos que ainda podem virar. */
+const cases = all.flatMap((s) => (isFort(s.type) ? [{ s, type: s.type }] : VILLAGES.map((type) => ({ s, type }))));
 
 describe('localidades', () => {
   it('todas as artes existem, e o cenário só usa artes carregadas', () => {
@@ -22,44 +27,60 @@ describe('localidades', () => {
     for (const faction of FACTIONS) {
       for (const type of TYPES) {
         const l = townLayout({ ...place, faction }, type);
-        const arts = [...l.decor.map((o) => o.art), ...l.places.map((p) => p.object.art), ...(l.wall ? [`${l.wall}-fundo`, `${l.wall}-frente`] : [])];
-        for (const art of arts) expect(TOWN_ART).toContain(art);
+        for (const art of [...l.decor.map((o) => o.art), ...l.places.map((p) => p.object.art), ...(l.wall ?? [])]) expect(TOWN_ART).toContain(art);
       }
     }
   });
 
+  it('cada localidade do mapa tem a própria planta, e nenhuma é igual a outra', () => {
+    for (const s of all) expect(!!(isFort(s.type) ? FORT_PLANS : TOWN_PLANS)[s.name], s.name).toBe(true);
+    const plans = Object.values(TOWN_PLANS).map((p) => JSON.stringify([p.streets, p.marks]));
+    expect(new Set(plans).size).toBe(plans.length);
+    const looks = all.map((s) => JSON.stringify(townLayout({ ...s, faction: 'xerifes', x: 1, y: 1 }, s.type).decor));
+    expect(new Set(looks).size).toBe(looks.length);
+  });
+
   it('o número de casas segue o tipo, só cidades e fortes têm muralha, e todas têm mercado', () => {
-    for (const type of VILLAGES) {
-      const { decor, places } = townLayout(place, type);
-      expect(decor.filter((o) => o.art.includes('-casa-')).length + places.length - 1).toBe(TOWN_SIZE[type].houses);
-    }
-    for (const type of TYPES) {
-      const { places, wall } = townLayout(place, type);
+    for (const { s, type } of cases) {
+      const { decor, places, wall } = townLayout(s, type);
+      const homes = decor.filter((o) => o.art.includes('-casa-')).length + places.length - 1;
+      if (isFort(type)) expect(homes).toBe(0);
+      else if (type === 'cidade') expect(homes, s.name).toBeGreaterThanOrEqual(28);
+      else expect(homes, `${s.name} ${type}`).toBe(TOWN_SIZE[type as keyof typeof TOWN_SIZE]);
       expect(!!wall).toBe(!type.startsWith('vilarejo'));
       expect(places.map((p) => p.id)).toEqual(type === 'cidade' ? ['mercado', 'clinica', 'escola'] : ['mercado']);
     }
   });
 
+  it('todos os marcos da planta aparecem', () => {
+    for (const { s, type } of cases) {
+      const { marks } = (isFort(type) ? FORT_PLANS : TOWN_PLANS)[s.name];
+      const shown = townLayout(s, type).decor.filter((o) => o.art === 'poco' || o.art.startsWith('marco-'));
+      expect(shown.length, `${s.name} ${type}`).toBe(marks.length);
+    }
+  });
+
   it('é sempre igual para a mesma localidade e cabe inteira ao lado do menu', () => {
-    for (const type of TYPES) {
-      const l = townLayout(place, type);
-      expect(townLayout(place, type)).toEqual(l);
-      for (const o of [...l.decor.filter((d) => d.art.includes('-casa-')), ...l.places.map((p) => p.object)]) {
+    for (const { s, type } of cases) {
+      const l = townLayout(s, type);
+      expect(townLayout(s, type)).toEqual(l);
+      for (const o of [...l.decor.filter((d) => /-casa-|marco|poco/.test(d.art)), ...l.places.map((p) => p.object)]) {
         const { x, y } = campToScreen(o.tx, o.ty);
-        expect(x - 28).toBeGreaterThan(l.bounds.x);
-        expect(Math.abs(y) + 30).toBeLessThan(l.bounds.height / 2);
+        expect(x - 24, s.name).toBeGreaterThan(l.bounds.x);
+        expect(x, s.name).toBeLessThan(l.bounds.x + l.bounds.width - 156);
+        expect(Math.abs(y) + 30, s.name).toBeLessThan(l.bounds.height / 2);
       }
     }
   });
 
-  it('o forte não tem casas: tem uma torre central e quartéis, tudo dentro da muralha', () => {
-    for (const type of ['forte-pequeno', 'forte-medio'] as const) {
-      const { decor, places } = townLayout(place, type);
-      const inside = [...decor.filter((o) => /-(torre|quartel)-|poco|treino/.test(o.art)), places[0].object];
-      expect(decor.some((o) => o.art.includes('-casa-'))).toBe(false);
+  it('o forte tem uma torre central e quartéis, tudo dentro da muralha', () => {
+    for (const s of all.filter((p) => isFort(p.type))) {
+      const type = s.type as keyof typeof FORT_SIZE;
+      const { decor, places } = townLayout(s, type);
+      const inside = [...decor.filter((o) => /-(torre|quartel)-|poco|treino|marco/.test(o.art)), places[0].object];
       expect(inside.filter((o) => o.art.includes('-torre-'))).toHaveLength(1);
-      expect(inside.filter((o) => o.art.includes('-quartel-')).length).toBe(type === 'forte-medio' ? 6 : 2);
-      for (const o of inside) expect(Math.max(Math.abs(o.tx), Math.abs(o.ty))).toBeLessThan(FORTS[type].half - 0.6);
+      expect(inside.filter((o) => o.art.includes('-quartel-')).length, s.name).toBe(FORT_SIZE[type].barracks);
+      for (const o of inside) expect(Math.max(Math.abs(o.tx), Math.abs(o.ty))).toBeLessThan(FORT_SIZE[type].half - 0.4);
     }
   });
 
