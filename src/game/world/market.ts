@@ -15,12 +15,12 @@ const VEGETABLES = ['feijao', 'ervilha', 'batata', 'cenoura', 'cogumelo'];
 const CLOTHES = ['camisa', 'calca', 'sapatos', 'chapeu', 'jaqueta', 'colete', 'turbante', 'jaqueta-couro', 'colete-couro'];
 const ANIMALS = ['burro', 'boi', 'cavalo', 'camelo', 'ovelha', 'cabra'];
 const WHEELS = ['carroca-pequena', 'carroca-media', 'carroca-grande', 'carroca-fibra', 'vagao-metal', 'carro-leve', 'carro-grande', 'caminhao'];
-const FOOD = [...MILK, ...CHEESE, ...MEAT, ...VEGETABLES, 'insetos', 'carne-jerboa', 'carne-lagarto', 'carne-cobra'];
+const FOOD = [...MILK, ...CHEESE, ...MEAT, ...VEGETABLES, 'insetos', 'carne-jerboa', 'carne-lagarto', 'carne-cobra', 'conserva'];
 
 /** O que cada facção vende barato e o que ela paga bem para ter. */
 export const FACTION_TRADE: Record<Faction, { makes: string[]; needs: string[] }> = {
   nomades: { makes: [...MEAT, ...MILK, ...CHEESE, 'la', 'pele', 'sebo', ...ANIMALS], needs: ['hay', 'water', 'medicine', ...CLOTHES] },
-  aguadeiros: { makes: ['water', 'hay', ...VEGETABLES, 'algodao', 'cannabis'], needs: [...MEAT, ...CHEESE, 'fuel', ...CLOTHES] },
+  aguadeiros: { makes: ['water', 'hay', ...VEGETABLES, 'algodao', 'cannabis', 'conserva'], needs: [...MEAT, ...CHEESE, 'fuel', ...CLOTHES] },
   xerifes: { makes: ['tecido', 'fio', 'couro', 'vela', 'sabao', 'papel', 'medicine', ...CLOTHES], needs: ['algodao', 'la', 'pele', 'sebo', 'soda'] },
   legiao: { makes: ['sal', 'soda', 'calcario', 'cal', 'cimento'], needs: [...FOOD, 'water', 'alcool', ...CLOTHES] },
   sucateiros: { makes: ['petroleo', 'fuel', 'lubrificante', 'alcool', ...WHEELS], needs: [...FOOD, 'water', 'hay'] },
@@ -33,8 +33,8 @@ export const FACTION_TRADE: Record<Faction, { makes: string[]; needs: string[] }
  */
 export const CHAIN: Record<Faction, { branches: string[][]; city: string[]; inputs: string[] }> = {
   nomades: { branches: [MEAT, MILK, ['la', 'pele', 'sebo']], city: CHEESE, inputs: [...MILK, 'la', 'pele', 'sebo'] },
-  // Os Aguadeiros ainda não têm produto fabricado: a cidade vende o mesmo que os vilarejos.
-  aguadeiros: { branches: [['water', 'hay'], VEGETABLES, ['algodao', 'cannabis']], city: ['water', 'hay', ...VEGETABLES, 'cannabis'], inputs: ['algodao'] },
+  // A conserva é nossa: os legumes dos vilarejos com o sal da Legião.
+  aguadeiros: { branches: [['water', 'hay'], VEGETABLES, ['algodao', 'cannabis']], city: ['conserva'], inputs: [...VEGETABLES, 'sal'] },
   xerifes: { branches: [['tecido', 'fio', 'couro'], ['vela', 'sabao', 'papel'], ['medicine']], city: CLOTHES, inputs: ['tecido', 'fio', 'couro'] },
   legiao: { branches: [['sal'], ['soda'], ['calcario', 'cal']], city: ['cimento'], inputs: ['sal', 'calcario', 'cal'] },
   sucateiros: { branches: [['petroleo'], ['alcool'], ['lubrificante']], city: ['fuel'], inputs: ['petroleo', 'lubrificante'] },
@@ -107,8 +107,19 @@ const ESSENTIAL = ['water', 'hay', 'medicine', 'feijao', 'ervilha', 'insetos', '
 /** Só aparece à venda se alguém tiver vendido ali. */
 const NEVER_SOLD = ['ouro', 'carne-camelo', 'leite-camela', 'carne-burro', 'leite-burra', 'carne-cavalo', 'leite-egua'];
 
-/** Valor, em dinheiro, do estoque de referência de cada produto. */
+/** Estoque de referência de cada produto, em unidades. */
 const SIZE: Record<SettlementType, number> = {
+  'vilarejo-pequeno': 150,
+  'vilarejo-medio': 300,
+  'vilarejo-grande': 600,
+  cidade: 2000,
+  'forte-pequeno': 200,
+  'forte-medio': 500,
+};
+/** Produtos miúdos, negociados em quantidade maior. */
+const LOT: Record<string, number> = { water: 10, medicine: 5, vela: 10, papel: 5, tecido: 5, 'ovo-lagarto': 5, 'ovo-cobra': 5 };
+/** Valor, em dinheiro, do estoque de referência de cada equipamento. */
+const GEAR_SIZE: Record<SettlementType, number> = {
   'vilarejo-pequeno': 600,
   'vilarejo-medio': 1200,
   'vilarejo-grande': 2400,
@@ -200,14 +211,15 @@ export class Market {
   /** Estoque de referência: com ele, o preço é o médio. */
   private reference(p: Product): number {
     if (p.category === 'transportes') return TRANSPORT_SIZE[this.type];
-    return Math.max(4, Math.round(SIZE[this.type] / p.price));
+    if (p.category === 'equipamentos') return Math.max(4, Math.round(GEAR_SIZE[this.type] / p.price));
+    return SIZE[this.type] * (LOT[p.id] ?? 1);
   }
 
   /** Preço de uma unidade com `extra` unidades a mais (ou a menos) no estoque. */
   private unitPrice({ product: p, role }: Offer, extra: number): number {
     const stock = this.reference(p) * LEVEL[role] + this.delta(p) + extra;
     const scarcity = Math.min(2, Math.max(0.3, 2 - stock / this.reference(p)));
-    return p.price * scarcity * (0.9 + 0.2 * noise(`${this.place.id}/${p.id}`));
+    return p.price * scarcity ** (p.swing ?? 1) * (0.9 + 0.2 * noise(`${this.place.id}/${p.id}`));
   }
 
   /** Quanto custa comprar `n` unidades; cada uma sai mais cara que a anterior. */

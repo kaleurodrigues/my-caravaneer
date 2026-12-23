@@ -1,6 +1,6 @@
 import { SUPPLY_UNIT, SUPPLY_WEIGHT, type StockKey } from './cargo';
 import { FOODS, FOOD_IDS, type FoodId } from './foods';
-import { GOODS, GOOD_IDS, type GoodId } from './goods';
+import { GOODS, GOOD_IDS, priced, type GoodId } from './goods';
 import { ITEMS } from './items';
 import { TRANSPORTS, TRANSPORT_IDS, type TransportId } from './transports';
 
@@ -12,8 +12,10 @@ interface Base {
   name: string;
   /** Peso de uma unidade, em kg. */
   weight: number;
-  /** Preço médio de uma unidade, em dinheiro. */
+  /** Preço de uma unidade onde o estoque está no normal. */
   price: number;
+  /** Quanto o preço reage à fartura e à falta; sem ele, 1. */
+  swing?: number;
 }
 export type Product = Base &
   (
@@ -24,46 +26,50 @@ export type Product = Base &
     | { category: 'transportes'; transport: TransportId }
   );
 
-/** Carne humana não tem preço: nenhum mercado aceita. */
-const FOOD_PRICE: Record<Exclude<FoodId, 'carne-humana'>, number> = {
-  feijao: 2,
-  'carne-bovina': 9,
-  'carne-camelo': 5,
-  'leite-camela': 2,
-  cenoura: 2,
-  'queijo-vaca': 18,
-  'leite-vaca': 2,
-  'carne-burro': 5,
-  'leite-burra': 2,
-  'queijo-cabra': 18,
-  'carne-cabra': 8,
-  'leite-cabra': 2,
-  'carne-cavalo': 6,
-  'leite-egua': 2,
-  insetos: 3,
-  'carne-jerboa': 6,
-  'carne-cordeiro': 9,
-  'ovo-lagarto': 0.15,
-  'carne-lagarto': 5,
-  cogumelo: 2,
-  ervilha: 3,
-  batata: 2.5,
-  'queijo-ovelha': 20,
-  'leite-ovelha': 2.5,
-  'ovo-cobra': 0.3,
-  'carne-cobra': 5,
+/**
+ * Preços de um décimo dos do Caravaneer 2. Carne humana não tem preço: nenhum mercado aceita. O que
+ * nenhum mercado produz tem um preço só.
+ */
+const FOOD_PRICE: Record<Exclude<FoodId, 'carne-humana'>, { price: number; swing?: number }> = {
+  feijao: priced(1.2, 5),
+  'carne-bovina': priced(22, 40),
+  'carne-camelo': { price: 12 },
+  'leite-camela': { price: 2.5 },
+  cenoura: priced(0.9, 2.6),
+  'queijo-vaca': priced(60, 105),
+  'leite-vaca': priced(1, 3.6),
+  'carne-burro': { price: 10 },
+  'leite-burra': { price: 2.5 },
+  'queijo-cabra': priced(100, 180),
+  'carne-cabra': priced(14, 30),
+  'leite-cabra': priced(1.5, 4.5),
+  'carne-cavalo': { price: 12 },
+  'leite-egua': { price: 2.5 },
+  insetos: priced(0.7, 4),
+  'carne-jerboa': priced(4, 8),
+  'carne-cordeiro': priced(18, 35),
+  'ovo-lagarto': { price: 0.15 },
+  'carne-lagarto': priced(3, 7),
+  cogumelo: priced(0.9, 2.6),
+  ervilha: priced(2.1, 9),
+  batata: priced(0.9, 2.4),
+  'queijo-ovelha': priced(100, 180),
+  'leite-ovelha': priced(2.2, 4.5),
+  'ovo-cobra': { price: 0.3 },
+  'carne-cobra': priced(3, 7),
+  conserva: priced(12, 24),
 };
-const STOCKS: Partial<Record<StockKey, { name: string; price: number }>> = {
-  water: { name: 'Água (1 L)', price: 0.5 },
-  hay: { name: `Feno (fardo de ${SUPPLY_UNIT.hay} kg)`, price: 4 },
-  medicine: { name: 'Remédio', price: 3 },
-  fuel: { name: 'Combustível (1 L)', price: 4 },
+const STOCKS: Partial<Record<StockKey, { name: string; price: number; swing?: number }>> = {
+  water: { name: 'Água (1 L)', ...priced(0.15, 0.5) },
+  hay: { name: `Feno (fardo de ${SUPPLY_UNIT.hay} kg)`, ...priced(9, 21) },
+  medicine: { name: 'Remédio', ...priced(5.5, 9.5) },
+  fuel: { name: 'Combustível (1 L)', ...priced(40, 54) },
 };
 
 export const PRODUCTS: readonly Product[] = [
   ...(Object.keys(STOCKS) as StockKey[]).map((stock): Product => ({ id: stock, category: 'suprimentos', stock, weight: SUPPLY_WEIGHT[stock], ...STOCKS[stock]! })),
   ...FOOD_IDS.flatMap((food): Product[] =>
-    food === 'carne-humana' ? [] : [{ id: food, category: 'alimentos', food, name: FOODS[food].name, weight: FOODS[food].unit, price: FOOD_PRICE[food] }],
+    food === 'carne-humana' ? [] : [{ id: food, category: 'alimentos', food, name: FOODS[food].name, weight: FOODS[food].unit, ...FOOD_PRICE[food] }],
   ),
   ...GOOD_IDS.map((good): Product => ({ id: good, category: 'comercio', good, ...GOODS[good] })),
   ...ITEMS.map((i): Product => ({ id: i.id, category: 'equipamentos', name: i.name, weight: i.weight, price: i.price })),

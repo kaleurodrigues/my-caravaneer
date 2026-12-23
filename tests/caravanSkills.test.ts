@@ -63,7 +63,7 @@ describe('perícias da caravana', () => {
   });
 
   it('come a mesma parte de cada alimento, contando as calorias', () => {
-    expect(Object.keys(FOODS)).toHaveLength(27);
+    expect(Object.keys(FOODS)).toHaveLength(28);
     const stock = { 'queijo-cabra': 2, 'carne-cabra': 1 };
     eat(stock, foodKcal(stock) / 2);
     expect(stock['queijo-cabra']).toBeCloseTo(1);

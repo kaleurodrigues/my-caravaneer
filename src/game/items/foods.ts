@@ -42,6 +42,8 @@ export const FOODS = {
   'leite-ovelha': { name: 'Leite de ovelha', kcal: 950, moisture: 0.89, taste: 1, unit: 1 },
   'ovo-cobra': { name: 'Ovo de cobra', kcal: 141, moisture: 0.3, taste: 6, unit: 0.022 },
   'carne-cobra': { name: 'Carne de cobra', kcal: 930, moisture: 0.4, taste: 2, unit: 1 },
+  // Nosso: legumes dos Aguadeiros conservados com o sal da Legião.
+  'conserva': { name: 'Conserva de legumes', kcal: 450, moisture: 0.6, taste: 4, unit: 1 },
 } as const satisfies Record<string, Food>;
 export type FoodId = keyof typeof FOODS;
 export const FOOD_IDS = Object.keys(FOODS) as FoodId[];

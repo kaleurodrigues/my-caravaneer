@@ -57,9 +57,9 @@ export const TRANSPORTS: Record<TransportId, Transport> = {
   'carroca-grande': { kind: 'cart', name: 'Carroça grande', plural: 'Carroças grandes', price: 1100, load: 450 },
   'carroca-fibra': { kind: 'cart', name: 'Carroça de fibra', plural: 'Carroças de fibra', price: 900, load: 200, factor: 3.5 },
   'vagao-metal': { kind: 'cart', name: 'Vagão de metal', plural: 'Vagões de metal', price: 3000, load: 1000 },
-  'carro-leve': { kind: 'vehicle', name: 'Carro leve', plural: 'Carros leves', price: 6000, load: 600, fuel: 7 },
-  'carro-grande': { kind: 'vehicle', name: 'Carro grande', plural: 'Carros grandes', price: 15000, load: 1600, fuel: 10 },
-  caminhao: { kind: 'vehicle', name: 'Caminhão', plural: 'Caminhões', price: 80000, load: 12000, fuel: 43 },
+  'carro-leve': { kind: 'vehicle', name: 'Carro leve', plural: 'Carros leves', price: 50000, load: 600, fuel: 7 },
+  'carro-grande': { kind: 'vehicle', name: 'Carro grande', plural: 'Carros grandes', price: 240000, load: 1600, fuel: 10 },
+  caminhao: { kind: 'vehicle', name: 'Caminhão', plural: 'Caminhões', price: 800000, load: 12000, fuel: 43 },
 };
 
 /** Por quanto a carroça multiplica o que o animal carrega; a de fibra, mais leve, multiplica por mais. */
