@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MAX_TRANSPORTS } from '../game/camp/limits';
 import { ITEM_KINDS, itemById, wearable } from '../game/items/items';
-import type { Product, ProductCategory } from '../game/items/products';
+import type { Product } from '../game/items/products';
 import { TRANSPORTS, cartFactor, transportCount } from '../game/items/transports';
 import type { Market, Offer } from '../game/world/market';
 import { SHOP_LABELS, type ShopId } from '../game/world/shops';
@@ -16,13 +16,32 @@ interface Props {
   onClose: () => void;
 }
 
-const CATEGORIES: { id: ProductCategory | 'tudo'; label: string; icon: string }[] = [
-  { id: 'tudo', label: 'Tudo', icon: 'filtro-tudo' },
-  { id: 'suprimentos', label: 'Suprimentos', icon: 'agua' },
-  { id: 'alimentos', label: 'Alimentos', icon: 'comida' },
-  { id: 'comercio', label: 'Comércio', icon: 'filtro-comercio' },
-  { id: 'equipamentos', label: 'Equipamentos', icon: 'mira' },
-  { id: 'transportes', label: 'Transportes', icon: 'filtro-transportes' },
+/** O tipo do produto para o filtro: o do item, o do transporte ou a própria categoria. */
+function sort(p: Product): string {
+  if (p.category === 'equipamentos') return itemById(p.id)!.kind;
+  if (p.category === 'transportes') return TRANSPORTS[p.transport].kind;
+  return p.category;
+}
+
+/** Filtros da loja, um por tipo de coisa, como no Caravaneer. Cada lado só mostra os que têm produto. */
+const CATEGORIES: { id: string; label: string; icon: string; sorts: string[] }[] = [
+  { id: 'tudo', label: 'Tudo', icon: 'filtro-tudo', sorts: [] },
+  { id: 'comercio', label: 'Comércio', icon: 'filtro-comercio', sorts: ['comercio'] },
+  { id: 'alimentos', label: 'Alimentos', icon: 'comida', sorts: ['alimentos'] },
+  { id: 'suprimentos', label: 'Suprimentos', icon: 'agua', sorts: ['suprimentos'] },
+  { id: 'recipientes', label: 'Recipientes', icon: 'filtro-recipientes', sorts: ['recipiente'] },
+  { id: 'aparelhos', label: 'Aparelhos', icon: 'eletricidade', sorts: ['aparelho'] },
+  { id: 'ferramentas', label: 'Ferramentas', icon: 'engrenagem', sorts: ['ferramenta'] },
+  { id: 'diversos', label: 'Diversos', icon: 'filtro-diversos', sorts: ['diverso'] },
+  { id: 'armas', label: 'Armas de longe e explosivos', icon: 'filtro-armas', sorts: ['arma-distancia', 'explosivo'] },
+  { id: 'municao', label: 'Munição', icon: 'filtro-municao', sorts: ['municao'] },
+  { id: 'brancas', label: 'Armas brancas', icon: 'filtro-brancas', sorts: ['arma-branca'] },
+  { id: 'armaduras', label: 'Armaduras e roupas', icon: 'filtro-armaduras', sorts: ['armadura', 'roupa'] },
+  { id: 'acessorios', label: 'Acessórios de arma', icon: 'mira', sorts: ['acessorio'] },
+  { id: 'socorros', label: 'Primeiros socorros', icon: 'remedio', sorts: ['primeiros-socorros'] },
+  { id: 'animais', label: 'Animais', icon: 'filtro-animais', sorts: ['animal', 'herd'] },
+  { id: 'carrocas', label: 'Carroças', icon: 'filtro-transportes', sorts: ['cart'] },
+  { id: 'veiculos', label: 'Veículos', icon: 'filtro-veiculos', sorts: ['vehicle'] },
 ];
 
 const ROLE: Record<Offer['role'], string> = { makes: 'Produzido aqui', needs: 'Em falta aqui', normal: '' };
@@ -106,7 +125,7 @@ function Amount({ offer, max, start, total, onDone, onCancel }: { offer: Offer; 
  */
 export function MarketScreen({ session, market, shop, placeName, onClose }: Props) {
   /** Cada lado tem o seu filtro de categoria. */
-  const [chosen, setChosen] = useState<Record<Side, ProductCategory | 'tudo'>>({ give: 'tudo', take: 'tudo' });
+  const [chosen, setChosen] = useState<Record<Side, string>>({ give: 'tudo', take: 'tudo' });
   const [give, setGive] = useState<Basket>({});
   const [take, setTake] = useState<Basket>({});
   const [asking, setAsking] = useState<{ id: string; side: Side } | null>(null);
@@ -117,8 +136,8 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
   const has = (side: Side, o: Offer) => (side === 'give' ? session.holding(o.product) : o.stock) > 0;
   /** Categorias que o lado tem, e a escolhida; se ela sumiu, volta para Tudo. */
   const filterOf = (side: Side) => {
-    const categories = CATEGORIES.filter((c) => c.id === 'tudo' || all.some((o) => has(side, o) && o.product.category === c.id));
-    return { categories, filter: categories.some((c) => c.id === chosen[side]) ? chosen[side] : 'tudo' };
+    const categories = CATEGORIES.filter((c) => c.id === 'tudo' || all.some((o) => has(side, o) && c.sorts.includes(sort(o.product))));
+    return { categories, filter: categories.find((c) => c.id === chosen[side]) ?? CATEGORIES[0] };
   };
   const { money } = session.state;
   const { weight: load, limit } = session.cargo;
@@ -176,14 +195,14 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
   const shelf = (side: Side) => {
     const basket = side === 'give' ? give : take;
     const { categories, filter } = filterOf(side);
-    const rows = all.filter((o) => has(side, o) && (filter === 'tudo' || o.product.category === filter));
+    const rows = all.filter((o) => has(side, o) && (filter.id === 'tudo' || filter.sorts.includes(sort(o.product))));
     return (
       <>
         {/* Com uma categoria só, não há o que filtrar. */}
         {categories.length > 2 && (
           <div className="market-filter" role="group" aria-label={side === 'give' ? 'Filtrar a sua carga' : 'Filtrar a loja'}>
             {categories.map((c) => (
-              <button key={c.id} className={`equip-item${c.id === filter ? ' on' : ''}`} title={c.label} aria-label={c.label} aria-pressed={c.id === filter} onClick={() => setChosen((now) => ({ ...now, [side]: c.id }))}>
+              <button key={c.id} className={`equip-item${c === filter ? ' on' : ''}`} title={c.label} aria-label={c.label} aria-pressed={c === filter} onClick={() => setChosen((now) => ({ ...now, [side]: c.id }))}>
                 <Icon name={c.icon} />
               </button>
             ))}

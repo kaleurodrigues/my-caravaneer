@@ -2175,3 +2175,9 @@ body,
 .town-fact strong {
   color: var(--cor);
 }
+/* Ícones de filtro: todos cabem no mesmo botão, largos ou altos. */
+.market-filter .hud-icon {
+  width: 1.8rem;
+  height: 1.5rem;
+  object-fit: contain;
+}
