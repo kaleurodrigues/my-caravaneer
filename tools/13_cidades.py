@@ -871,7 +871,12 @@ def pin(name):
                 img.putpixel((x, y), c + (255,))
     symbol = Image.open(os.path.join(SYMBOLS, name + ".png")).convert("RGBA")
     symbol = symbol.crop(symbol.getbbox())
-    img.alpha_composite(symbol, (r - symbol.width // 2, r - symbol.height // 2))
+    # A posição em que o desenho fica mais longe da borda em toda a volta.
+    dots = [(x, y) for x in range(symbol.width) for y in range(symbol.height) if symbol.getpixel((x, y))[3]]
+    spots = [(max(math.hypot(x + i - r, y + j - r) for x, y in dots), i, j) for i in range(r) for j in range(r)]
+    far, i, j = min(spots)
+    assert far <= r - 6, f"{name} não cabe no balão: {far:.1f}"
+    img.alpha_composite(symbol, (i, j))
     iso.save("pino-" + name, img)
 
 

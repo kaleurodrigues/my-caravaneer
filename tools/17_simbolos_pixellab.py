@@ -1,11 +1,15 @@
 """Símbolos das lojas e serviços, dentro dos marcadores das localidades.
 
 O código desenha um objeto colorido simples para cada um, e o PixelLab redesenha todos juntos numa
-folha só, para saírem no mesmo estilo (edit-images-v2). tools/13_cidades.py põe os símbolos nos balões.
+folha só, para saírem no mesmo estilo (edit-images-v2). São duas passadas: a primeira faz os objetos e
+a segunda os refaz menores, cada um cabendo num círculo com folga até a borda do balão.
+tools/13_cidades.py põe os símbolos nos balões.
 
-Uso: python3 tools/17_simbolos_pixellab.py base              desenha a folha, sem gastar
-     python3 tools/17_simbolos_pixellab.py gerar [semente]   custa créditos: só com o ok de kaleu
-     python3 tools/17_simbolos_pixellab.py cortar            separa os símbolos da folha pronta
+Uso: python3 tools/17_simbolos_pixellab.py base               desenha folha-1-base.png, sem gastar
+     python3 tools/17_simbolos_pixellab.py gerar 1 [semente]  10 créditos: só com o ok de kaleu
+     python3 tools/17_simbolos_pixellab.py reduzir            faz folha-2-base.png a partir da folha 1
+     python3 tools/17_simbolos_pixellab.py gerar 2 [semente]
+     python3 tools/17_simbolos_pixellab.py cortar             separa os símbolos da folha 2
 Saída: assets/localidades/simbolos/<lugar>.png, 28x28, sem fundo.
 """
 import base64
@@ -22,6 +26,7 @@ from pixellab import call, wait_job  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "localidades", "simbolos")
 SIDE, CELL, ICON = 128, 42, 28
+FIT = 13.2  # raio do círculo em que cada símbolo cabe
 INK = "#2a1a14"
 TEXT = (
     "Sheet of eight small separate pixel art game icons on a grid: wicker market basket full of vegetables and bread; brass cash "
@@ -137,12 +142,33 @@ def base():
         img = Image.new("RGBA", (ICON, ICON))
         draw(ImageDraw.Draw(img))
         sheet.paste(img, spots()[draw.__name__])
-    sheet.save(os.path.join(OUT, "folha-base.png"))
+    sheet.save(os.path.join(OUT, "folha-1-base.png"))
 
 
-def generate(seed):
+def circle(img):
+    """Centro e raio do menor círculo em volta do desenho."""
+    dots = [(x, y) for x in range(img.width) for y in range(img.height) if img.getpixel((x, y))[3] > 100]
+    reach = lambda cx, cy: max(math.hypot(x - cx, y - cy) for x, y in dots)  # noqa: E731
+    r, cx, cy = min((reach(i / 2, j / 2), i / 2, j / 2) for i in range(12, 2 * img.width - 12) for j in range(12, 2 * img.height - 12))
+    return cx, cy, r
+
+
+def shrink():
+    old = Image.open(os.path.join(OUT, "folha-1.png")).convert("RGBA")
+    sheet = Image.new("RGBA", (SIDE, SIDE))
+    for x, y in spots().values():
+        img = old.crop((x, y, x + ICON, y + ICON))
+        img = img.crop(img.getbbox())
+        k = min(1, FIT / circle(img)[2])
+        img = img.resize((round(img.width * k), round(img.height * k)), Image.LANCZOS)
+        img.putalpha(img.getchannel("A").point(lambda a: 255 if a > 110 else 0))
+        sheet.paste(img, (x + (ICON - img.width) // 2, y + (ICON - img.height) // 2))
+    sheet.save(os.path.join(OUT, "folha-2-base.png"))
+
+
+def generate(step, seed):
     buf = io.BytesIO()
-    Image.open(os.path.join(OUT, "folha-base.png")).save(buf, "PNG")
+    Image.open(os.path.join(OUT, f"folha-{step}-base.png")).save(buf, "PNG")
     image = {"type": "base64", "base64": base64.b64encode(buf.getvalue()).decode()}
     before = call("GET", "/balance")["subscription"]["generations"]
     job = call("POST", "/edit-images-v2", {
@@ -167,11 +193,11 @@ def generate(seed):
             img = Image.frombytes("RGBA", (w, len(raw) // 4 // w), raw)
         else:
             img = Image.open(io.BytesIO(raw)).convert("RGBA")
-        img.save(os.path.join(OUT, f"folha{'-' + str(i) if i else ''}.png"))
+        img.save(os.path.join(OUT, f"folha-{step}{'-' + str(i) if i else ''}.png"))
 
 
 def cut():
-    sheet = Image.open(os.path.join(OUT, "folha.png")).convert("RGBA")
+    sheet = Image.open(os.path.join(OUT, "folha-2.png")).convert("RGBA")
     for name, (x, y) in spots().items():
         sheet.crop((x, y, x + ICON, y + ICON)).save(os.path.join(OUT, name + ".png"))
 
@@ -181,6 +207,8 @@ if __name__ == "__main__":
     if sys.argv[1] == "base":
         base()
     elif sys.argv[1] == "gerar":
-        generate(int(sys.argv[2]) if len(sys.argv) > 2 else 7)
+        generate(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 7)
+    elif sys.argv[1] == "reduzir":
+        shrink()
     else:
         cut()
