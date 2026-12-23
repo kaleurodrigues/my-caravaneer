@@ -1,0 +1,113 @@
+{
+ "text": "Sheet of separate desert game landmarks: pond, crops, corral, ruins, rocks, water tower, windpump, lighthouse, silos, scrap pile, truck, bus, campfire, giant skeleton, clay oven, cistern, cacti, dam, leaning tower, cargo containers, stranded boat, wooden gate, gas station, well, training dummies, palm trees.",
+ "at": {
+  "marco-represa": [
+   3,
+   3
+  ],
+  "marco-rochas": [
+   147,
+   3
+  ],
+  "marco-lagoa": [
+   243,
+   3
+  ],
+  "marco-curral": [
+   367,
+   3
+  ],
+  "marco-barco": [
+   339,
+   59
+  ],
+  "marco-posto": [
+   243,
+   67
+  ],
+  "marco-forno": [
+   435,
+   63
+  ],
+  "marco-ruina": [
+   115,
+   83
+  ],
+  "marco-horta": [
+   3,
+   83
+  ],
+  "marco-silo": [
+   207,
+   103
+  ],
+  "marco-onibus": [
+   311,
+   107
+  ],
+  "marco-torta": [
+   63,
+   131
+  ],
+  "marco-conteiner": [
+   395,
+   139
+  ],
+  "marco-sucata": [
+   115,
+   155
+  ],
+  "marco-cactos": [
+   275,
+   147
+  ],
+  "marco-moinho": [
+   3,
+   143
+  ],
+  "marco-carcaca": [
+   203,
+   191
+  ],
+  "marco-cisterna": [
+   335,
+   179
+  ],
+  "marco-porteira": [
+   123,
+   203
+  ],
+  "marco-caixa": [
+   459,
+   191
+  ],
+  "marco-caminhao": [
+   47,
+   211
+  ],
+  "marco-farol": [
+   407,
+   207
+  ],
+  "treino": [
+   283,
+   215
+  ],
+  "marco-fogueira": [
+   83,
+   3
+  ],
+  "palmeira-1": [
+   471,
+   3
+  ],
+  "palmeira-0": [
+   471,
+   147
+  ],
+  "poco": [
+   191,
+   231
+  ]
+ }
+}

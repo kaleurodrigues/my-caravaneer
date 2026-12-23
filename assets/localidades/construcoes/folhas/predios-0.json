@@ -1,0 +1,105 @@
+{
+ "text": "Sheet of separate buildings: market stalls full of goods under striped awnings, fortress keeps with flags, long barracks with detailed roofs. The brown adobe: cracked mud brick with exposed bricks, wooden beam ends, patched plaster. The yellow sandstone: carved blocks, chipped edges, blue glazed tiles, water stains. The white plaster: peeling whitewash showing bricks, brown wooden beams and planks, green cloth, no blue. The scrap metal: grey vertical corrugated steel sheets, riveted plates, rust orange patches, no plaster and no bricks. The dark grey stone: big blocks and concrete, cracks, riveted steel plates, blood red cloth.",
+ "at": {
+  "nomades-torre-medio": [
+   3,
+   3
+  ],
+  "aguadeiros-torre-medio": [
+   127,
+   3
+  ],
+  "xerifes-torre-medio": [
+   251,
+   3
+  ],
+  "sucateiros-torre-medio": [
+   375,
+   3
+  ],
+  "legiao-torre-medio": [
+   63,
+   115
+  ],
+  "nomades-torre-pequeno": [
+   199,
+   115
+  ],
+  "aguadeiros-torre-pequeno": [
+   323,
+   115
+  ],
+  "xerifes-torre-pequeno": [
+   407,
+   179
+  ],
+  "sucateiros-torre-pequeno": [
+   259,
+   207
+  ],
+  "legiao-torre-pequeno": [
+   143,
+   215
+  ],
+  "nomades-mercado": [
+   3,
+   215
+  ],
+  "aguadeiros-mercado": [
+   67,
+   267
+  ],
+  "xerifes-mercado": [
+   359,
+   275
+  ],
+  "sucateiros-mercado": [
+   3,
+   303
+  ],
+  "legiao-mercado": [
+   431,
+   303
+  ],
+  "nomades-quartel-0": [
+   239,
+   311
+  ],
+  "nomades-quartel-1": [
+   87,
+   323
+  ],
+  "aguadeiros-quartel-0": [
+   323,
+   323
+  ],
+  "aguadeiros-quartel-1": [
+   159,
+   339
+  ],
+  "xerifes-quartel-0": [
+   403,
+   355
+  ],
+  "xerifes-quartel-1": [
+   7,
+   367
+  ],
+  "sucateiros-quartel-0": [
+   239,
+   363
+  ],
+  "sucateiros-quartel-1": [
+   79,
+   383
+  ],
+  "legiao-quartel-0": [
+   323,
+   375
+  ],
+  "legiao-quartel-1": [
+   159,
+   391
+  ]
+ }
+}

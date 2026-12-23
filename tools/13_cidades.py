@@ -1,6 +1,7 @@
 """Monta as miniaturas das localidades: quase tudo é desenhado por código, no estilo do acampamento.
 
-As casas vêm do PixelLab (tools/15_casas_pixellab.py).
+As casas vêm do PixelLab (tools/15_casas_pixellab.py) e as outras peças são redesenhadas nele
+(tools/16_construcoes_pixellab.py); o código daqui dá a forma, o encaixe e a sombra.
 
 A localidade aparece inteira numa tela, vista de longe. Usa os voxels de 09_acampamento.py. Cada
 facção tem suas casas, a banca do mercado e a muralha da cidade,
@@ -10,6 +11,7 @@ quadrada mais alta e grossa, torre central e quartéis. Uma casa do chão mede 3
 Uso: python3 tools/13_cidades.py
 Saída: public/sprites/cidades/<objeto>.png, <objeto>-sombra.png, manifest.json e pino-<lugar>.png.
 """
+import glob
 import importlib.util
 import json
 import math
@@ -926,6 +928,7 @@ PAINTED = {
     "sucateiros": [1, 4, 8, 12, 2, 5, 9, 13, 3, 6, 10, 14, 11, 15],
     "legiao": [2, 9, 4, 12, 1, 8, 5, 13, 3, 10, 7, 14, 0, 11],
 }
+REDRAWN = os.path.join(HERE, "..", "assets", "localidades", "construcoes")
 HOMES = os.path.join(HERE, "..", "assets", "localidades", "casas")
 
 
@@ -977,6 +980,9 @@ if __name__ == "__main__":
     for f, chosen in PAINTED.items():
         for i, n in enumerate(chosen):
             manifest[f"{f}-casa-{i}"] = painted(f"{f}-casa-{i}", os.path.join(HOMES, f, f"{n}.png"))
+    # As peças redesenhadas no PixelLab têm o mesmo tamanho e lugar das feitas aqui.
+    for path in glob.glob(os.path.join(REDRAWN, "*.png")):
+        iso.save(os.path.basename(path)[:-4], Image.open(path).convert("RGBA"))
     with open(os.path.join(iso.OUT, "manifest.json"), "w") as out:
         json.dump(manifest, out, indent=1)
         out.write("\n")
