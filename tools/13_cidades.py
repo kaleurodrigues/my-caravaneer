@@ -1,4 +1,6 @@
-"""Desenha as miniaturas das localidades por código (sem PixelLab), no estilo do acampamento.
+"""Monta as miniaturas das localidades: quase tudo é desenhado por código, no estilo do acampamento.
+
+As casas das facções em PAINTED vêm do PixelLab (tools/15_casas_pixellab.py).
 
 A localidade aparece inteira numa tela, vista de longe. Usa os voxels de 09_acampamento.py. Cada
 facção tem quatro casas (dois modelos em dois tamanhos), a banca do mercado e a muralha da cidade,
@@ -1093,10 +1095,44 @@ def pin(name, art):
     iso.save("pino-" + name, img)
 
 
+# --- Casas do PixelLab ---
+
+# Quais das imagens geradas entram no jogo. As de ordem par são construções; as ímpares, tendas.
+PAINTED = {"nomades": [1, 5, 2, 6, 3, 7, 12, 8, 13, 9, 14, 10, 15, 11]}
+HOMES = os.path.join(HERE, "..", "assets", "localidades", "casas")
+
+
+def painted(name, path):
+    """Casa pronta: ganha o contorno marrom das outras peças e uma sombra do mesmo tipo."""
+    img = Image.open(path).convert("RGBA")
+    img = img.crop(img.getbbox())
+    img.putdata([(0x2A, 0x1A, 0x14, a) if a and max(r, g, b) < 26 else (r, g, b, a) for r, g, b, a in img.getdata()])
+    half, tall = 12, round(img.height * 0.62)
+    m = iso.Model()
+    m.box(-half, -half, 0, 2 * half, 2 * half, round(tall * 0.6), "barro")
+    for z in range(round(tall * 0.6), tall):
+        k = max(1, round(half * (tall - z) / (tall * 0.4)))
+        m.box(-k, -k, z, 2 * k, 2 * k, 1, "barro")
+    made = {}
+    keep, iso.save = iso.save, made.__setitem__
+    info = iso.render(name, m)
+    iso.save = keep
+    # A quina da frente da casa fica no mesmo ponto do chão que a da caixa da sombra.
+    left, top = img.width // 2, img.height - half - 1
+    x, y = max(info["x"], left), max(info["y"], top)
+    w = x + max(info["w"] - info["x"], img.width - left)
+    h = y + max(info["h"] - info["y"], img.height - top)
+    for key, part, at in ((name, img, (x - left, y - top)), (name + "-sombra", made[name + "-sombra"], (x - info["x"], y - info["y"]))):
+        out = Image.new("RGBA", (w, h))
+        out.paste(part, at)
+        iso.save(key, out)
+    return {"w": w, "h": h, "x": x, "y": y}
+
+
 if __name__ == "__main__":
     objects = {}
     for f, houses in HOUSES.items():
-        for size, scale in enumerate((0.46, 0.36)):
+        for size, scale in enumerate((0.46, 0.36)) if f not in PAINTED else ():
             HOUSE = scale
             for i, house in enumerate(houses):
                 objects[f"{f}-casa-{size * 2 + i}"] = house()
@@ -1115,6 +1151,9 @@ if __name__ == "__main__":
     objects.update({"marco-" + mark.__name__: mark() for mark in MARKS})
     objects.update({"treino": treino(), "poco": poco(), "palmeira-0": palmeira(0), "palmeira-1": palmeira(1), "pedrinha": iso.pedra(0, 0.35)})
     manifest = {name: iso.render(name, model) for name, model in objects.items()}
+    for f, chosen in PAINTED.items():
+        for i, n in enumerate(chosen):
+            manifest[f"{f}-casa-{i}"] = painted(f"{f}-casa-{i}", os.path.join(HOMES, f, f"{n}.png"))
     with open(os.path.join(iso.OUT, "manifest.json"), "w") as out:
         json.dump(manifest, out, indent=1)
         out.write("\n")

@@ -31,13 +31,17 @@ export interface TownLayout {
 }
 
 const FACTIONS: Faction[] = ['nomades', 'aguadeiros', 'xerifes', 'sucateiros', 'legiao'];
+/** Quantos desenhos de casa cada facção tem: os de número par são construções e os ímpares, o outro modelo. */
+const HOUSE_KINDS: Record<Faction, number> = { nomades: 14, aguadeiros: 4, xerifes: 4, sucateiros: 4, legiao: 4 };
+
 function markArt(mark: Mark): string {
   return mark === 'poco' ? mark : `marco-${mark}`;
 }
 export const TOWN_ART = [
   ...FACTIONS.flatMap((f) =>
     [
-      'casa-0', 'casa-1', 'casa-2', 'casa-3', 'mercado',
+      ...Array.from({ length: HOUSE_KINDS[f] }, (_, i) => `casa-${i}`),
+      'mercado',
       ...[0, 1, 2].flatMap((w) => [`muralha-${w}-fundo`, `muralha-${w}-frente`]),
       ...['pequeno', 'medio'].flatMap((t) => [`forte-${t}-fundo`, `forte-${t}-frente`, `forte-${t}-frente-1`]),
       'torre-pequeno', 'torre-medio', 'quartel-0', 'quartel-1',
@@ -289,6 +293,13 @@ export function townLayout(place: Place, type: SettlementType): TownLayout {
     marks.push(put(markArt(mark), plot));
   });
 
+  // Nos vilarejos nenhuma casa fica logo na frente do mercado ou de um marco, para não o esconder.
+  const hides = (x: number, y: number) =>
+    busy.some((b) => {
+      const [front, spot] = [campToScreen(x, y), campToScreen(b.x + b.hx, b.y + b.hy)];
+      return Math.abs(front.x - spot.x) < 30 && front.y > spot.y && front.y - spot.y < 34;
+    });
+
   const lots: { x: number; y: number; order: number }[] = [];
   // Nas cidades as casas ficam mais juntas.
   const step = wall ? 0.88 : 1;
@@ -298,6 +309,7 @@ export function townLayout(place: Place, type: SettlementType): TownLayout {
       const [x, y] = [col * step, row * step];
       const plot = { x, y, hx: HOUSE, hy: HOUSE };
       if (!inside(x, y, wall ? 0.5 : 0.4) || !(rules.lot(px, py) || (wall && !rules.strict)) || busy.some((b) => overlaps(b, plot))) continue;
+      if (!wall && hides(x, y)) continue;
       if (wall && (onStreet(x, y) || x - y < -6)) continue; // o canto esquerdo encosta na beira da tela
       lots.push({ x, y, order: rules.order(px, py) + at(x, y, 50) * 1.4 });
     }
@@ -305,8 +317,11 @@ export function townLayout(place: Place, type: SettlementType): TownLayout {
   lots.sort((a, b) => a.order - b.order);
   // Cada lugar prefere um dos dois modelos de casa e tem mais ou menos palmeiras.
   const model = 0.25 + at(0, 0, 56) * 0.5;
-  const homes = lots.slice(0, TOWN_SIZE[type]).map(({ x, y }) => ({
-    art: `${faction}-casa-${(at(x, y, 51) < model ? 0 : 1) + (at(x, y, 57) < 0.5 ? 0 : 2)}`,
+  // Os desenhos se revezam, para não repetir casas iguais lado a lado.
+  const pairs = HOUSE_KINDS[faction] / 2;
+  const first = Math.floor(at(0, 0, 57) * pairs);
+  const homes = lots.slice(0, TOWN_SIZE[type]).map(({ x, y }, i) => ({
+    art: `${faction}-casa-${(at(x, y, 51) < model ? 0 : 1) + ((first + i) % pairs) * 2}`,
     tx: x + (at(x, y, 52) - 0.5) * 0.14,
     ty: y + (at(x, y, 53) - 0.5) * 0.14,
   }));
