@@ -7,7 +7,7 @@
   --gold: #ffd27a;
   /* Contorno escuro em volta de letras claras: lê bem sobre a chapa e sobre o mapa. */
   --text-outline: -1px -1px 0 #2a1a14, 1px -1px 0 #2a1a14, -1px 1px 0 #2a1a14, 1px 1px 0 #2a1a14, 0 2px 0 #2a1a14, 0 0 4px rgba(20, 10, 6, 0.8);
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Segoe UI', 'Trebuchet MS', Verdana, Arial, sans-serif;
   color: var(--sand);
 }
 
@@ -2406,4 +2406,74 @@ body,
 }
 .market-screen .market-bar {
   gap: 1.4rem;
+}
+
+/* ------------------------------------------------------------------------------------------------
+   O mesmo aço da loja em todo o jogo: placas, painéis, botões e o menu das localidades.
+   A cor de cada facção continua nos títulos, na faixa e no emblema.
+   ------------------------------------------------------------------------------------------------ */
+.hud-plate {
+  color: #ece4d4;
+  border-image: var(--loja-painel) 18 fill / 14px stretch;
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 1px 0 #000;
+}
+.panel,
+.panel.creator {
+  border-image: var(--loja-painel) 18 fill / 24px stretch;
+}
+.hud-title {
+  color: #e9d9b0;
+}
+.hud-button {
+  color: #f4ecdc;
+  text-shadow: 0 1px 0 #000, 0 0 3px #000;
+}
+.hud-button::before {
+  border-width: 7px;
+  border-image: var(--loja-filtro) 8 fill / 7px stretch;
+}
+.hud-button:active,
+.hud-button.pressed {
+  color: #ffd76a;
+  text-shadow: 0 1px 0 #000, 0 0 3px #000;
+}
+.hud-button:active::before,
+.hud-button.pressed::before {
+  filter: brightness(1.6) sepia(0.6) saturate(2);
+}
+.equip-panel {
+  border-style: solid;
+  border-width: 8px;
+  border-image: var(--loja-titulo) 9 fill / 8px stretch;
+  background: none;
+  image-rendering: pixelated;
+}
+.equip-member,
+.equip-slot,
+.equip-item {
+  background: rgba(0, 0, 0, 0.35);
+  border-color: rgba(150, 130, 110, 0.45);
+}
+.equip-member.on,
+.equip-slot.on,
+.equip-item.on {
+  border-color: #f2c14e;
+  background: rgba(242, 193, 78, 0.14);
+}
+.equip-muted {
+  color: #b9b0a0;
+}
+/* Menu da localidade: moldura de aço, com a faixa da facção no alto. */
+.town-card {
+  border: 16px solid transparent;
+  border-image: var(--loja-painel) 18 fill / 16px stretch;
+  background: var(--faixa) top left / 64px 24px repeat-x padding-box;
+  text-shadow: 0 1px 0 #000;
+}
+.town-status {
+  border-width: 12px;
+  border-image: var(--loja-painel) 18 fill / 12px stretch;
+  background: none;
 }

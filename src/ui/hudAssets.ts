@@ -9,7 +9,7 @@ export const HUD_PATH = `${import.meta.env.BASE_URL}sprites/hud/`;
  */
 export const hudVars = {
   '--hud-placa': `url(${HUD_PATH}placa.png)`,
-  '--hud-botao': `url(${HUD_PATH}botao.png)`,
+  '--hud-botao': `url(${import.meta.env.BASE_URL}sprites/loja/filtro.png)`,
   // Peças da tela de loja (public/sprites/loja).
   ...Object.fromEntries(
     ['cesta', 'filtro', 'grade', 'item', 'luz-acesa', 'luz-apagada', 'negociar', 'painel', 'quadro', 'saldo', 'titulo'].map((name) => [
