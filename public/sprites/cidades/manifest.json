@@ -1,212 +1,296 @@
 {
  "nomades-casa-0": {
-  "w": 358,
-  "h": 254,
-  "x": 144,
-  "y": 169
+  "w": 69,
+  "h": 49,
+  "x": 28,
+  "y": 32
  },
  "nomades-casa-1": {
-  "w": 267,
-  "h": 222,
-  "x": 118,
-  "y": 151
+  "w": 53,
+  "h": 43,
+  "x": 23,
+  "y": 28
+ },
+ "nomades-casa-2": {
+  "w": 55,
+  "h": 39,
+  "x": 22,
+  "y": 25
+ },
+ "nomades-casa-3": {
+  "w": 41,
+  "h": 34,
+  "x": 18,
+  "y": 22
  },
  "nomades-mercado": {
-  "w": 336,
-  "h": 239,
-  "x": 132,
-  "y": 164
+  "w": 90,
+  "h": 64,
+  "x": 35,
+  "y": 43
  },
- "nomades-muro-x": {
-  "w": 204,
-  "h": 184,
-  "x": 73,
-  "y": 133
- },
- "nomades-muro-y": {
-  "w": 212,
-  "h": 184,
-  "x": 73,
-  "y": 133
- },
- "nomades-torre": {
-  "w": 252,
-  "h": 267,
-  "x": 73,
-  "y": 206
- },
- "aguadeiros-casa-0": {
-  "w": 329,
-  "h": 246,
-  "x": 132,
-  "y": 165
- },
- "aguadeiros-casa-1": {
-  "w": 315,
-  "h": 225,
-  "x": 130,
-  "y": 146
- },
- "aguadeiros-mercado": {
-  "w": 336,
-  "h": 239,
-  "x": 132,
-  "y": 164
- },
- "aguadeiros-muro-x": {
-  "w": 204,
-  "h": 184,
-  "x": 73,
-  "y": 133
- },
- "aguadeiros-muro-y": {
-  "w": 212,
-  "h": 184,
-  "x": 73,
-  "y": 133
- },
- "aguadeiros-torre": {
-  "w": 252,
-  "h": 252,
-  "x": 73,
-  "y": 191
- },
- "xerifes-casa-0": {
-  "w": 357,
-  "h": 254,
-  "x": 167,
-  "y": 158
- },
- "xerifes-casa-1": {
-  "w": 335,
-  "h": 302,
-  "x": 149,
-  "y": 216
- },
- "xerifes-mercado": {
-  "w": 336,
-  "h": 239,
-  "x": 132,
-  "y": 164
- },
- "xerifes-muro-x": {
-  "w": 204,
-  "h": 184,
-  "x": 73,
-  "y": 133
- },
- "xerifes-muro-y": {
-  "w": 212,
-  "h": 184,
-  "x": 73,
-  "y": 133
- },
- "xerifes-torre": {
-  "w": 252,
-  "h": 267,
-  "x": 73,
-  "y": 206
- },
- "sucateiros-casa-0": {
-  "w": 336,
-  "h": 316,
-  "x": 142,
-  "y": 232
- },
- "sucateiros-casa-1": {
-  "w": 305,
-  "h": 234,
-  "x": 142,
+ "nomades-muralha-grande-fundo": {
+  "w": 505,
+  "h": 205,
+  "x": 240,
   "y": 155
  },
+ "nomades-muralha-grande-frente": {
+  "w": 505,
+  "h": 128,
+  "x": 240,
+  "y": 1
+ },
+ "nomades-muralha-pequena-fundo": {
+  "w": 397,
+  "h": 169,
+  "x": 186,
+  "y": 128
+ },
+ "nomades-muralha-pequena-frente": {
+  "w": 397,
+  "h": 110,
+  "x": 186,
+  "y": 10
+ },
+ "aguadeiros-casa-0": {
+  "w": 61,
+  "h": 47,
+  "x": 24,
+  "y": 31
+ },
+ "aguadeiros-casa-1": {
+  "w": 59,
+  "h": 43,
+  "x": 24,
+  "y": 28
+ },
+ "aguadeiros-casa-2": {
+  "w": 48,
+  "h": 37,
+  "x": 20,
+  "y": 24
+ },
+ "aguadeiros-casa-3": {
+  "w": 47,
+  "h": 35,
+  "x": 20,
+  "y": 22
+ },
+ "aguadeiros-mercado": {
+  "w": 90,
+  "h": 64,
+  "x": 35,
+  "y": 43
+ },
+ "aguadeiros-muralha-grande-fundo": {
+  "w": 505,
+  "h": 205,
+  "x": 240,
+  "y": 155
+ },
+ "aguadeiros-muralha-grande-frente": {
+  "w": 505,
+  "h": 128,
+  "x": 240,
+  "y": 1
+ },
+ "aguadeiros-muralha-pequena-fundo": {
+  "w": 397,
+  "h": 169,
+  "x": 186,
+  "y": 128
+ },
+ "aguadeiros-muralha-pequena-frente": {
+  "w": 397,
+  "h": 110,
+  "x": 186,
+  "y": 10
+ },
+ "xerifes-casa-0": {
+  "w": 67,
+  "h": 49,
+  "x": 31,
+  "y": 30
+ },
+ "xerifes-casa-1": {
+  "w": 64,
+  "h": 57,
+  "x": 28,
+  "y": 40
+ },
+ "xerifes-casa-2": {
+  "w": 53,
+  "h": 39,
+  "x": 25,
+  "y": 24
+ },
+ "xerifes-casa-3": {
+  "w": 51,
+  "h": 46,
+  "x": 23,
+  "y": 32
+ },
+ "xerifes-mercado": {
+  "w": 90,
+  "h": 64,
+  "x": 35,
+  "y": 43
+ },
+ "xerifes-muralha-grande-fundo": {
+  "w": 505,
+  "h": 205,
+  "x": 240,
+  "y": 155
+ },
+ "xerifes-muralha-grande-frente": {
+  "w": 505,
+  "h": 128,
+  "x": 240,
+  "y": 1
+ },
+ "xerifes-muralha-pequena-fundo": {
+  "w": 397,
+  "h": 169,
+  "x": 186,
+  "y": 128
+ },
+ "xerifes-muralha-pequena-frente": {
+  "w": 397,
+  "h": 110,
+  "x": 186,
+  "y": 10
+ },
+ "sucateiros-casa-0": {
+  "w": 64,
+  "h": 61,
+  "x": 27,
+  "y": 44
+ },
+ "sucateiros-casa-1": {
+  "w": 58,
+  "h": 45,
+  "x": 27,
+  "y": 29
+ },
+ "sucateiros-casa-2": {
+  "w": 52,
+  "h": 48,
+  "x": 22,
+  "y": 34
+ },
+ "sucateiros-casa-3": {
+  "w": 45,
+  "h": 36,
+  "x": 21,
+  "y": 23
+ },
  "sucateiros-mercado": {
-  "w": 336,
-  "h": 239,
-  "x": 132,
-  "y": 164
+  "w": 90,
+  "h": 64,
+  "x": 35,
+  "y": 43
  },
- "sucateiros-muro-x": {
-  "w": 210,
-  "h": 178,
-  "x": 73,
-  "y": 125
+ "sucateiros-muralha-grande-fundo": {
+  "w": 505,
+  "h": 205,
+  "x": 240,
+  "y": 155
  },
- "sucateiros-muro-y": {
-  "w": 207,
-  "h": 178,
-  "x": 73,
-  "y": 125
+ "sucateiros-muralha-grande-frente": {
+  "w": 505,
+  "h": 128,
+  "x": 240,
+  "y": 1
  },
- "sucateiros-torre": {
-  "w": 252,
-  "h": 267,
-  "x": 73,
-  "y": 206
+ "sucateiros-muralha-pequena-fundo": {
+  "w": 397,
+  "h": 169,
+  "x": 186,
+  "y": 128
+ },
+ "sucateiros-muralha-pequena-frente": {
+  "w": 397,
+  "h": 110,
+  "x": 186,
+  "y": 10
  },
  "legiao-casa-0": {
-  "w": 333,
-  "h": 260,
-  "x": 128,
-  "y": 177
+  "w": 64,
+  "h": 51,
+  "x": 25,
+  "y": 34
  },
  "legiao-casa-1": {
-  "w": 342,
-  "h": 331,
-  "x": 160,
-  "y": 252
+  "w": 66,
+  "h": 63,
+  "x": 30,
+  "y": 48
+ },
+ "legiao-casa-2": {
+  "w": 50,
+  "h": 39,
+  "x": 19,
+  "y": 26
+ },
+ "legiao-casa-3": {
+  "w": 53,
+  "h": 50,
+  "x": 24,
+  "y": 38
  },
  "legiao-mercado": {
-  "w": 336,
-  "h": 239,
-  "x": 132,
-  "y": 164
+  "w": 90,
+  "h": 64,
+  "x": 35,
+  "y": 43
  },
- "legiao-muro-x": {
-  "w": 204,
-  "h": 184,
-  "x": 73,
-  "y": 133
+ "legiao-muralha-grande-fundo": {
+  "w": 505,
+  "h": 205,
+  "x": 240,
+  "y": 155
  },
- "legiao-muro-y": {
-  "w": 212,
-  "h": 184,
-  "x": 73,
-  "y": 133
+ "legiao-muralha-grande-frente": {
+  "w": 505,
+  "h": 128,
+  "x": 240,
+  "y": 1
  },
- "legiao-torre": {
-  "w": 252,
-  "h": 267,
-  "x": 73,
-  "y": 206
+ "legiao-muralha-pequena-fundo": {
+  "w": 397,
+  "h": 169,
+  "x": 186,
+  "y": 128
+ },
+ "legiao-muralha-pequena-frente": {
+  "w": 397,
+  "h": 110,
+  "x": 186,
+  "y": 10
  },
  "poco": {
-  "w": 177,
-  "h": 160,
-  "x": 61,
-  "y": 115
+  "w": 43,
+  "h": 39,
+  "x": 15,
+  "y": 28
  },
  "palmeira-0": {
-  "w": 203,
-  "h": 192,
-  "x": 81,
-  "y": 143
+  "w": 49,
+  "h": 48,
+  "x": 19,
+  "y": 35
  },
  "palmeira-1": {
-  "w": 216,
-  "h": 216,
-  "x": 61,
-  "y": 154
+  "w": 54,
+  "h": 53,
+  "x": 15,
+  "y": 37
  },
- "jarros": {
-  "w": 69,
-  "h": 57,
-  "x": 22,
-  "y": 39
- },
- "carroca": {
-  "w": 155,
-  "h": 118,
-  "x": 58,
-  "y": 70
+ "pedrinha": {
+  "w": 11,
+  "h": 11,
+  "x": 4,
+  "y": 5
  }
 }

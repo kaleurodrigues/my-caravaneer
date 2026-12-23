@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CAMP_VIEW, campScale, campToScreen, type Rect, type Trodden } from '../camp/layout';
+import { campScale, campToScreen, type Rect, type Trodden } from '../camp/layout';
 import { paintCampGround } from '../camp/ground';
 import { sharedCharacterSprites, type CharacterSprites } from '../characters/sprites';
 import { getActiveSession, type WorldSession } from '../world/session';
@@ -9,6 +9,8 @@ import { pixelShadowTexture } from './drawing';
 const GROUND_BLOCK = 160;
 /** Quanto o cursor anda, em pixels da tela, para o clique virar arrasto. */
 const DRAG_THRESHOLD = 5;
+/** Sobra da camada da noite em volta do mapa, para telas maiores que ele. */
+const NIGHT_EDGE = 1500;
 const PLAYER_KEY = 'iso-jogador';
 const PLAYER_FPS = 6;
 /** Ordem de desenho: chão, sombras, objetos (pela altura na tela), noite, fogo e nomes. */
@@ -48,9 +50,6 @@ export abstract class IsoScene extends Phaser.Scene {
   private hovered: StationView | null = null;
   private player: { sprites: CharacterSprites; frame: number } | null = null;
 
-  /** Quanto da cena aparece de uma vez, no mínimo. */
-  protected readonly view: { width: number; height: number } = CAMP_VIEW;
-
   /** Põe os objetos da cena e devolve o tamanho do mapa e onde a areia é pisada. */
   protected abstract build(session: WorldSession): { bounds: Rect; trodden: Trodden };
   /** Abre o lugar clicado. */
@@ -69,7 +68,7 @@ export abstract class IsoScene extends Phaser.Scene {
     this.map = this.build(session);
     const { bounds } = this.map;
     this.night = this.add
-      .rectangle(bounds.x, bounds.y, bounds.width, bounds.height, 0x1c1030, 0)
+      .rectangle(bounds.x - NIGHT_EDGE, bounds.y - NIGHT_EDGE, bounds.width + 2 * NIGHT_EDGE, bounds.height + 2 * NIGHT_EDGE, 0x1c1030, 0)
       .setOrigin(0)
       .setDepth(DEPTH.night);
 
@@ -264,7 +263,7 @@ export abstract class IsoScene extends Phaser.Scene {
   /** Ajusta a ampliação à janela, sem sair do lugar que o jogador está olhando. */
   private layout(): void {
     const { width, height } = this.scale;
-    const zoom = campScale(width, height, this.view);
+    const zoom = campScale(width, height);
     const cam = this.cameras.main;
     cam.setZoom(zoom);
     this.scrollTo(this.center.x - cam.width / 2, this.center.y - cam.height / 2);

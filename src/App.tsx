@@ -23,6 +23,8 @@ export function App() {
   /** Partida em andamento no mapa-múndi; grava no save de onde veio. */
   const [session, setSession] = useState<WorldSession | null>(null);
   const [saveId, setSaveId] = useState('');
+  /** De onde o acampamento foi aberto, para voltar ao mesmo lugar. */
+  const [campFrom, setCampFrom] = useState<'world' | 'town'>('world');
   const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
@@ -69,6 +71,7 @@ export function App() {
   /** Abre o acampamento onde a caravana está. O tempo não corre lá dentro. */
   const openCamp = () => {
     session?.stop();
+    setCampFrom(mode === 'town' ? 'town' : 'world');
     goTo('camp');
   };
 
@@ -107,8 +110,8 @@ export function App() {
         {mode === 'menu' && !generating && <MainMenu saves={saves} onStart={play} />}
         {generating && <div className="world-loading">Desenhando o mundo…</div>}
         {mode === 'world' && session && <WorldHud session={session} onExit={exitToMenu} onCamp={openCamp} />}
-        {mode === 'camp' && session && <CampHud session={session} onLeave={() => goTo('world')} />}
-        {mode === 'town' && session && <TownHud session={session} onLeave={() => goTo('world')} />}
+        {mode === 'camp' && session && <CampHud session={session} back={campFrom === 'town' ? 'Voltar à cidade' : 'Voltar ao mapa'} onLeave={() => goTo(campFrom)} />}
+        {mode === 'town' && session && <TownHud session={session} onCamp={openCamp} onLeave={() => goTo('world')} />}
         {session && <GameOver session={session} checkpoints={() => saves.checkpoints(saveId)} onRestore={restore} onExit={exitToMenu} />}
         {import.meta.env.DEV && mode === 'world' && session && <DevPanel session={session} />}
       </div>

@@ -14,7 +14,9 @@ import { AttributeName, HudButton, SkillAttributes } from './hudParts';
 
 interface Props {
   session: WorldSession;
-  /** Volta ao mapa-múndi. */
+  /** Texto do botão de saída. */
+  back?: string;
+  /** Volta ao mapa-múndi ou à cidade. */
   onLeave: () => void;
 }
 
@@ -125,7 +127,7 @@ const CONTENT: Record<Exclude<CampStationId, 'equipamento' | 'cargas'>, (p: { se
 };
 
 /** Interface do acampamento: volta ao mapa e o painel do objeto aberto. */
-export function CampHud({ session, onLeave }: Props) {
+export function CampHud({ session, back = 'Voltar ao mapa', onLeave }: Props) {
   const [open, setOpen] = useState<CampStationId | null>(null);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   useEffect(() => gameEvents.on('camp-open', setOpen), []);
@@ -150,8 +152,8 @@ export function CampHud({ session, onLeave }: Props) {
     <div className="hud">
       <div className="hud-plate camp-title">
         <div className="hud-title">Acampamento</div>
-        <HudButton title="Voltar ao mapa (A ou Esc)" onClick={onLeave}>
-          Voltar ao mapa
+        <HudButton title={`${back} (A ou Esc)`} onClick={onLeave}>
+          {back}
         </HudButton>
       </div>
       {open === 'equipamento' && <EquipmentScreen session={session} onClose={() => setOpen(null)} />}

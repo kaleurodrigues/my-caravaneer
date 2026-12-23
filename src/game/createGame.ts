@@ -25,7 +25,8 @@ export function createGame(parent: HTMLElement): Phaser.Game {
   const off = gameEvents.on('change-scene', (key) => {
     // O mapa dorme enquanto o acampamento ou a cidade está aberta: na volta, zoom e posição são os mesmos.
     if (key === 'Camp' || key === 'Town') {
-      game.scene.sleep('World');
+      if (game.scene.isActive('World')) game.scene.sleep('World');
+      game.scene.stop(key === 'Camp' ? 'Town' : 'Camp');
       game.scene.start(key);
       return;
     }

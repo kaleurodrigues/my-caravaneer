@@ -83,7 +83,7 @@ describe('mercado', () => {
   it('a tela compra a quantidade escolhida, e Esc fecha', () => {
     const s = new WorldSession(createNewGameState(), () => {});
     const onLeave = vi.fn();
-    render(<TownHud session={s} onLeave={onLeave} />);
+    render(<TownHud session={s} onCamp={() => {}} onLeave={onLeave} />);
     act(() => gameEvents.emit('town-open', 'mercado'));
     fireEvent.click(screen.getByText('Lã'));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Quantidade para comprar' }), { target: { value: '4' } });

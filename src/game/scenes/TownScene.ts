@@ -1,12 +1,11 @@
-import { TOWN_VIEW, townLayout, type TownPlaceId } from '../town/layout';
+import { campToScreen } from '../camp/layout';
 import { gameEvents } from '../events';
+import { townLayout, type TownPlaceId } from '../town/layout';
 import type { WorldSession } from '../world/session';
-import { IsoScene } from './IsoScene';
+import { DEPTH, IsoScene } from './IsoScene';
 
-/** Dentro de uma localidade, em visão isométrica: cada lugar que se pode usar abre ao ser clicado. */
+/** A localidade inteira numa tela, vista de longe, com um marcador sobre cada serviço. */
 export class TownScene extends IsoScene {
-  protected readonly view = TOWN_VIEW;
-
   constructor() {
     super('Town');
   }
@@ -16,8 +15,17 @@ export class TownScene extends IsoScene {
     const place = session.cityHere!;
     const plan = townLayout(place, session.settlementType(place));
     for (const o of plan.decor) this.place(o.art, o.tx, o.ty);
-    for (const p of plan.places) this.addStation(p, p.objects.map((o) => this.place(o.art, o.tx, o.ty)));
-    void this.placePlayer(plan.player);
+    // As duas metades da muralha: uma atrás de todas as casas e outra na frente.
+    if (plan.wall) {
+      this.place(`${plan.wall}-fundo`, 0, 0).setDepth(DEPTH.shadow + 1);
+      this.place(`${plan.wall}-frente`, 0, 0).setDepth(DEPTH.night - 1);
+    }
+    for (const p of plan.places) {
+      const building = this.place(p.object.art, p.object.tx, p.object.ty);
+      const { x, y } = campToScreen(p.object.tx, p.object.ty);
+      const pin = this.add.image(Math.round(x), Math.round(y) - 14, `pino-${p.id}`).setOrigin(0.5, 1).setDepth(DEPTH.fire + y / 100);
+      this.addStation(p, [pin, building]);
+    }
     return plan;
   }
 

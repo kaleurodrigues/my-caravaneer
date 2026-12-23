@@ -3,105 +3,121 @@ import { hash2 } from '../world/noise';
 import type { Faction, Settlement, SettlementType } from '../world/worldMap';
 
 /**
- * O cenário de dentro de uma localidade: a praça com o poço e o mercado no meio, as casas em volta
- * e, nas cidades e nos fortes, a muralha com o portão na frente. Posições em casas isométricas,
- * como no acampamento. O tamanho segue o tipo da localidade e a arquitetura segue a facção.
+ * A localidade vista de longe, inteira numa tela, no conceito das cidades do Caravaneer 2: a praça
+ * com o mercado e o poço no meio, as casas em volta e, nas cidades e nos fortes, a muralha com o
+ * portão na frente. Um marcador fica sobre cada serviço. Posições em casas isométricas, como no
+ * acampamento. O tamanho segue o tipo da localidade e a arquitetura segue a facção.
  */
 
-export type TownPlaceId = 'mercado';
+/** Serviços com marcador. Por enquanto só o mercado funciona. */
+export type TownPlaceId = 'mercado' | 'clinica' | 'escola';
 
 export interface TownPlace {
   id: TownPlaceId;
   label: string;
-  objects: CampObject[];
+  object: CampObject;
 }
 
 export interface TownLayout {
   places: TownPlace[];
-  /** Casas, muralha e enfeites: não abrem nada. */
+  /** Casas, poço e enfeites: não abrem nada. */
   decor: CampObject[];
-  player: { tx: number; ty: number };
+  /** Arte da muralha, sem o final que diz a metade (-fundo ou -frente). */
+  wall: string | null;
   bounds: Rect;
   trodden: Trodden;
 }
 
 const FACTIONS: Faction[] = ['nomades', 'aguadeiros', 'xerifes', 'sucateiros', 'legiao'];
-const HOUSE_KINDS = 2;
+const HOUSE_KINDS = 4;
 export const TOWN_ART = [
-  ...FACTIONS.flatMap((f) => ['casa-0', 'casa-1', 'mercado', 'muro-x', 'muro-y', 'torre'].map((a) => `${f}-${a}`)),
-  'poco', 'palmeira-0', 'palmeira-1', 'jarros', 'carroca',
+  ...FACTIONS.flatMap((f) =>
+    [
+      'casa-0', 'casa-1', 'casa-2', 'casa-3', 'mercado',
+      'muralha-grande-fundo', 'muralha-grande-frente', 'muralha-pequena-fundo', 'muralha-pequena-frente',
+    ].map((a) => `${f}-${a}`),
+  ),
+  'poco', 'palmeira-0', 'palmeira-1', 'pedrinha',
 ];
+export const TOWN_PINS: TownPlaceId[] = ['mercado', 'clinica', 'escola'];
 
-/** As construções são maiores que os objetos do acampamento, então a cena é vista de mais longe. */
-export const TOWN_VIEW = { width: 900, height: 500 };
-
-/** Quantas casas e a que distância do centro fica a muralha (nenhuma nos vilarejos). */
-export const TOWN_SIZE: Record<SettlementType, { houses: number; wall?: number }> = {
-  'vilarejo-pequeno': { houses: 3 },
-  'vilarejo-medio': { houses: 5 },
-  'vilarejo-grande': { houses: 8 },
-  cidade: { houses: 16, wall: 22 },
-  'forte-pequeno': { houses: 4, wall: 14 },
-  'forte-medio': { houses: 7, wall: 14 },
+/**
+ * Quantas casas cada tipo tem e até onde elas vão: `half` para cada lado do centro e `cut` nos
+ * cantos, que são cortados para o contorno ficar arredondado.
+ */
+export const TOWN_SIZE: Record<SettlementType, { houses: number; half: number; cut: number; wall?: 'grande' | 'pequena' }> = {
+  'vilarejo-pequeno': { houses: 5, half: 2, cut: 3 },
+  'vilarejo-medio': { houses: 11, half: 3, cut: 4 },
+  'vilarejo-grande': { houses: 20, half: 3, cut: 5 },
+  cidade: { houses: 50, half: 4, cut: 6, wall: 'grande' },
+  'forte-pequeno': { houses: 9, half: 3, cut: 4, wall: 'pequena' },
+  'forte-medio': { houses: 18, half: 3, cut: 4, wall: 'pequena' },
 };
 
-/** Distância entre as casas, que medem 4 casas de chão. */
-const STEP = 8;
-/** Lugares das casas, do centro para fora. A coluna (0, y) da frente fica livre: é a rua do portão. */
-const LOTS = [
-  [-1, 0], [0, -1], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1],
-  [-2, 0], [0, -2], [2, 0], [-2, -1], [1, -2], [-1, -2], [2, -1], [-2, 1], [2, 1], [-1, 2], [1, 2],
-];
-/** Os trechos de muro medem quatro casas de chão. */
-const WALL = 4;
+/** O menu lateral cobre a direita da tela: a localidade fica no meio do que sobra. */
+const MENU_SHIFT = 78;
+/** Parte da cena que precisa caber na tela (a menor que o acampamento também usa). */
+const VIEW = { width: 600, height: 340 };
 
-function wallAround(faction: Faction, half: number): CampObject[] {
-  const out: CampObject[] = [];
-  for (let i = -half + WALL / 2; i < half; i += WALL) {
-    out.push({ art: `${faction}-muro-x`, tx: i, ty: -half }, { art: `${faction}-muro-y`, tx: -half, ty: i }, { art: `${faction}-muro-y`, tx: half, ty: i });
-    // O portão: um trecho a menos no meio da frente.
-    if (i !== 0) out.push({ art: `${faction}-muro-x`, tx: i, ty: half });
+/** Lugares das casas em volta da praça, sem a rua que vai dela ao portão. */
+function townLots(half: number, cut: number): { x: number; y: number }[] {
+  const lots: { x: number; y: number }[] = [];
+  for (let y = -half; y <= half; y++) {
+    for (let x = -half; x <= half; x++) {
+      const square = Math.abs(x) <= 1 && Math.abs(y) <= 1;
+      const street = x === 0 && y > 0;
+      if (!square && !street && Math.abs(x) + Math.abs(y) <= cut) lots.push({ x, y });
+    }
   }
-  for (const [tx, ty] of [[-half, -half], [half, -half], [-half, half], [half, half], [-2.7, half], [2.7, half + 1.4]]) {
-    out.push({ art: `${faction}-torre`, tx, ty });
-  }
-  return out;
+  return lots;
 }
 
 export function townLayout(place: Pick<Settlement, 'x' | 'y' | 'faction'>, type: SettlementType): TownLayout {
   const { faction } = place;
-  const { houses, wall } = TOWN_SIZE[type];
-  const lots = LOTS.slice(0, houses);
-  const at = (i: number, salt: number) => hash2(place.x * 31 + i, place.y * 17 + i, salt);
-  const homes = lots.map(([x, y], i) => ({
-    art: `${faction}-casa-${Math.floor(at(i, 51) * HOUSE_KINDS)}`,
-    // Dentro da muralha as casas ficam alinhadas; no vilarejo, um pouco tortas.
-    tx: x * STEP + (wall ? 0 : (at(i, 52) - 0.5) * 1.6),
-    ty: y * STEP + (wall ? 0 : (at(i, 53) - 0.5) * 1.6),
+  const { houses, half, cut, wall } = TOWN_SIZE[type];
+  const at = (x: number, y: number, salt: number) => hash2(place.x * 31 + x, place.y * 17 + y, salt);
+  // As casas enchem primeiro os lugares perto da praça, com um pouco de sorteio.
+  const near = (l: { x: number; y: number }) => Math.hypot(l.x, l.y) + at(l.x, l.y, 50) * 1.6;
+  const lots = townLots(half, cut).sort((a, b) => near(a) - near(b));
+  const homes = lots.slice(0, houses).map(({ x, y }) => ({
+    art: `${faction}-casa-${Math.floor(at(x, y, 51) * HOUSE_KINDS)}`,
+    tx: x + (at(x, y, 52) - 0.5) * 0.14,
+    ty: y + (at(x, y, 53) - 0.5) * 0.14,
   }));
-  // Um enfeite no canto da frente de algumas casas.
-  const extras = homes.flatMap((h, i): CampObject[] => {
-    const arts = ['palmeira-0', 'palmeira-1', 'jarros', 'carroca', 'cargas'];
-    return at(i, 54) < 0.65 ? [{ art: arts[Math.floor(at(i, 55) * arts.length)], tx: h.tx + 3.4, ty: h.ty + 1.6 }] : [];
-  });
+  const palms = lots.slice(houses).filter(({ x, y }) => at(x, y, 54) < 0.5);
 
-  const reach = wall ?? Math.max(...lots.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))) * STEP + 3;
-  const gate = campToScreen(0, reach + 5);
-  const solid = [...homes, ...extras, ...(wall ? wallAround(faction, wall) : [])];
-  const corners = [campToScreen(-reach, -reach), campToScreen(reach, reach), campToScreen(-reach, reach), campToScreen(reach, -reach)];
-  const [w, h] = [corners[3].x + 300, corners[1].y + 220];
-  const bounds = { x: -w, y: -h, width: 2 * w, height: 2 * h };
-  // Os enfeites do deserto ficam fora da localidade.
-  const outside = scatter(bounds, [gate]).filter((o) => Math.max(Math.abs(o.tx), Math.abs(o.ty)) > reach + 1.5);
+  const places: TownPlace[] = [{ id: 'mercado', label: 'Mercado', object: { art: `${faction}-mercado`, tx: -0.35, ty: -0.45 } }];
+  // A clínica e a escola só existem nas cidades e ocupam duas das casas.
+  if (type === 'cidade') {
+    const take = (x: number, y: number) => homes.splice(homes.findIndex((h) => Math.round(h.tx) === x && Math.round(h.ty) === y), 1)[0];
+    places.push(
+      { id: 'clinica', label: 'Clínica', object: { ...take(-3, 1), art: `${faction}-casa-1` } },
+      { id: 'escola', label: 'Escola', object: { ...take(3, -1), art: `${faction}-casa-0` } },
+    );
+  }
+
+  const bounds = { x: MENU_SHIFT - VIEW.width / 2, y: -VIEW.height / 2, width: VIEW.width, height: VIEW.height };
+  // Pedras e palmeiras do deserto, bem fora das casas, até o fim das telas largas.
+  const outside = scatter({ x: -900, y: -500, width: 1900, height: 1000 }, [])
+    .filter((o) => {
+      const p = campToScreen(o.tx, o.ty);
+      return Math.abs(p.x) > cut * 32 + 90 || Math.abs(p.y) > half * 32 + 70;
+    })
+    .map((o, i) => ({ ...o, art: i % 6 === 0 ? 'palmeira-0' : 'pedrinha' }));
 
   return {
-    places: [{ id: 'mercado', label: 'Mercado', objects: [{ art: `${faction}-mercado`, tx: -0.6, ty: -2.6 }] }],
-    decor: [{ art: 'poco', tx: -3, ty: 4 }, ...solid, ...outside],
-    player: { tx: 0.4, ty: 1.6 },
+    places,
+    decor: [
+      { art: 'poco', tx: -0.3, ty: 1.35 },
+      ...homes,
+      ...palms.map(({ x, y }) => ({ art: `palmeira-${at(x, y, 55) < 0.5 ? 0 : 1}`, tx: x, ty: y })),
+      ...outside,
+    ],
+    wall: wall ? `${faction}-muralha-${wall}` : null,
     bounds,
     trodden: {
-      areas: [{ x: 0, y: 10, rx: 330, ry: 170 }],
-      paths: [{ from: { x: 0, y: 10 }, to: gate }, ...homes.map((o) => ({ from: { x: 0, y: 10 }, to: campToScreen(o.tx, o.ty + 2.4) }))],
+      areas: [{ x: 0, y: 0, rx: cut * 32 + 50, ry: half * 32 + 20 }],
+      paths: [{ from: { x: 0, y: 0 }, to: campToScreen(0, half + 6) }],
     },
   };
 }

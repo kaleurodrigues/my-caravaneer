@@ -199,6 +199,6 @@ export function campToScreen(tx: number, ty: number): { x: number; y: number } {
 export const CAMP_VIEW = { width: 600, height: 340 };
 
 /** Ampliação inteira que faz essa área caber na tela (nunca menor que 1). */
-export function campScale(width: number, height: number, view = CAMP_VIEW): number {
-  return Math.max(1, Math.floor(Math.min(width / view.width, height / view.height)));
+export function campScale(width: number, height: number): number {
+  return Math.max(1, Math.floor(Math.min(width / CAMP_VIEW.width, height / CAMP_VIEW.height)));
 }
