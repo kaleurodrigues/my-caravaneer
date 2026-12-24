@@ -2630,10 +2630,14 @@ body,
 .main-menu > .menu-buttons .menu-button::after {
   content: none;
 }
-.main-menu > .menu-buttons .menu-button:hover:not(:disabled) {
+/* Escolhido pelo teclado fica igual ao mouse em cima, sem o retângulo do navegador. */
+.main-menu > .menu-buttons .menu-button:focus-visible {
+  outline: none;
+}
+.main-menu > .menu-buttons .menu-button:is(:hover, :focus-visible):not(:disabled) {
   color: #ffd873;
 }
-.main-menu > .menu-buttons .menu-button:hover:not(:disabled)::before {
+.main-menu > .menu-buttons .menu-button:is(:hover, :focus-visible):not(:disabled)::before {
   filter: brightness(1.35);
 }
 .main-menu > .menu-buttons .menu-button:disabled {
