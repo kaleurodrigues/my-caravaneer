@@ -2812,3 +2812,63 @@ body,
     height: 80px;
   }
 }
+
+/* ------------------------------------------------------------------------------------------------
+   Todos os botões na chapa em pixel art (tools/23_chapa_botoes.py): moldura em nove pedaços que se
+   repetem, sem esticar, e miolo repetido atrás do texto. O menu inicial tem chapas próprias.
+   ------------------------------------------------------------------------------------------------ */
+.menu-button::after,
+.hud-button::after {
+  content: none;
+}
+.ui-layer .menu-button::before {
+  border-width: 12px 28px;
+  border-image: var(--botao-grande) 6 14 / 12px 28px repeat;
+  background: var(--botao-miolo) 0 0 / 288px 96px padding-box;
+}
+.ui-layer .menu-button.small::before,
+.ui-layer .hud-button:not(.market-deal)::before {
+  border-width: 10px;
+  border-image: var(--botao-pequeno) 5 / 10px repeat;
+  background: var(--botao-miolo) -40px -20px / 288px 96px padding-box;
+}
+.ui-layer .menu-button {
+  color: #f4e8cc;
+  text-shadow: 0 2px 0 #120b08, 0 -1px 0 #120b08, 1px 0 0 #120b08, -1px 0 0 #120b08;
+}
+.menu-button {
+  padding: 0.65em 1.7em;
+}
+.menu-button.small {
+  padding: 0.45em 1.05em;
+}
+.hud-button:not(.small, .market-deal, :has(.hud-icon), .hud-zoom *) {
+  padding: 0 0.95rem;
+}
+.ui-layer .menu-button:is(:hover, .active):not(:disabled) {
+  color: #ffd873;
+}
+.menu-button:hover:not(:disabled, .active, .danger)::before,
+.hud-button:hover:not(:disabled, .pressed)::before {
+  filter: brightness(1.35);
+}
+.ui-layer .menu-button.active::before {
+  filter: brightness(0.62);
+}
+.ui-layer :is(.menu-button, .hud-button):disabled {
+  opacity: 1;
+  color: #8d8070;
+}
+.ui-layer .menu-button:disabled::before,
+.ui-layer .hud-button:disabled::before {
+  filter: grayscale(0.6) brightness(0.6);
+}
+.hud-button {
+  white-space: nowrap;
+}
+@media (max-width: 1180px) {
+  .equip-cargo .hud-button {
+    padding: 0;
+    font-size: 0.95rem;
+  }
+}
