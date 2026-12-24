@@ -2566,7 +2566,7 @@ body,
 .main-menu {
   isolation: isolate;
 }
-.main-menu:not(:has(.creator))::before {
+.main-menu::before {
   content: '';
   position: absolute;
   inset: 0;
