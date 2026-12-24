@@ -3063,3 +3063,76 @@ body,
     font-size: 0.9rem;
   }
 }
+
+/* Barra do mapa: ícones de 16 pontos mostrados 2x (tools/26_icones_barra.py), com sombra no aço. */
+.hud-clock :is(.clock-time, .resource) .hud-icon:not(.hud-moon) {
+  width: 32px;
+  height: 32px;
+  margin: -3px 0;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.55));
+}
+/* Menu da localidade: nome num bloco rebaixado, opções em chapas e a situação da caravana em mostradores.
+   Nenhum texto fica direto na parede de chapas. */
+.town-head.stat-block {
+  align-items: center;
+  margin-bottom: 0.6rem;
+  padding: 0.35rem 0.2rem 0.45rem;
+}
+.town-head p {
+  opacity: 1;
+}
+.town-item {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  padding: 0 0.9rem;
+  border: none;
+  background: none;
+}
+.town-menu .town-item + .town-item {
+  margin-top: 0.35rem;
+}
+.town-menu .town-item.town-leave {
+  margin-top: 0.8rem;
+}
+.town-item::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-style: solid;
+  border-width: 10px;
+  border-image: var(--botao-pequeno) 5 / 10px repeat;
+  background: var(--botao-miolo) -40px -20px / 288px 96px padding-box;
+  image-rendering: pixelated;
+}
+.town-item:is(:hover, :focus-visible) {
+  background: none;
+}
+.town-item:is(:hover, :focus-visible)::before {
+  filter: brightness(1.35);
+}
+.town-item:active {
+  background: none;
+  transform: translateY(2px);
+}
+.town-status {
+  gap: 0.35rem;
+}
+.town-status > div,
+.town-status > div:first-child,
+.town-status > div:last-child {
+  margin: 0;
+  padding: 0.25rem 0.3rem;
+  column-gap: 0.45rem;
+  box-shadow: none;
+  border-style: solid;
+  border-width: 6px;
+  border-image: var(--loja-quadro) 6 / 6px stretch;
+  background:
+    linear-gradient(rgba(12, 9, 8, 0.72), rgba(12, 9, 8, 0.72)) padding-box,
+    var(--fundo-card) -40px -20px / 384px 256px padding-box;
+}
+.town-panel .stat-block {
+  padding: 0.4rem 0.8rem;
+}

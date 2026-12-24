@@ -252,7 +252,7 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
         <div className="clock-head">
           {state.player?.name && <span className="hud-title">{state.player.name}</span>}
           <span className="clock-time">
-            <Icon name="relogio" label="Hora" />
+            <Icon name="barra-relogio" label="Hora" />
             <span className="num">
               {formatDate(state.day)} {formatClock(world.hour)}
             </span>
@@ -275,7 +275,7 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
         </div>
         <div className="resources">
           <span className="resource r-money" title="Dinheiro">
-            <Icon name="dinheiro" label="Dinheiro" />
+            <Icon name="barra-dinheiro" label="Dinheiro" />
             <span className="num">{Math.floor(state.money)}</span>
           </span>
           {RESOURCES.map((r) => (
@@ -284,7 +284,7 @@ export function WorldHud({ session, onExit, onCamp }: Props) {
               className={`resource r-${r.key}${session.dailyUse[r.key] > 0 && session.supplies[r.key] <= 0 ? ' short' : ''}`}
               title={r.name}
             >
-              <Icon name={r.icon} label={r.name} />
+              <Icon name={`barra-${r.icon}`} label={r.name} />
               <span className="num">{r.fmt(session.supplies[r.key])}</span>
             </span>
           ))}

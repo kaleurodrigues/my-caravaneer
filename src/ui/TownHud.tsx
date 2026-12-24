@@ -117,7 +117,7 @@ export function TownHud({ session, onCamp, onLeave }: Props) {
       <ZoomBar />
       <div className="town-side">
         <nav className="town-card town-menu" aria-label="Opções da localidade">
-          <header className="town-head">
+          <header className="town-head stat-block">
             <img src={`${MENU_PATH}${place.faction}-emblema.png`} alt="" />
             <h1 className="town-name">{place.name}</h1>
             <p>
@@ -143,10 +143,10 @@ export function TownHud({ session, onCamp, onLeave }: Props) {
               <i style={{ width: `${Math.min(100, (cargo.weight / cargo.limit) * 100)}%` }} />
             </i>
           </Fact>
-          <Fact icon={`${HUD_PATH}dinheiro.png`} label="Dinheiro">
+          <Fact icon={`${HUD_PATH}barra-dinheiro.png`} label="Dinheiro">
             {num(state.money, state.money < 10000 ? 2 : 0)}
           </Fact>
-          <Fact icon={`${HUD_PATH}relogio.png`} label={formatDate(state.day)}>
+          <Fact icon={`${HUD_PATH}barra-relogio.png`} label={formatDate(state.day)}>
             {formatClock(session.world.hour)}
           </Fact>
         </dl>
@@ -156,7 +156,7 @@ export function TownHud({ session, onCamp, onLeave }: Props) {
         <div className="game-menu-backdrop" onClick={() => setOpen(null)}>
           <div className="town-card town-panel" role="dialog" aria-label={PANEL_TITLES[panel]} onClick={(e) => e.stopPropagation()}>
             <h2>{PANEL_TITLES[panel]}</h2>
-            {panel === 'estatisticas' ? <Statistics session={session} place={place} /> : <p>{PENDING[panel]}</p>}
+            <div className="stat-block">{panel === 'estatisticas' ? <Statistics session={session} place={place} /> : <p>{PENDING[panel]}</p>}</div>
             <button className="town-item town-close" title="Fechar (Esc)" onClick={() => setOpen(null)}>
               Fechar
             </button>
