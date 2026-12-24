@@ -2961,3 +2961,105 @@ body,
     linear-gradient(rgba(10, 7, 6, 0.35), rgba(10, 7, 6, 0.35)) padding-box,
     var(--fundo-card) -60px -30px / 384px 256px padding-box;
 }
+
+/* Títulos das seções de equipamento e carga na mesma placa da loja. A placa fica atrás, para o texto poder
+   passar por cima das pontas quando a coluna é estreita. */
+.equip-screen:not(.market-screen) .equip-panel > h3 {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  padding: 0.55rem 0.7rem;
+  line-height: 1.2;
+  color: #e9d9b0;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 1rem;
+  text-shadow: 0 2px 0 #120b08, 0 -1px 0 #120b08, 1px 0 0 #120b08, -1px 0 0 #120b08;
+}
+.equip-screen:not(.market-screen) .equip-panel > h3::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-style: solid;
+  border-width: 12px 28px;
+  border-image: var(--botao-grande) 6 14 / 12px 28px repeat;
+  background: var(--botao-miolo) 0 0 / 288px 96px padding-box;
+  image-rendering: pixelated;
+}
+.equip-screen:not(.market-screen) .equip-body > h3 {
+  align-self: center;
+  min-width: min(20rem, 100%);
+}
+/* Moldura dos cards mais encorpada. */
+.equip-screen:not(.market-screen) :is(.equip-member, .equip-slot, .equip-item:not(.cargo-categories *)),
+.market-screen .equip-item:is(.market-item, .market-tile) {
+  border-width: 9px;
+  border-image: var(--loja-item) 7 / 9px stretch;
+}
+/* Atributos em blocos com fundo próprio, rebaixado e quase liso: o texto não encosta na parede de chapas. */
+.stat-block {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0.4rem;
+  border-style: solid;
+  border-width: 6px;
+  border-image: var(--loja-quadro) 6 / 6px stretch;
+  background:
+    linear-gradient(rgba(12, 9, 8, 0.72), rgba(12, 9, 8, 0.72)) padding-box,
+    var(--fundo-card) -40px -20px / 384px 256px padding-box;
+  image-rendering: pixelated;
+}
+.stat-block.stat-skills {
+  flex: 1;
+  min-height: 0;
+}
+.stat-block h4 {
+  padding: 0 0 0.3rem;
+  border-top: none;
+  border-bottom: 2px solid rgba(168, 120, 74, 0.5);
+}
+.market-screen .equip-item:is(.market-item, .market-tile) {
+  border-width: 7px;
+  border-image: var(--loja-item) 7 / 7px stretch;
+}
+.equip-screen:not(.market-screen) > .equip-stats {
+  padding-inline: 0;
+}
+.stat-block .skill-attrs + .num {
+  min-width: 1.4rem;
+}
+.stat-block .equip-skills {
+  padding-right: 0.2rem;
+  overflow-x: hidden;
+}
+/* Janela baixa: as perícias mantêm um tamanho útil e a coluna inteira rola. */
+@media (max-height: 760px) {
+  .equip-screen > .equip-stats {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #a8784a transparent;
+  }
+  .equip-stats .stat-skills {
+    flex: 1 0 13rem;
+  }
+}
+@media (max-width: 1180px) {
+  .equip-screen:not(.market-screen) .equip-panel > h3 {
+    padding-inline: 0.2rem;
+    font-size: 0.85rem;
+    letter-spacing: 0;
+  }
+  .equip-screen:not(.market-screen) .equip-members > h3 {
+    padding-inline: 0;
+    font-size: 0.75rem;
+  }
+  .equip-screen:not(.market-screen) .equip-members > h3::before {
+    border-width: 10px;
+    border-image: var(--botao-pequeno) 5 / 10px repeat;
+  }
+  .stat-block .camp-row {
+    font-size: 0.9rem;
+  }
+}

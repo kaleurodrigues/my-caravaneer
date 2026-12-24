@@ -112,98 +112,104 @@ function Stats({ member, onDistribute }: { member: PlayerData; onDistribute: (dr
   return (
     <section className={`equip-panel equip-stats${draft ? ' distributing' : ''}`} aria-label="Atributos">
       <h3>{draft ? 'Distribuir pontos' : 'Atributos'}</h3>
-      <div className="equip-status" title="Experiência para o próximo nível">
-        <div className="camp-row">
-          <span>Nível {level}</span>
-          <span className="num">
-            {into}/{need} XP
-          </span>
-        </div>
-        <div className="equip-bar">
-          <div className="fill-xp" style={{ width: `${(into / need) * 100}%` }} />
-        </div>
-      </div>
-      {draft ? (
-        <div aria-live="polite">
+      <div className="stat-block">
+        <div className="equip-status" title="Experiência para o próximo nível">
           <div className="camp-row">
-            <span>Pontos de atributo</span>
-            <span className="num">{left.attribute}</span>
+            <span>Nível {level}</span>
+            <span className="num">
+              {into}/{need} XP
+            </span>
           </div>
-          <div className="camp-row">
-            <span>Pontos de perícia</span>
-            <span className="num">{left.skill}</span>
+          <div className="equip-bar">
+            <div className="fill-xp" style={{ width: `${(into / need) * 100}%` }} />
           </div>
         </div>
-      ) : (
-        (left.attribute > 0 || left.skill > 0) && (
-          <HudButton title="Distribuir os pontos de nível" onClick={() => setDraft(emptyAllocation())}>
-            Distribuir pontos
-          </HudButton>
-        )
-      )}
-      {!draft && (
-        <div>
-          {STATUS.map((s) => {
-            const { now, max } = statusOf(member, s.id);
-            return (
-              <div key={s.id} className="equip-status" title={s.hint}>
-                <div className="camp-row">
-                  <span>{s.label}</span>
-                  <span className="num">
-                    {Math.round(now)}/{max}
-                  </span>
-                </div>
-                <div className="equip-bar">
-                  <div className={`fill-${s.id}`} style={{ width: `${max > 0 ? (now / max) * 100 : 0}%` }} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-      <div className="equip-attributes">
-        {ATTRIBUTES.map((a) => (
-          <div key={a.id} className="camp-row" title={a.hint}>
-            <AttributeName id={a.id} />
-            {draft ? (
-              <PointButtons
-                label={a.label}
-                value={shown.attributes[a.id]}
-                changed={!!draft.attributes[a.id]}
-                canAdd={canRaiseAttribute(member, draft, a.id)}
-                onChange={change('attributes', a.id)}
-              />
-            ) : (
-              <span className="num">{member.attributes[a.id]}</span>
-            )}
+        {draft ? (
+          <div aria-live="polite">
+            <div className="camp-row">
+              <span>Pontos de atributo</span>
+              <span className="num">{left.attribute}</span>
+            </div>
+            <div className="camp-row">
+              <span>Pontos de perícia</span>
+              <span className="num">{left.skill}</span>
+            </div>
           </div>
-        ))}
+        ) : (
+          (left.attribute > 0 || left.skill > 0) && (
+            <HudButton title="Distribuir os pontos de nível" onClick={() => setDraft(emptyAllocation())}>
+              Distribuir pontos
+            </HudButton>
+          )
+        )}
+        {!draft && (
+          <div>
+            {STATUS.map((s) => {
+              const { now, max } = statusOf(member, s.id);
+              return (
+                <div key={s.id} className="equip-status" title={s.hint}>
+                  <div className="camp-row">
+                    <span>{s.label}</span>
+                    <span className="num">
+                      {Math.round(now)}/{max}
+                    </span>
+                  </div>
+                  <div className="equip-bar">
+                    <div className={`fill-${s.id}`} style={{ width: `${max > 0 ? (now / max) * 100 : 0}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
-      {drawback && !draft && (
-        <div className="camp-row equip-drawback" title={drawback.hint}>
-          <span>Desvantagem</span>
-          <span className="num">{drawback.label}</span>
+      <div className="stat-block">
+        <div className="equip-attributes">
+          {ATTRIBUTES.map((a) => (
+            <div key={a.id} className="camp-row" title={a.hint}>
+              <AttributeName id={a.id} />
+              {draft ? (
+                <PointButtons
+                  label={a.label}
+                  value={shown.attributes[a.id]}
+                  changed={!!draft.attributes[a.id]}
+                  canAdd={canRaiseAttribute(member, draft, a.id)}
+                  onChange={change('attributes', a.id)}
+                />
+              ) : (
+                <span className="num">{member.attributes[a.id]}</span>
+              )}
+            </div>
+          ))}
         </div>
-      )}
-      <h4>Perícias</h4>
-      <div className="equip-scroll equip-skills" tabIndex={0} role="group" aria-label="Perícias">
-        {skills.map((s) => (
-          <div key={s.id} className={`camp-row${s.id === member.specialty ? ' specialty' : ''}`} title={`${s.id === member.specialty ? 'Especialidade · ' : ''}${attributeLabel(s.main)} (principal) e ${attributeLabel(s.second)}`}>
-            <span>{s.label}</span>
-            <SkillAttributes id={s.id} />
-            {draft ? (
-              <PointButtons
-                label={s.label}
-                value={skillOf(shown, s.id)}
-                changed={!!draft.skills[s.id]}
-                canAdd={canRaiseSkill(member, draft, s.id)}
-                onChange={change('skills', s.id)}
-              />
-            ) : (
-              <span className="num">{skillOf(member, s.id)}</span>
-            )}
+        {drawback && !draft && (
+          <div className="camp-row equip-drawback" title={drawback.hint}>
+            <span>Desvantagem</span>
+            <span className="num">{drawback.label}</span>
           </div>
-        ))}
+        )}
+      </div>
+      <div className="stat-block stat-skills">
+        <h4>Perícias</h4>
+        <div className="equip-scroll equip-skills" tabIndex={0} role="group" aria-label="Perícias">
+          {skills.map((s) => (
+            <div key={s.id} className={`camp-row${s.id === member.specialty ? ' specialty' : ''}`} title={`${s.id === member.specialty ? 'Especialidade · ' : ''}${attributeLabel(s.main)} (principal) e ${attributeLabel(s.second)}`}>
+              <span>{s.label}</span>
+              <SkillAttributes id={s.id} />
+              {draft ? (
+                <PointButtons
+                  label={s.label}
+                  value={skillOf(shown, s.id)}
+                  changed={!!draft.skills[s.id]}
+                  canAdd={canRaiseSkill(member, draft, s.id)}
+                  onChange={change('skills', s.id)}
+                />
+              ) : (
+                <span className="num">{skillOf(member, s.id)}</span>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
       {draft && (
         <div className="points-actions">

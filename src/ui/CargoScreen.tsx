@@ -239,40 +239,42 @@ export function CargoScreen({ session, onClose }: Props) {
 
       <section className="equip-panel cargo-side" aria-label="Peso e categorias">
         <h3>Peso</h3>
-        <div>
-          <div className={`cargo-total${over > 0 ? ' short' : ''}`}>
-            {kg(weight)} de {kg(limit)}
-          </div>
-          <div className="equip-bar">
-            <div className={over > 0 ? 'fill-saude' : 'fill-moral'} style={{ width: `${limit > 0 ? Math.min(100, (weight / limit) * 100) : 100}%` }} />
-          </div>
-          {over > 0 && <div className="short">{kg(over)} acima do limite. {slowText(session.loadPace)}.</div>}
-        </div>
-        <div>
-          {TRANSPORT_IDS.filter((id) => TRANSPORTS[id].kind !== 'cart' && TRANSPORTS[id].kind !== 'herd' && session.transports[id]).map((id) => {
-            const n = session.transports[id]!;
-            const { plural, load, kind } = TRANSPORTS[id];
-            const stopped = kind === 'vehicle' && session.supplies.fuel <= 0;
-            return (
-              <div className={`camp-row${stopped ? ' short' : ''}`} key={id} title={stopped ? 'Sem combustível, não ajuda a carregar' : `${kg(load)} cada`}>
-                <span>
-                  {plural} ({n})
-                </span>
-                <span className="num">{kg(stopped ? 0 : n * load)}</span>
-              </div>
-            );
-          })}
-          {carts > 0 && (
-            <div className="camp-row" title="O que as carroças somam à carga dos animais">
-              <span>Carroças ({carts})</span>
-              <span className="num">+{kg(cartGain(session.transports))}</span>
+        <div className="stat-block">
+          <div>
+            <div className={`cargo-total${over > 0 ? ' short' : ''}`}>
+              {kg(weight)} de {kg(limit)}
             </div>
-          )}
-          <div className="camp-row" title="O que sobra da carga pessoal depois do que cada um veste">
-            <span>Pessoas ({session.crew})</span>
-            <span className="num">{kg(membersLoad(session.members))}</span>
+            <div className="equip-bar">
+              <div className={over > 0 ? 'fill-saude' : 'fill-moral'} style={{ width: `${limit > 0 ? Math.min(100, (weight / limit) * 100) : 100}%` }} />
+            </div>
+            {over > 0 && <div className="short">{kg(over)} acima do limite. {slowText(session.loadPace)}.</div>}
           </div>
-          {!Object.values(session.transports).some((n) => n > 0) && <div className="equip-muted">Nenhum transporte</div>}
+          <div>
+            {TRANSPORT_IDS.filter((id) => TRANSPORTS[id].kind !== 'cart' && TRANSPORTS[id].kind !== 'herd' && session.transports[id]).map((id) => {
+              const n = session.transports[id]!;
+              const { plural, load, kind } = TRANSPORTS[id];
+              const stopped = kind === 'vehicle' && session.supplies.fuel <= 0;
+              return (
+                <div className={`camp-row${stopped ? ' short' : ''}`} key={id} title={stopped ? 'Sem combustível, não ajuda a carregar' : `${kg(load)} cada`}>
+                  <span>
+                    {plural} ({n})
+                  </span>
+                  <span className="num">{kg(stopped ? 0 : n * load)}</span>
+                </div>
+              );
+            })}
+            {carts > 0 && (
+              <div className="camp-row" title="O que as carroças somam à carga dos animais">
+                <span>Carroças ({carts})</span>
+                <span className="num">+{kg(cartGain(session.transports))}</span>
+              </div>
+            )}
+            <div className="camp-row" title="O que sobra da carga pessoal depois do que cada um veste">
+              <span>Pessoas ({session.crew})</span>
+              <span className="num">{kg(membersLoad(session.members))}</span>
+            </div>
+            {!Object.values(session.transports).some((n) => n > 0) && <div className="equip-muted">Nenhum transporte</div>}
+          </div>
         </div>
         <h3>Mostrar</h3>
         <div className="cargo-categories">
