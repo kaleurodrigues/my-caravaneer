@@ -3136,3 +3136,25 @@ body,
 .town-panel .stat-block {
   padding: 0.4rem 0.8rem;
 }
+/* Na cidade há pouco texto em cada bloco: a chapa aparece quase sem escurecer, um pedaço diferente em cada um. */
+.town-card .stat-block,
+.town-status > div:nth-child(n) {
+  background:
+    linear-gradient(rgba(12, 9, 8, 0.12), rgba(12, 9, 8, 0.12)) padding-box,
+    var(--fundo-card) var(--pedaco, -84px -170px) / 384px 256px padding-box;
+}
+.town-status > div:nth-child(1) {
+  --pedaco: -210px -90px;
+}
+.town-status > div:nth-child(2) {
+  --pedaco: -132px -108px;
+}
+.town-status > div:nth-child(3) {
+  --pedaco: -20px -150px;
+}
+/* A lista de estatísticas é texto corrido: um pouco mais escura. */
+.town-panel .stat-block {
+  background:
+    linear-gradient(rgba(12, 9, 8, 0.4), rgba(12, 9, 8, 0.4)) padding-box,
+    var(--fundo-card) 0 0 / 384px 256px padding-box;
+}
