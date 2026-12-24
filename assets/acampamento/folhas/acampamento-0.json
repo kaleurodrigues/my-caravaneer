@@ -1,0 +1,65 @@
+{
+ "text": "Sheet of separate objects of a desert caravan camp: big patched canvas command tent, open workshop awning with a workbench and tools, weapon rack with a chest, pile of wooden crates, barrels and sacks, hitching rail with saddles, water trough, hay bale, stone campfire ring with logs, log seat, small sleeping tents of worn canvas with patches and ropes, rocks, dry bush. Materials: faded beige canvas, old wood, rope, rusty scrap metal.",
+ "at": {
+  "tenda": [
+   3,
+   3
+  ],
+  "oficina": [
+   131,
+   3
+  ],
+  "barraca": [
+   275,
+   3
+  ],
+  "barraca-1": [
+   383,
+   35
+  ],
+  "barraca-2": [
+   231,
+   91
+  ],
+  "cargas": [
+   127,
+   103
+  ],
+  "equipamento": [
+   351,
+   107
+  ],
+  "transportes": [
+   3,
+   151
+  ],
+  "cocho": [
+   3,
+   3
+  ],
+  "fardo": [
+   103,
+   3
+  ],
+  "fogueira": [
+   383,
+   3
+  ],
+  "tronco": [
+   455,
+   3
+  ],
+  "arbusto": [
+   259,
+   3
+  ],
+  "pedra-0": [
+   3,
+   39
+  ],
+  "pedra-1": [
+   147,
+   3
+  ]
+ }
+}

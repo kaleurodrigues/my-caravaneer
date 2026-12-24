@@ -1,11 +1,15 @@
-"""Desenha os objetos do acampamento por código (sem PixelLab), em pixel art isométrica 2:1.
+"""Desenha por código os moldes dos objetos do acampamento, em pixel art isométrica 2:1.
+
+O PixelLab redesenha os moldes por cima, na mesma forma (tools/27_acampamento_pixellab.py); as sombras, a
+chama e o manifesto daqui vão direto para o jogo.
 
 Cada objeto é um modelo de voxels de 1 pixel: na tela, x anda para a direita e para baixo,
 y para a esquerda e para baixo, z para cima. A luz vem de cima à esquerda e cada material
 usa 4 tons e um contorno da paleta do docs/estilo-visual.md.
 
 Uso: python3 tools/09_acampamento.py
-Saída: public/sprites/acampamento/<objeto>.png, <objeto>-sombra.png e manifest.json, que guarda
+Saída: assets/acampamento/base/<objeto>.png e, em public/sprites/acampamento, <objeto>-sombra.png e
+manifest.json, que guarda
 o ponto de cada imagem que encosta no centro do chão do objeto.
 """
 import json
@@ -140,6 +144,9 @@ def pattern(m, x, y, z):
     return 0
 
 
+BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "acampamento", "base")
+
+
 def render(name, model):
     v = model.v
     surf = [p for p in v if (p[0] + 1, p[1], p[2]) not in v or (p[0], p[1] + 1, p[2]) not in v or (p[0], p[1], p[2] + 1) not in v]
@@ -189,7 +196,8 @@ def render(name, model):
         elif any(depth[a] - depth[q] > 9 for a in around):
             t = min(3, t + 1)  # encostado em algo que está na frente
         img.putpixel((q[0] - x0, q[1] - y0), RAMPS[v[p]][t] + (255,))
-    save(name, img)
+    os.makedirs(BASE, exist_ok=True)
+    img.save(os.path.join(BASE, name + ".png"))
     save(name + "-sombra", shade)
     return {"w": w, "h": h, "x": -x0, "y": -y0}
 

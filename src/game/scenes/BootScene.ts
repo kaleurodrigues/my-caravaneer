@@ -25,7 +25,7 @@ export class BootScene extends Phaser.Scene {
       }
     }
     for (const { key, path } of iconFiles()) this.load.image(key, path);
-    // Objetos do acampamento e as sombras deles (tools/09_acampamento.py).
+    // Objetos do acampamento e as sombras deles (tools/09_acampamento.py e 27_acampamento_pixellab.py).
     this.load.json('camp-manifest', 'sprites/acampamento/manifest.json');
     // Construções das localidades (tools/13_cidades.py).
     this.load.json('town-manifest', 'sprites/cidades/manifest.json');

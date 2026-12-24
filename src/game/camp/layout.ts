@@ -57,7 +57,7 @@ export interface CampLayout {
 /** Artes que o acampamento usa, para carregar uma vez cada. */
 export const CAMP_ART = [
   'tenda', 'oficina', 'equipamento', 'fogueira', 'cargas', 'transportes', 'cocho', 'fardo',
-  'tronco', 'barraca', 'pedra-0', 'pedra-1', 'arbusto',
+  'tronco', 'barraca', 'barraca-1', 'barraca-2', 'pedra-0', 'pedra-1', 'arbusto',
 ];
 
 /** Onde o personagem do jogador fica, junto da fogueira. */
@@ -84,6 +84,8 @@ const PENS = [
   { x: 576, y: -110 },
   { x: 576, y: 94 },
 ];
+/** As barracas mudam a cor da lona, para o acampamento cheio não repetir a mesma. */
+const TENT_ARTS = ['barraca', 'barraca-1', 'barraca-2', 'barraca-2', 'barraca', 'barraca-1'];
 /** Onde fica cada barraca, em pixels da arte, na ordem em que são montadas. */
 const TENTS = [
   { x: -460, y: 20 },
@@ -108,7 +110,7 @@ export function screenToCamp(x: number, y: number): { tx: number; ty: number } {
 
 /** Setor das barracas: uma para cada 5 membros. */
 function tentSector(members: number): CampObject[] {
-  return TENTS.slice(0, tentsFor(members)).map((p) => ({ art: 'barraca', ...screenToCamp(p.x, p.y) }));
+  return TENTS.slice(0, tentsFor(members)).map((p, i) => ({ art: TENT_ARTS[i], ...screenToCamp(p.x, p.y) }));
 }
 
 /** Setor dos transportes: um curral para cada 3 lugares. */
