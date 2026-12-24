@@ -12,6 +12,8 @@ export const hudVars = {
   '--hud-botao': `url(${import.meta.env.BASE_URL}sprites/loja/filtro.png)`,
   // Parede de chapas atrás de todos os menus (tools/22_fundo_chapas.py).
   '--fundo-chapas': `url(${import.meta.env.BASE_URL}sprites/loja/fundo.png)`,
+  // Fundo dos cards (tools/25_fundo_cards.py).
+  '--fundo-card': `url(${import.meta.env.BASE_URL}sprites/loja/card.png)`,
   // Chapa dos botões (tools/23_chapa_botoes.py).
   ...Object.fromEntries(['miolo', 'grande', 'pequeno'].map((name) => [`--botao-${name}`, `url(${import.meta.env.BASE_URL}sprites/loja/botao-${name}.png)`])),
   // Peças da tela de loja (public/sprites/loja).
@@ -31,6 +33,7 @@ export function preloadPanels(): void {
   preloaded = [
     import.meta.env.BASE_URL + 'sprites/loja/painel.png',
     import.meta.env.BASE_URL + 'sprites/loja/fundo.png',
+    import.meta.env.BASE_URL + 'sprites/loja/card.png',
     ...['miolo', 'grande', 'pequeno'].map((name) => `${import.meta.env.BASE_URL}sprites/loja/botao-${name}.png`),
     ...['placa', 'atributo-vigor', 'atributo-reflexos', 'atributo-pontaria', 'atributo-astucia'].map((name) => HUD_PATH + name + '.png'),
   ].map((src) => Object.assign(new Image(), { src }));

@@ -2933,3 +2933,31 @@ body,
 .market-screen .market-filter .equip-item img {
   object-fit: contain;
 }
+
+/* Fundo dos cards: chapa velha com manchas, riscos e ferrugem (tools/25_fundo_cards.py), dentro da moldura
+   de sempre. Cada card mostra um pedaço diferente, para não parecerem carimbados. */
+.equip-screen:not(.market-screen) :is(.equip-member, .equip-slot, .equip-item:not(.cargo-categories *)),
+.market-screen .equip-item:is(.market-item, .market-tile) {
+  border-image: var(--loja-item) 7 / 6px stretch;
+  background: var(--fundo-card) var(--recorte, 0 0) / 384px 256px padding-box;
+}
+:is(.equip-member, .equip-slot, .equip-item):nth-child(5n + 2) {
+  --recorte: -210px -90px;
+}
+:is(.equip-member, .equip-slot, .equip-item):nth-child(5n + 3) {
+  --recorte: -84px -170px;
+}
+:is(.equip-member, .equip-slot, .equip-item):nth-child(5n + 4) {
+  --recorte: -300px -40px;
+}
+:is(.equip-member, .equip-slot, .equip-item):nth-child(5n + 5) {
+  --recorte: -140px -210px;
+}
+/* O quadro do item é um fundo de caixa: a mesma chapa, na sombra. */
+.equip-screen:not(.market-screen) .item-box,
+.market-screen .market-art {
+  border-image: var(--loja-quadro) 6 / 5px stretch;
+  background:
+    linear-gradient(rgba(10, 7, 6, 0.35), rgba(10, 7, 6, 0.35)) padding-box,
+    var(--fundo-card) -60px -30px / 384px 256px padding-box;
+}
