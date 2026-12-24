@@ -1481,12 +1481,6 @@ body,
   image-rendering: pixelated;
   background: radial-gradient(ellipse 45% 9% at 50% 92%, rgba(20, 10, 6, 0.55) 60%, transparent 62%);
 }
-@media (min-height: 860px) and (min-width: 1400px) {
-  .equip-figure {
-    width: 444px;
-    height: 432px;
-  }
-}
 .equip-turn {
   display: flex;
   align-items: center;
@@ -2773,4 +2767,48 @@ body,
   border-width: 14px;
   border-image: var(--loja-painel) 18 / 14px stretch;
   padding: 0.25rem 0.35rem;
+}
+
+/* Boneco e campos crescem com o painel, sempre em ampliação inteira do sprite (74 x 72 pontos). */
+.equip-screen > .equip-body {
+  container: boneco / size;
+}
+@container boneco (min-width: 640px) and (min-height: 480px) {
+  .equip-screen .equip-figure {
+    width: 370px;
+    height: 360px;
+    margin: 0 -44px;
+  }
+}
+@container boneco (min-width: 800px) and (min-height: 540px) {
+  .equip-screen .equip-figure {
+    width: 444px;
+    height: 432px;
+    margin: 0 -40px;
+  }
+  .equip-screen .equip-doll-row {
+    grid-template-columns: minmax(0, 14rem) auto minmax(0, 14rem);
+  }
+}
+@container boneco (min-width: 900px) and (min-height: 610px) {
+  .equip-screen .equip-figure {
+    width: 518px;
+    height: 504px;
+    margin: 0 -44px;
+  }
+  .equip-screen .equip-doll-row {
+    grid-template-columns: minmax(0, 18rem) auto minmax(0, 18rem);
+  }
+  .equip-screen:not(.market-screen) .equip-slot {
+    gap: 0.9rem;
+    font-size: 1.25rem;
+  }
+  .equip-screen .equip-slot .item-box {
+    width: 88px;
+    height: 88px;
+  }
+  .equip-screen .equip-slot .item-icon {
+    width: 80px;
+    height: 80px;
+  }
 }
