@@ -171,7 +171,7 @@ export abstract class IsoScene extends Phaser.Scene {
     const area = main.map((p) => p.getBounds()).reduce((a, b) => Phaser.Geom.Rectangle.Union(a, b));
     const label = this.add
       .text(area.centerX, area.bottom + 2, station.label, {
-        fontFamily: 'Georgia, serif',
+        fontFamily: "'Jersey 10', Georgia, serif",
         fontSize: '16px',
         fontStyle: 'bold',
         color: '#f2d29b',

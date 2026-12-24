@@ -174,7 +174,7 @@ export class WorldScene extends Phaser.Scene {
     this.compassGfx = this.add.graphics().setDepth(6);
     this.compassText = this.add
       .text(0, 0, '', {
-        fontFamily: 'Georgia, serif',
+        fontFamily: "'Jersey 10', Georgia, serif",
         fontSize: '15px',
         fontStyle: 'bold',
         color: '#ffd27a',
@@ -516,7 +516,7 @@ export class WorldScene extends Phaser.Scene {
     const icon = this.add.image(center(place.x), center(place.y), iconKey(place.faction, place.type, iconVariant(place.id, place.type))).setDepth(3);
     const label = this.add
       .text(center(place.x), center(place.y), place.name, {
-        fontFamily: 'Georgia, serif',
+        fontFamily: "'Jersey 10', Georgia, serif",
         fontSize: '13px',
         color: '#f3d9a4',
         stroke: '#2a1a14',
@@ -588,7 +588,7 @@ export class WorldScene extends Phaser.Scene {
     this.politicalLabels = REGIONS.map((r) =>
       this.add
         .text(center(r.cx), center(r.cy) - 40 * TILE_PX, r.name.toUpperCase(), {
-          fontFamily: 'Georgia, serif',
+          fontFamily: "'Jersey 10', Georgia, serif",
           fontSize: '22px',
           fontStyle: 'bold',
           color: '#fff4dc',
@@ -881,7 +881,7 @@ export class WorldScene extends Phaser.Scene {
       let label = this.stopLabels[i];
       if (!label) {
         label = this.add
-          .text(0, 0, '', { fontFamily: 'Georgia, serif', fontSize: '12px', fontStyle: 'bold', color: '#2a1a14' })
+          .text(0, 0, '', { fontFamily: "'Jersey 10', Georgia, serif", fontSize: '12px', fontStyle: 'bold', color: '#2a1a14' })
           .setOrigin(0.5)
           .setResolution(2)
           .setDepth(4.5);

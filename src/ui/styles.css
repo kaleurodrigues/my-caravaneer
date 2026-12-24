@@ -1,3 +1,12 @@
+/* Fonte do jogo: Jersey 10, pixel e de uso livre (licença em fonts/Jersey10-OFL.txt). Ela é miúda,
+   então entra ampliada; e só tem um peso, então o negrito não é forjado para não borrar os pontos. */
+@font-face {
+  font-family: 'Jersey 10';
+  src: url('./fonts/Jersey10.ttf') format('truetype');
+  size-adjust: 128%;
+  font-display: block;
+}
+
 :root {
   --sand: #f3d9a4;
   --sand-dark: #c9a26b;
@@ -7,8 +16,9 @@
   --gold: #ffd27a;
   /* Contorno escuro em volta de letras claras: lê bem sobre a chapa e sobre o mapa. */
   --text-outline: -1px -1px 0 #2a1a14, 1px -1px 0 #2a1a14, -1px 1px 0 #2a1a14, 1px 1px 0 #2a1a14, 0 2px 0 #2a1a14, 0 0 4px rgba(20, 10, 6, 0.8);
-  font-family: 'Segoe UI', 'Trebuchet MS', Verdana, Arial, sans-serif;
+  font-family: 'Jersey 10', 'Segoe UI', 'Trebuchet MS', Verdana, Arial, sans-serif;
   color: var(--sand);
+  font-synthesis: none;
 }
 
 * {
@@ -2187,7 +2197,7 @@ body,
    atrás de texto e valor o fundo é sempre escuro e liso, e a letra é reta para ler bem.
    ------------------------------------------------------------------------------------------------ */
 .hud > .equip-screen.market-screen {
-  font-family: 'Segoe UI', 'Trebuchet MS', Verdana, Arial, sans-serif;
+  font-family: 'Jersey 10', 'Segoe UI', 'Trebuchet MS', Verdana, Arial, sans-serif;
   color: #ece4d4;
   text-shadow: 0 1px 0 #000;
   border: none;
