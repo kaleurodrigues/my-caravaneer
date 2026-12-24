@@ -27,7 +27,10 @@ export function MainMenu({ saves, onStart }: Props) {
     <div className="main-menu">
       {panel !== 'creator' && (
         <header className="title-block">
-          <h1 className="game-title">{gameInfo.title}</h1>
+          <h1 className="game-title">
+            {gameInfo.title}
+            <img src="sprites/menu/titulo.png" alt="" />
+          </h1>
           <p className="game-subtitle">{gameInfo.subtitle}</p>
         </header>
       )}
