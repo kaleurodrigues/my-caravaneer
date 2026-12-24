@@ -10,9 +10,10 @@ from PIL import Image
 OUT = 'public/sprites/menu/botao-%d.png'
 W, H = 112, 20
 INK = (18, 11, 8)
-# Aço do mais escuro ao mais claro, e ferrugem da funda à viva.
+# Aço do mais escuro ao mais claro, e ferrugem da funda à viva. A ferrugem usa os tons medidos
+# na moldura dos painéis (sprites/loja/painel.png), para não ficar laranja perto do resto do jogo.
 STEEL = [(33, 29, 28), (44, 39, 37), (56, 50, 47), (70, 63, 58), (92, 84, 76), (128, 118, 104)]
-RUST = [(58, 28, 17), (88, 42, 22), (124, 58, 27), (164, 82, 36), (198, 112, 52)]
+RUST = [(52, 35, 28), (76, 51, 40), (98, 64, 48), (120, 78, 54), (142, 97, 64)]
 
 
 def noise(rnd, cw, ch):
