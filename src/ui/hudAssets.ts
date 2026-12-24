@@ -10,6 +10,8 @@ export const HUD_PATH = `${import.meta.env.BASE_URL}sprites/hud/`;
 export const hudVars = {
   '--hud-placa': `url(${HUD_PATH}placa.png)`,
   '--hud-botao': `url(${import.meta.env.BASE_URL}sprites/loja/filtro.png)`,
+  // Parede de chapas atrás de todos os menus (tools/22_fundo_chapas.py).
+  '--fundo-chapas': `url(${import.meta.env.BASE_URL}sprites/loja/fundo.png)`,
   // Peças da tela de loja (public/sprites/loja).
   ...Object.fromEntries(
     ['cesta', 'filtro', 'grade', 'item', 'luz-acesa', 'luz-apagada', 'negociar', 'painel', 'quadro', 'saldo', 'titulo'].map((name) => [
@@ -26,6 +28,7 @@ export function preloadPanels(): void {
   if (preloaded.length) return;
   preloaded = [
     import.meta.env.BASE_URL + 'sprites/loja/painel.png',
+    import.meta.env.BASE_URL + 'sprites/loja/fundo.png',
     ...['placa', 'atributo-vigor', 'atributo-reflexos', 'atributo-pontaria', 'atributo-astucia'].map((name) => HUD_PATH + name + '.png'),
   ].map((src) => Object.assign(new Image(), { src }));
 }

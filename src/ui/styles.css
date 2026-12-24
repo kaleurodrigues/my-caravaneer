@@ -2691,3 +2691,73 @@ body,
   padding-top: 14vh;
   gap: 5vh;
 }
+
+/* ------------------------------------------------------------------------------------------------
+   Fundo dos menus: parede de chapas remendadas em pixel art (tools/22_fundo_chapas.py), ampliada 2x.
+   A moldura fica sem o miolo dela (sem `fill`), que era liso. Cada painel mostra um pedaço
+   diferente da parede. Os itens continuam com chapa lisa, para nome e preço lerem bem.
+   ------------------------------------------------------------------------------------------------ */
+.hud-plate,
+.hud > .equip-screen,
+.equip-panel,
+.market-screen .equip-panel,
+.market-screen .market-basket,
+.hud > .equip-screen.market-screen :is(.market-tip, .market-ask),
+.panel,
+.panel.creator,
+.town-status {
+  background: var(--fundo-chapas) 0 0 / 576px 448px padding-box;
+}
+.hud-plate,
+.market-screen .equip-panel,
+.hud > .equip-screen.market-screen :is(.market-tip, .market-ask) {
+  border-image: var(--loja-painel) 18 / 14px stretch;
+}
+.equip-panel {
+  border-image: var(--loja-titulo) 9 / 8px stretch;
+}
+.panel,
+.panel.creator {
+  border-image: var(--loja-painel) 18 / 24px stretch;
+}
+.panel.creator::before {
+  content: none;
+}
+.town-card {
+  border-image: var(--loja-painel) 18 / 16px stretch;
+  background:
+    var(--faixa) top left / 64px 24px repeat-x padding-box,
+    var(--fundo-chapas) -150px -90px / 576px 448px padding-box;
+}
+.town-status {
+  border-image: var(--loja-painel) 18 / 12px stretch;
+  background-position: -40px -210px;
+}
+.equip-screen > .equip-panel:nth-of-type(2n) {
+  background-position: -210px -130px;
+}
+.equip-screen > .equip-panel:nth-of-type(3n) {
+  background-position: -380px -290px;
+}
+/* As cestas ficam no fundo: a mesma parede, escurecida. */
+.market-screen .market-basket {
+  border-image: var(--loja-cesta) 14 / 12px stretch;
+  background:
+    linear-gradient(rgba(12, 8, 6, 0.5), rgba(12, 8, 6, 0.5)) padding-box,
+    var(--fundo-chapas) -90px -170px / 576px 448px padding-box;
+}
+/* Sobre a textura, o texto apagado fica um pouco mais claro e todo texto tem contorno escuro. */
+.equip-panel .equip-muted,
+.market-screen .equip-muted {
+  color: #d3cab8;
+}
+.hud-plate,
+.equip-panel,
+.panel,
+.panel.creator,
+.town-card {
+  text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000;
+}
+.market-screen .market-basket ~ .market-basket {
+  background-position: 0 0, -330px -40px;
+}
