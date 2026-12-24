@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import gameInfo from '../data/game.json';
 import { createNewGameState, type SaveManager } from '../save/saveManager';
 import { CharacterCreator, type PlayerCharacter } from './CharacterCreator';
 import { CreditsPanel } from './CreditsPanel';
+import { preloadPanels } from './hudAssets';
 import { LoadGamePanel } from './LoadGamePanel';
 import { OptionsPanel } from './OptionsPanel';
 
@@ -17,6 +18,7 @@ interface Props {
 export function MainMenu({ saves, onStart }: Props) {
   const [panel, setPanel] = useState<Panel>('main');
   const hasSaves = saves.hasSaves();
+  useEffect(preloadPanels, []);
 
   // Cada novo jogo ganha um save próprio, então não há o que sobrescrever.
   const startNewGame = (player: PlayerCharacter) => {

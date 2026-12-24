@@ -18,3 +18,14 @@ export const hudVars = {
     ]),
   ),
 } as CSSProperties;
+
+/** Imagens dos painéis do menu inicial. Ficam guardadas aqui para o navegador não descartar. */
+let preloaded: HTMLImageElement[] = [];
+/** Baixa a moldura e os ícones dos painéis antes de abrir um, para nada aparecer depois do painel. */
+export function preloadPanels(): void {
+  if (preloaded.length) return;
+  preloaded = [
+    import.meta.env.BASE_URL + 'sprites/loja/painel.png',
+    ...['placa', 'atributo-vigor', 'atributo-reflexos', 'atributo-pontaria', 'atributo-astucia'].map((name) => HUD_PATH + name + '.png'),
+  ].map((src) => Object.assign(new Image(), { src }));
+}

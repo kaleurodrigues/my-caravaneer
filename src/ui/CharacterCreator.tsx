@@ -238,8 +238,11 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
       <h2>Criar personagem</h2>
       <div className="creator-body">
         <div className="creator-preview">
-          <canvas ref={preview} className="preview-canvas" style={{ width: PREVIEW_W, height: PREVIEW_H }} />
-          {!sprites && <p className="muted">{error ? 'Não foi possível carregar os sprites.' : 'Carregando…'}</p>}
+          {/* O aviso fica por cima do quadro: se ocupasse espaço, o painel encolheria ao terminar de carregar. */}
+          <div className="preview-frame">
+            <canvas ref={preview} className="preview-canvas" style={{ width: PREVIEW_W, height: PREVIEW_H }} />
+            {!sprites && <p className="preview-status">{error ? 'Não foi possível carregar os sprites.' : 'Carregando…'}</p>}
+          </div>
           <div className="preview-controls">
             <button className="menu-button small" aria-label="Girar para a esquerda" onClick={() => setDirIndex((i) => (i + 7) % 8)}>
               ⟲

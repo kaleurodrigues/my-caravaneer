@@ -913,7 +913,22 @@ body,
   align-items: center;
   gap: 0.5rem;
 }
+.preview-frame {
+  position: relative;
+}
+.preview-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+  color: var(--ink);
+  text-shadow: none;
+}
 .preview-canvas {
+  display: block;
   /* A borda fica por fora, para o canvas não ser encolhido alguns pixels (borrava a arte). */
   box-sizing: content-box;
   image-rendering: pixelated;
