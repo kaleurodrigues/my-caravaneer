@@ -2490,6 +2490,45 @@ body,
 .equip-muted {
   color: #b9b0a0;
 }
+/* Equipamento e carga: campos, membros e itens usam a chapa e o quadro dos itens da loja. */
+.equip-screen:not(.market-screen) :is(.equip-member, .equip-slot, .equip-item) {
+  border-style: solid;
+  border-width: 6px;
+  border-image: var(--loja-item) 7 fill / 6px stretch;
+  border-radius: 0;
+  background: none;
+  image-rendering: pixelated;
+}
+.equip-screen:not(.market-screen) :is(.equip-member, .equip-slot, .equip-item):hover {
+  filter: brightness(1.35);
+}
+.equip-screen:not(.market-screen) :is(.equip-member, .equip-slot, .equip-item).on {
+  outline: 2px solid #f2c14e;
+  outline-offset: -3px;
+}
+.equip-screen:not(.market-screen) .item-box {
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: 5px;
+  border-image: var(--loja-quadro) 6 fill / 5px stretch;
+  background: none;
+  image-rendering: pixelated;
+}
+/* Em janela estreita o retrato é mais largo que o campo: corta os ombros, sem cobrir a borda. */
+.equip-screen:not(.market-screen) .equip-member {
+  overflow: hidden;
+  padding: 0.2rem 0;
+}
+/* O desenho pode passar por cima da borda do quadro, para ficar centralizado e do mesmo tamanho. */
+.equip-screen:not(.market-screen) .item-box .item-icon {
+  margin: -5px;
+}
+.equip-screen:not(.market-screen) .equip-slot {
+  padding: 0.1rem 0.15rem;
+}
+.equip-screen:not(.market-screen) .equip-slot-text strong {
+  color: #f2c14e;
+}
 /* Menu da localidade: moldura de aço, com a faixa da facção no alto. */
 .town-card {
   border: 16px solid transparent;
