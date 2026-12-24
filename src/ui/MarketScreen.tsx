@@ -203,7 +203,7 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
           <div className="market-filter" role="group" aria-label={side === 'give' ? 'Filtrar a sua carga' : 'Filtrar a loja'}>
             {categories.map((c) => (
               <button key={c.id} className={`equip-item${c === filter ? ' on' : ''}`} title={c.label} aria-label={c.label} aria-pressed={c === filter} onClick={() => setChosen((now) => ({ ...now, [side]: c.id }))}>
-                <img src={`${import.meta.env.BASE_URL}sprites/loja/filtro-${c.id}.png`} alt="" />
+                <img src={`${import.meta.env.BASE_URL}sprites/loja/icone-${c.id}.png`} alt="" />
               </button>
             ))}
           </div>

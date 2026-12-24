@@ -2400,16 +2400,6 @@ body,
   border-width: 7px;
   border-image: var(--loja-filtro) 8 fill / 7px stretch;
 }
-.market-screen .hud-button.market-deal::before {
-  border-width: 8px;
-  border-image: var(--loja-negociar) 8 fill / 8px stretch;
-}
-.market-screen .hud-button.market-deal span {
-  padding: 0.1rem 0.5rem;
-  background: #1b1816;
-  border: 1px solid #000;
-  color: #ffd76a;
-}
 /* Informações sob o mouse e a escolha da quantidade. */
 .hud > .equip-screen.market-screen .market-tip,
 .hud > .equip-screen.market-screen .market-ask {
@@ -2827,7 +2817,7 @@ body,
   background: var(--botao-miolo) 0 0 / 288px 96px padding-box;
 }
 .ui-layer .menu-button.small::before,
-.ui-layer .hud-button:not(.market-deal)::before {
+.ui-layer .hud-button::before {
   border-width: 10px;
   border-image: var(--botao-pequeno) 5 / 10px repeat;
   background: var(--botao-miolo) -40px -20px / 288px 96px padding-box;
@@ -2842,7 +2832,7 @@ body,
 .menu-button.small {
   padding: 0.45em 1.05em;
 }
-.hud-button:not(.small, .market-deal, :has(.hud-icon), .hud-zoom *) {
+.hud-button:not(.small, :has(.hud-icon), .hud-zoom *) {
   padding: 0 0.95rem;
 }
 .ui-layer .menu-button:is(:hover, .active):not(:disabled) {
@@ -2871,4 +2861,75 @@ body,
     padding: 0;
     font-size: 0.95rem;
   }
+}
+
+/* Negociar é a ação principal da loja: chapa grande, com ferrugem e rebites, e texto dourado. */
+.ui-layer .hud-button.market-deal::before {
+  border-width: 12px 28px;
+  border-image: var(--botao-grande) 6 14 / 12px 28px repeat;
+}
+.market-screen .hud-button.market-deal:not(:disabled) {
+  color: #ffd873;
+}
+/* Placas de título da loja e o saldo do negócio, na mesma chapa. O saldo é mais escuro: é mostrador, não botão. */
+.market-screen .equip-panel h3 {
+  border-width: 12px 28px;
+  border-image: var(--botao-grande) 6 14 / 12px 28px repeat;
+  background: var(--botao-miolo) 0 0 / 288px 96px padding-box;
+  padding: 0.1rem 0;
+  text-shadow: 0 2px 0 #120b08, 0 -1px 0 #120b08, 1px 0 0 #120b08, -1px 0 0 #120b08;
+}
+.market-screen .market-net {
+  border-width: 10px;
+  border-image: var(--botao-pequeno) 5 / 10px repeat;
+  background:
+    linear-gradient(rgba(12, 8, 6, 0.6), rgba(12, 8, 6, 0.6)) padding-box,
+    var(--botao-miolo) 0 0 / 288px 96px padding-box;
+  padding: 0 0.6rem;
+}
+/* Categorias da carga e filtros da loja: botões como os outros. O escolhido fica escuro, com texto dourado. */
+.equip-screen :is(.cargo-categories, .market-filter) .equip-item {
+  position: relative;
+  isolation: isolate;
+  border: none;
+  background: none;
+  color: #f4e8cc;
+  opacity: 1;
+  text-shadow: 0 2px 0 #120b08, 0 -1px 0 #120b08, 1px 0 0 #120b08, -1px 0 0 #120b08;
+}
+.equip-screen .cargo-categories .equip-item {
+  padding: 0.65rem 0.9rem;
+}
+.equip-screen :is(.cargo-categories, .market-filter) .equip-item::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-style: solid;
+  border-width: 10px;
+  border-image: var(--botao-pequeno) 5 / 10px repeat;
+  background: var(--botao-miolo) -40px -20px / 288px 96px padding-box;
+  image-rendering: pixelated;
+}
+.equip-screen :is(.cargo-categories, .market-filter) .equip-item:hover::before {
+  filter: brightness(1.35);
+}
+.equip-screen :is(.cargo-categories, .market-filter) .equip-item.on::before {
+  filter: brightness(0.62);
+}
+.equip-screen .cargo-categories .equip-item:is(:hover, .on) {
+  color: #ffd873;
+}
+.equip-screen :is(.cargo-categories, .market-filter) .equip-item.on {
+  outline: 2px solid #f2c14e;
+  outline-offset: 0;
+  filter: none;
+}
+.market-screen .market-filter .equip-item {
+  width: 2.7rem;
+  height: 2.5rem;
+  padding: 5px;
+}
+.market-screen .market-filter .equip-item img {
+  object-fit: contain;
 }
