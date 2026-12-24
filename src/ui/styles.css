@@ -2578,16 +2578,14 @@ body,
 
 /* Menu inicial na identidade do jogo: a cena escurecida em marrom, o nome num letreiro de pixels
    comido de ferrugem e os botões de aço, soltos sobre a cena. */
-.main-menu {
-  isolation: isolate;
+.game-canvas.menu-scene canvas {
+  filter: sepia(0.75) saturate(0.55) brightness(0.5) contrast(1.1);
 }
-.main-menu::before {
+.game-canvas.menu-scene::after {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: -1;
   pointer-events: none;
-  backdrop-filter: sepia(0.75) saturate(0.55) brightness(0.5) contrast(1.1);
   background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(26, 15, 10, 0.25), rgba(26, 15, 10, 0.82));
 }
 .main-menu > .title-block {

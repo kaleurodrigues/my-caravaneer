@@ -96,6 +96,7 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.darken();
     for (const key of ['menu-fundo', 'menu-meio', 'menu-frente']) {
       if (!this.textures.exists(key)) this.textures.createCanvas(key, 1, 1);
     }
@@ -122,6 +123,21 @@ export class MainMenuScene extends Phaser.Scene {
     });
 
     gameEvents.emit('ready');
+  }
+
+  /**
+   * Liga o escurecimento da cena (`.menu-scene` no CSS). Quem liga é a cena, e não os botões do
+   * React, para as cores claras não aparecerem enquanto o jogo abre ou o mundo é gerado.
+   */
+  private darken(): void {
+    const holder = this.game.canvas.parentElement;
+    holder?.classList.add('menu-scene');
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      // Só tira depois que a próxima cena desenhou, senão o menu pisca claro por um quadro.
+      this.game.events.once(Phaser.Core.Events.POST_RENDER, () => {
+        if (!this.scene.isActive()) holder?.classList.remove('menu-scene');
+      });
+    });
   }
 
   update(_time: number, delta: number): void {
