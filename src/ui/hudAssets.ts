@@ -38,6 +38,8 @@ export function preloadPanels(): void {
     import.meta.env.BASE_URL + 'sprites/loja/painel.png',
     import.meta.env.BASE_URL + 'sprites/loja/fundo.png',
     import.meta.env.BASE_URL + 'sprites/loja/card.png',
+    import.meta.env.BASE_URL + 'sprites/loja/cesta.png',
+    import.meta.env.BASE_URL + 'sprites/loja/item.png',
     ...PLATE_IMAGES.map((name) => `${import.meta.env.BASE_URL}sprites/loja/chapa-${name}.png`),
     ...['placa', 'atributo-vigor', 'atributo-reflexos', 'atributo-pontaria', 'atributo-astucia'].map((name) => HUD_PATH + name + '.png'),
   ].map((src) => Object.assign(new Image(), { src }));
