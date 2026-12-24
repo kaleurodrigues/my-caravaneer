@@ -2600,3 +2600,8 @@ body,
 .main-menu > .menu-buttons {
   width: min(320px, 80vw);
 }
+/* Título e botões mais para o meio da tela, entre o céu e a caravana. */
+.main-menu:not(:has(.creator)) {
+  padding-top: 14vh;
+  gap: 5vh;
+}
