@@ -2550,3 +2550,41 @@ body,
 .zoom-knob {
   box-shadow: 0 0 4px rgba(242, 193, 78, 0.8);
 }
+
+/* Menu inicial: os botões seguem o pôr do sol da cena (céu roxo, areia e sol), e não o aço das outras telas. */
+.main-menu > .menu-buttons .menu-button {
+  color: var(--sand);
+  text-shadow: 0 2px 0 rgba(40, 14, 34, 0.9);
+  letter-spacing: 0.04em;
+  filter: drop-shadow(0 4px 0 rgba(40, 14, 34, 0.55));
+}
+.main-menu > .menu-buttons .menu-button::before {
+  border: 2px solid var(--sand);
+  border-image: none;
+  background: linear-gradient(180deg, rgba(86, 38, 78, 0.86), rgba(58, 24, 52, 0.9));
+  box-shadow:
+    inset 0 0 0 2px rgba(40, 14, 34, 0.9),
+    inset 0 0 0 3px rgba(240, 180, 110, 0.35);
+}
+.main-menu > .menu-buttons .menu-button::after {
+  inset: 7px;
+  background: linear-gradient(180deg, rgba(255, 200, 140, 0.14), transparent 45%);
+}
+.main-menu > .menu-buttons .menu-button:hover:not(:disabled),
+.main-menu > .menu-buttons .menu-button:focus-visible {
+  color: #3a1834;
+  text-shadow: none;
+  outline: none;
+}
+.main-menu > .menu-buttons .menu-button:hover:not(:disabled)::before,
+.main-menu > .menu-buttons .menu-button:focus-visible::before {
+  filter: none;
+  background: linear-gradient(180deg, #ffe08a, #f2a65a);
+  border-color: #fff1c4;
+  box-shadow: inset 0 0 0 2px rgba(150, 70, 40, 0.55);
+}
+.main-menu > .menu-buttons .menu-button:hover:not(:disabled)::after,
+.main-menu > .menu-buttons .menu-button:focus-visible::after {
+  filter: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), transparent 45%);
+}
