@@ -2610,8 +2610,38 @@ body,
   color: #f2c14e;
   opacity: 1;
 }
+/* Os botões são chapas em pixel art, uma diferente para cada (tools/21_botoes_pixel.py),
+   ampliadas 3x: 112 x 20 pontos viram 336 x 60. */
 .main-menu > .menu-buttons {
-  width: min(320px, 80vw);
+  width: 336px;
+  gap: 0.75rem;
+}
+.main-menu > .menu-buttons .menu-button {
+  height: 60px;
+  padding: 0;
+  font-size: 1.45rem;
+  color: #f4e8cc;
+  text-shadow: 0 3px 0 #120b08, 0 -2px 0 #120b08, 2px 0 0 #120b08, -2px 0 0 #120b08;
+}
+.main-menu > .menu-buttons .menu-button::before {
+  border: 0;
+  background: var(--chapa) 0 0 / 100% 100% no-repeat;
+}
+.main-menu > .menu-buttons .menu-button::after {
+  content: none;
+}
+.main-menu > .menu-buttons .menu-button:hover:not(:disabled) {
+  color: #ffd873;
+}
+.main-menu > .menu-buttons .menu-button:hover:not(:disabled)::before {
+  filter: brightness(1.35);
+}
+.main-menu > .menu-buttons .menu-button:disabled {
+  opacity: 1;
+  color: #8d8070;
+}
+.main-menu > .menu-buttons .menu-button:disabled::before {
+  filter: grayscale(0.6) brightness(0.6);
 }
 /* Título e botões mais para o meio da tela, entre o céu e a caravana. */
 .main-menu:not(:has(.creator)) {

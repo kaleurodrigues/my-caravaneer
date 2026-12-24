@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import gameInfo from '../data/game.json';
 import { createNewGameState, type SaveManager } from '../save/saveManager';
 import { CharacterCreator, type PlayerCharacter } from './CharacterCreator';
@@ -14,6 +14,9 @@ interface Props {
   /** Entra no jogo com o save escolhido (ou recém-criado). */
   onStart: (saveId: string) => void;
 }
+
+/** Chapa de cada botão do menu: public/sprites/menu/botao-N.png. */
+const plate = (n: number) => ({ '--chapa': `url(${import.meta.env.BASE_URL}sprites/menu/botao-${n}.png)` }) as CSSProperties;
 
 export function MainMenu({ saves, onStart }: Props) {
   const [panel, setPanel] = useState<Panel>('main');
@@ -39,16 +42,16 @@ export function MainMenu({ saves, onStart }: Props) {
 
       {panel === 'main' && (
         <nav className="menu-buttons" aria-label="Menu principal">
-          <button className="menu-button" onClick={() => setPanel('creator')} autoFocus>
+          <button className="menu-button" style={plate(1)} onClick={() => setPanel('creator')} autoFocus>
             Novo jogo
           </button>
-          <button className="menu-button" onClick={() => setPanel('load')} disabled={!hasSaves}>
+          <button className="menu-button" style={plate(2)} onClick={() => setPanel('load')} disabled={!hasSaves}>
             Carregar jogo
           </button>
-          <button className="menu-button" onClick={() => setPanel('options')}>
+          <button className="menu-button" style={plate(3)} onClick={() => setPanel('options')}>
             Opções
           </button>
-          <button className="menu-button" onClick={() => setPanel('credits')}>
+          <button className="menu-button" style={plate(4)} onClick={() => setPanel('credits')}>
             Créditos
           </button>
         </nav>
