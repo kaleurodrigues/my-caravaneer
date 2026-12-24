@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { hudVars } from './ui/hudAssets';
 import { createGame } from './game/createGame';
 import { gameEvents } from './game/events';
@@ -8,6 +8,7 @@ import { CampHud } from './ui/CampHud';
 import { DevPanel } from './ui/DevPanel';
 import { GameOver } from './ui/GameOver';
 import { MainMenu } from './ui/MainMenu';
+import { varyPlates } from './ui/plates';
 import { TownHud } from './ui/TownHud';
 import { WorldHud } from './ui/WorldHud';
 
@@ -19,6 +20,8 @@ const SCENES = { menu: 'MainMenu', world: 'World', camp: 'Camp', town: 'Town' } 
 
 export function App() {
   const gameParent = useRef<HTMLDivElement>(null);
+  const uiLayer = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => varyPlates(uiLayer.current!), []);
   const [mode, setMode] = useState<Mode>('loading');
   /** Partida em andamento no mapa-múndi; grava no save de onde veio. */
   const [session, setSession] = useState<WorldSession | null>(null);
@@ -106,7 +109,7 @@ export function App() {
   return (
     <div className="app" style={hudVars}>
       <div ref={gameParent} className="game-canvas" />
-      <div className="ui-layer">
+      <div ref={uiLayer} className="ui-layer">
         {mode === 'menu' && !generating && <MainMenu saves={saves} onStart={play} />}
         {generating && <div className="world-loading">Desenhando o mundo…</div>}
         {mode === 'world' && session && <WorldHud session={session} onExit={exitToMenu} onCamp={openCamp} />}

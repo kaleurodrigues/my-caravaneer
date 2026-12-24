@@ -2813,14 +2813,14 @@ body,
 }
 .ui-layer .menu-button::before {
   border-width: 12px 28px;
-  border-image: var(--botao-grande) 6 14 / 12px 28px repeat;
-  background: var(--botao-miolo) 0 0 / 288px 96px padding-box;
+  border-image: var(--grande, var(--chapa-grande-1)) 6 14 / 12px 28px repeat;
+  background: var(--chapa-miolo) var(--miolo, 0 0) / 576px 192px padding-box;
 }
 .ui-layer .menu-button.small::before,
 .ui-layer .hud-button::before {
   border-width: 10px;
-  border-image: var(--botao-pequeno) 5 / 10px repeat;
-  background: var(--botao-miolo) -40px -20px / 288px 96px padding-box;
+  border-image: var(--pequena, var(--chapa-pequena-1)) 5 / 10px repeat;
+  background: var(--chapa-miolo) var(--miolo, -40px -20px) / 576px 192px padding-box;
 }
 .ui-layer .menu-button {
   color: #f4e8cc;
@@ -2866,7 +2866,7 @@ body,
 /* Negociar é a ação principal da loja: chapa grande, com ferrugem e rebites, e texto dourado. */
 .ui-layer .hud-button.market-deal::before {
   border-width: 12px 28px;
-  border-image: var(--botao-grande) 6 14 / 12px 28px repeat;
+  border-image: var(--grande, var(--chapa-grande-1)) 6 14 / 12px 28px repeat;
 }
 .market-screen .hud-button.market-deal:not(:disabled) {
   color: #ffd873;
@@ -2874,17 +2874,17 @@ body,
 /* Placas de título da loja e o saldo do negócio, na mesma chapa. O saldo é mais escuro: é mostrador, não botão. */
 .market-screen .equip-panel h3 {
   border-width: 12px 28px;
-  border-image: var(--botao-grande) 6 14 / 12px 28px repeat;
-  background: var(--botao-miolo) 0 0 / 288px 96px padding-box;
+  border-image: var(--grande, var(--chapa-grande-1)) 6 14 / 12px 28px repeat;
+  background: var(--chapa-miolo) var(--miolo, 0 0) / 576px 192px padding-box;
   padding: 0.1rem 0;
   text-shadow: 0 2px 0 #120b08, 0 -1px 0 #120b08, 1px 0 0 #120b08, -1px 0 0 #120b08;
 }
 .market-screen .market-net {
   border-width: 10px;
-  border-image: var(--botao-pequeno) 5 / 10px repeat;
+  border-image: var(--pequena, var(--chapa-pequena-1)) 5 / 10px repeat;
   background:
     linear-gradient(rgba(12, 8, 6, 0.6), rgba(12, 8, 6, 0.6)) padding-box,
-    var(--botao-miolo) 0 0 / 288px 96px padding-box;
+    var(--chapa-miolo) var(--miolo, 0 0) / 576px 192px padding-box;
   padding: 0 0.6rem;
 }
 /* Categorias da carga e filtros da loja: botões como os outros. O escolhido fica escuro, com texto dourado. */
@@ -2907,8 +2907,8 @@ body,
   z-index: -1;
   border-style: solid;
   border-width: 10px;
-  border-image: var(--botao-pequeno) 5 / 10px repeat;
-  background: var(--botao-miolo) -40px -20px / 288px 96px padding-box;
+  border-image: var(--pequena, var(--chapa-pequena-1)) 5 / 10px repeat;
+  background: var(--chapa-miolo) var(--miolo, -40px -20px) / 576px 192px padding-box;
   image-rendering: pixelated;
 }
 .equip-screen :is(.cargo-categories, .market-filter) .equip-item:hover::before {
@@ -2983,8 +2983,8 @@ body,
   z-index: -1;
   border-style: solid;
   border-width: 12px 28px;
-  border-image: var(--botao-grande) 6 14 / 12px 28px repeat;
-  background: var(--botao-miolo) 0 0 / 288px 96px padding-box;
+  border-image: var(--grande, var(--chapa-grande-1)) 6 14 / 12px 28px repeat;
+  background: var(--chapa-miolo) var(--miolo, 0 0) / 576px 192px padding-box;
   image-rendering: pixelated;
 }
 .equip-screen:not(.market-screen) .equip-body > h3 {
@@ -3057,7 +3057,7 @@ body,
   }
   .equip-screen:not(.market-screen) .equip-members > h3::before {
     border-width: 10px;
-    border-image: var(--botao-pequeno) 5 / 10px repeat;
+    border-image: var(--pequena, var(--chapa-pequena-1)) 5 / 10px repeat;
   }
   .stat-block .camp-row {
     font-size: 0.9rem;
@@ -3102,8 +3102,8 @@ body,
   z-index: -1;
   border-style: solid;
   border-width: 10px;
-  border-image: var(--botao-pequeno) 5 / 10px repeat;
-  background: var(--botao-miolo) -40px -20px / 288px 96px padding-box;
+  border-image: var(--pequena, var(--chapa-pequena-1)) 5 / 10px repeat;
+  background: var(--chapa-miolo) var(--miolo, -40px -20px) / 576px 192px padding-box;
   image-rendering: pixelated;
 }
 .town-item:is(:hover, :focus-visible) {
@@ -3157,4 +3157,60 @@ body,
   background:
     linear-gradient(rgba(12, 9, 8, 0.4), rgba(12, 9, 8, 0.4)) padding-box,
     var(--fundo-card) 0 0 / 384px 256px padding-box;
+}
+
+/* Cada botão e placa de título recebe uma versão da chapa (src/ui/plates.ts): outra moldura, com parafusos,
+   amassados e cantos enferrujados próprios, e outro pedaço do miolo, com manchas e riscos diferentes. */
+[data-chapa='1'] {
+  --grande: var(--chapa-grande-1);
+  --pequena: var(--chapa-pequena-1);
+  --miolo: 0px 0px;
+}
+[data-chapa='2'] {
+  --grande: var(--chapa-grande-2);
+  --pequena: var(--chapa-pequena-2);
+  --miolo: -310px -50px;
+}
+[data-chapa='3'] {
+  --grande: var(--chapa-grande-3);
+  --pequena: var(--chapa-pequena-3);
+  --miolo: -130px -110px;
+}
+[data-chapa='4'] {
+  --grande: var(--chapa-grande-4);
+  --pequena: var(--chapa-pequena-4);
+  --miolo: -440px -20px;
+}
+[data-chapa='5'] {
+  --grande: var(--chapa-grande-5);
+  --pequena: var(--chapa-pequena-5);
+  --miolo: -220px -150px;
+}
+[data-chapa='6'] {
+  --grande: var(--chapa-grande-6);
+  --pequena: var(--chapa-pequena-6);
+  --miolo: -70px -70px;
+}
+[data-chapa='7'] {
+  --grande: var(--chapa-grande-7);
+  --pequena: var(--chapa-pequena-7);
+  --miolo: -380px -120px;
+}
+[data-chapa='8'] {
+  --grande: var(--chapa-grande-8);
+  --pequena: var(--chapa-pequena-8);
+  --miolo: -500px -80px;
+}
+/* Opções da cidade e categorias da carga têm largura para os parafusos. */
+.town-item::before,
+.equip-screen .cargo-categories .equip-item::before {
+  border-width: 12px 28px;
+  border-image: var(--grande, var(--chapa-grande-1)) 6 14 / 12px 28px repeat;
+}
+.town-item {
+  padding: 0 1.15rem;
+}
+.panel {
+  scrollbar-width: thin;
+  scrollbar-color: #a8784a transparent;
 }
