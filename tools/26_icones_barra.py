@@ -1,4 +1,4 @@
-"""Ícones da barra de informações: objetos velhos de lona, latão e aço, em 16 x 16 pontos, mostrados 2x
+"""Ícones da barra de informações e do menu da cidade: objetos velhos de lona, latão e aço, em 16 x 16 pontos, mostrados 2x
 (o mesmo tamanho de ponto das chapas). Cada letra é uma cor da paleta.
 Uso: python3 tools/26_icones_barra.py
 """
@@ -12,6 +12,7 @@ PAL = {
     'r': (98, 36, 27), 'R': (146, 54, 38), 'S': (184, 82, 56),                             # vermelho gasto
     'g': (56, 57, 37), 'G': (86, 88, 54), 'H': (124, 125, 78),                             # verde militar
     'W': (228, 214, 180),
+    'q': (138, 92, 62), 'Q': (188, 134, 92),                                               # pele
 }
 ICONS = {
     'relogio': """
@@ -140,6 +141,93 @@ k322222ed222211k
 k322222d2222b11k
 k2111111111baa1k
 .kkkkkkkkkkkkkk.""",
+    # Menu da cidade.
+    'estatisticas': """
+...........kkkk.
+..........kedcck
+..........kdccbk
+......kkkkkdccbk
+.....k433kkdccbk
+.....k322kkdcabk
+.....k322kkdccbk
+.kkkkk322kkdccbk
+kSRRrk32akkdccbk
+kRRRrk322kkdcbbk
+kRRarka22kkdccbk
+kRRRrk321kkaccbk
+kRrrrk211kkbbbak
+kkkkkkkkkkkkkkkk
+k44333332222211k
+kkkkkkkkkkkkkkkk""",
+    'contratar': """
+....kkkkk.......
+...kpooonk......
+..kkbbbbakk.....
+.kpooooonnmk....
+..kkQQQQqkk.....
+...kQkQkqk..kk..
+...kQQQQqk.kdbk.
+...kRSRRrk.kdbk.
+..kkRRRrkkkkdbkk
+.knokRrkonkeeddk
+kpoookkoonkdccbk
+kpoooooonnkkdbkk
+knooooonnmkkdbk.
+knobbbbbamk.kk..
+knnnnnnnmmk.....
+kkkkkkkkkkk.....""",
+    'industrias': """
+.kkkk...........
+.k43k..kkkk.....
+.kSRk..k43k.....
+.k32k..kSRk.....
+.k32k..k32k.....
+.k32k..k32k.....
+.k32k.kk32k.kkk.
+.k32kkdk32kkdck.
+.k32kddk32kddckk
+kddddddddddddcck
+kckkcckkcckkccbk
+kceecceecceeccbk
+kccccccccccccbbk
+kbbabbbbbbbkkbak
+kbbbbbbbabbkkbak
+kkkkkkkkkkkkkkkk""",
+    'caravana': """
+......k..k......
+......kbbk......
+.......kk.......
+......kpnk......
+.....kpoonk.....
+.....kpoonk.....
+....kpokknnk....
+....kpokknnk....
+...kpok11knnk...
+...kpok11knnk...
+..kpook11knnmk..
+..kpok1111knmk..
+.kpook1111knnmk.
+kkoonk1111knnmkk
+kakkkkkkkkkkkkak
+.k............k.""",
+    'partir': """
+.kkkkkkkkkkkk...
+kedddddddddddk..
+kdcccbccccccbcck
+kdckkkkkkkkcccbk
+kcccccccbcccbak.
+kcbbbbbbbbbbak..
+.kkkkkkkkkkkk...
+......k43k......
+......k32k......
+......k32k......
+......k32k......
+......k3ak......
+......k32k......
+....kkk32kkk....
+...kcbbbbbbak...
+...kkkkkkkkkk...
+""",
 }
 for name, art in ICONS.items():
     rows = art.strip('\n').split('\n')
@@ -150,4 +238,5 @@ for name, art in ICONS.items():
         for x, ch in enumerate(row):
             if ch != '.':
                 img.putpixel((x + (16 - w) // 2, y + (16 - h) // 2), (*PAL[ch], 255))
-    img.save(f'public/sprites/hud/barra-{name}.png')
+    folder = 'hud/barra' if list(ICONS).index(name) < 8 else 'menu-cidade/opcao'
+    img.save(f'public/sprites/{folder}-{name}.png')

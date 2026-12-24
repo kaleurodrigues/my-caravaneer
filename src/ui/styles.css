@@ -2089,17 +2089,13 @@ body,
   margin-top: 0.6rem;
   color: var(--cor);
 }
+/* 16 pontos mostrados 2x, como os da barra do mapa (tools/26_icones_barra.py). */
 .town-icon {
   flex: none;
-  width: 24px;
-  height: 24px;
-  background: currentColor;
-  -webkit-mask: var(--icone) center / contain no-repeat;
-  mask: var(--icone) center / contain no-repeat;
+  width: 32px;
+  height: 32px;
   image-rendering: pixelated;
-}
-.town-item .town-icon {
-  color: var(--cor);
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.55));
 }
 .town-status {
   display: grid;
@@ -3213,4 +3209,7 @@ body,
 .panel {
   scrollbar-width: thin;
   scrollbar-color: #a8784a transparent;
+}
+.town-menu .town-item {
+  height: 2.8rem;
 }

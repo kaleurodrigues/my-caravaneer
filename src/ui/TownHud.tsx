@@ -38,11 +38,6 @@ const PENDING: Partial<Record<Panel, string>> = {
 const MENU_PATH = `${import.meta.env.BASE_URL}sprites/menu-cidade/`;
 const art = (name: string) => `url("${MENU_PATH}${name}.png")`;
 
-/** Ícone de uma cor só, pintado com a cor do texto. */
-function MenuIcon({ name }: { name: string }) {
-  return <i className="town-icon" style={{ '--icone': art(`icone-${name}`) } as CSSProperties} aria-hidden />;
-}
-
 /** Um dado da placa de baixo: ícone, nome e valor. */
 function Fact({ icon, label, over, children }: { icon: string; label: string; over?: boolean; children: ReactNode }) {
   return (
@@ -57,7 +52,7 @@ function Fact({ icon, label, over, children }: { icon: string; label: string; ov
 function MenuItem({ icon, title, className = '', onClick, children }: { icon: string; title: string; className?: string; onClick: () => void; children: ReactNode }) {
   return (
     <button className={`town-item ${className}`} title={title} onClick={onClick}>
-      <MenuIcon name={icon} />
+      <img className="town-icon" src={`${MENU_PATH}opcao-${icon}.png`} alt="" />
       <span>{children}</span>
     </button>
   );
