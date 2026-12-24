@@ -1,4 +1,5 @@
 import { hash2 } from '../world/noise';
+import { TRANSPORTS, TRANSPORT_IDS, type Transport, type TransportCount, type TransportId } from '../items/transports';
 import { MAX_MEMBERS, MAX_TRANSPORTS, tentsFor } from './limits';
 
 /**
@@ -23,10 +24,12 @@ export interface CampStation {
   objects: CampObject[];
 }
 
-export interface CampCamel {
+export interface CampTransport {
+  id: TransportId;
   tx: number;
   ty: number;
-  flip: boolean;
+  /** Para onde olha, em oitavos de volta a partir do leste, no sentido horário. */
+  heading: number;
 }
 
 export interface Rect {
@@ -45,7 +48,7 @@ export interface Trodden {
 
 export interface CampLayout {
   stations: CampStation[];
-  camels: CampCamel[];
+  transports: CampTransport[];
   /** Enfeites em volta: não abrem nada. */
   decor: CampObject[];
   /** Tudo por onde a câmera pode andar, em pixels da arte. */
@@ -72,10 +75,10 @@ const PEN_OBJECTS: CampObject[] = [
   { art: 'fardo', tx: 5.9, ty: -3.1 },
   { art: 'cocho', tx: 8.1, ty: 0.5 },
 ];
-const PEN_CAMELS: CampCamel[] = [
-  { tx: 3.5, ty: -0.4, flip: false },
-  { tx: 6.1, ty: -0.8, flip: true },
-  { tx: 6.1, ty: 1.9, flip: false },
+const PEN_ANIMALS = [
+  { tx: 3.5, ty: -0.4, heading: 0 },
+  { tx: 6.1, ty: -0.8, heading: 3 },
+  { tx: 6.1, ty: 1.9, heading: 1 },
 ];
 /** Onde fica cada curral, em pixels da arte: os mais perto da área comum enchem primeiro. */
 const PENS = [
@@ -84,6 +87,10 @@ const PENS = [
   { x: 576, y: -110 },
   { x: 576, y: 94 },
 ];
+/** Pátio das carroças e dos veículos, ao sul dos currais, em pixels da arte. O que passar disso não é desenhado. */
+const YARD = [0, 1, 2].flatMap((row) => [0, 1, 2, 3].map((col) => ({ x: 470 + col * 150 + (row % 2) * 40, y: 330 + row * 100 })));
+/** Ovelhas e cabras soltas ao norte dos currais: um lugar para cada uma, até seis. */
+const HERD = [0, 1, 2, 3, 4, 5].map((i) => ({ x: 480 + i * 74, y: -225 + (i % 2) * 38, heading: [1, 3, 0, 2, 4, 3][i] }));
 /** As barracas mudam a cor da lona, para o acampamento cheio não repetir a mesma. */
 const TENT_ARTS = ['barraca', 'barraca-1', 'barraca-2', 'barraca-2', 'barraca', 'barraca-1'];
 /** Onde fica cada barraca, em pixels da arte, na ordem em que são montadas. */
@@ -113,13 +120,26 @@ function tentSector(members: number): CampObject[] {
   return TENTS.slice(0, tentsFor(members)).map((p, i) => ({ art: TENT_ARTS[i], ...screenToCamp(p.x, p.y) }));
 }
 
-/** Setor dos transportes: um curral para cada 3 lugares. */
-function transportSector(transports: number): { objects: CampObject[]; camels: CampCamel[] } {
-  const count = Math.min(transports, MAX_TRANSPORTS);
-  const pens = PENS.slice(0, Math.max(1, Math.ceil(count / PEN_CAMELS.length))).map((p) => screenToCamp(p.x, p.y));
+/** Os transportes de um tipo, um por um. */
+const each = (counts: TransportCount, kind: Transport['kind']): TransportId[] =>
+  TRANSPORT_IDS.filter((id) => TRANSPORTS[id].kind === kind).flatMap((id) => Array<TransportId>(counts[id] ?? 0).fill(id));
+
+/** Setor dos transportes: um curral para cada 3 animais, o pátio das carroças e dos veículos, e a criação solta. */
+function transportSector(counts: TransportCount): { objects: CampObject[]; transports: CampTransport[] } {
+  const animals = each(counts, 'animal').slice(0, MAX_TRANSPORTS);
+  const pens = PENS.slice(0, Math.max(1, Math.ceil(animals.length / PEN_ANIMALS.length))).map((p) => screenToCamp(p.x, p.y));
+  const stalls = pens.flatMap((d) => PEN_ANIMALS.map((c) => ({ ...c, tx: c.tx + d.tx, ty: c.ty + d.ty })));
   return {
     objects: pens.flatMap((d) => PEN_OBJECTS.map((o) => ({ ...o, tx: o.tx + d.tx, ty: o.ty + d.ty }))),
-    camels: pens.flatMap((d) => PEN_CAMELS.map((c) => ({ ...c, tx: c.tx + d.tx, ty: c.ty + d.ty }))).slice(0, count),
+    transports: [
+      ...animals.map((id, i) => ({ id, ...stalls[i] })),
+      ...[...each(counts, 'vehicle'), ...each(counts, 'cart')]
+        .slice(0, YARD.length)
+        .map((id, i) => ({ id, ...screenToCamp(YARD[i].x, YARD[i].y), heading: i % 2 ? 3 : 1 })),
+      ...each(counts, 'herd')
+        .slice(0, HERD.length)
+        .map((id, i) => ({ id, ...screenToCamp(HERD[i].x, HERD[i].y), heading: HERD[i].heading })),
+    ],
   };
 }
 
@@ -134,11 +154,11 @@ const toPoints = (list: { tx: number; ty: number }[]) => list.map((o) => campToS
 
 /** Tudo que o acampamento cheio ocupa: define o tamanho do mapa e onde não vai enfeite. */
 function fullCamp(): { x: number; y: number }[] {
-  const pens = transportSector(MAX_TRANSPORTS);
+  const pens = transportSector({ camelo: MAX_TRANSPORTS });
   const paths = PATHS.flatMap(({ from, to }) =>
     [0, 0.25, 0.5, 0.75, 1].map((t) => ({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t })),
   );
-  return [...toPoints([...COMMON.flatMap((s) => s.objects), CAMP_FIRE, ...tentSector(MAX_MEMBERS), ...pens.objects, ...pens.camels]), ...paths];
+  return [...toPoints([...COMMON.flatMap((s) => s.objects), CAMP_FIRE, ...tentSector(MAX_MEMBERS), ...pens.objects, ...pens.transports]), ...YARD, ...HERD, ...paths];
 }
 
 /** Elipse de areia pisada em volta de um grupo de objetos. */
@@ -153,9 +173,9 @@ function areaAround(points: { x: number; y: number }[]) {
  * Monta o acampamento para a caravana atual. O mapa já tem o tamanho do acampamento cheio,
  * então nada muda de lugar quando a caravana cresce.
  */
-export function campLayout(members: number, transports: number): CampLayout {
+export function campLayout(members: number, counts: TransportCount): CampLayout {
   const tents = tentSector(members);
-  const { objects, camels } = transportSector(transports);
+  const { objects, transports } = transportSector(counts);
   const stations: CampStation[] = [
     ...COMMON,
     { id: 'membros', label: 'Membros', objects: tents },
@@ -168,10 +188,10 @@ export function campLayout(members: number, transports: number): CampLayout {
   const y = Math.floor(Math.min(...ys) - MARGIN.y);
   const bounds = { x, y, width: Math.ceil(Math.max(...xs) + MARGIN.x) - x, height: Math.ceil(Math.max(...ys) + MARGIN.y) - y };
   const trodden = {
-    areas: [toPoints(COMMON.flatMap((s) => s.objects)), toPoints(tents), toPoints([...objects, ...camels])].map(areaAround),
+    areas: [toPoints(COMMON.flatMap((s) => s.objects)), toPoints(tents), toPoints([...objects, ...transports])].map(areaAround),
     paths: PATHS,
   };
-  return { stations, camels, decor: [{ art: 'tronco', tx: 1.3, ty: -0.15 }, ...scatter(bounds, full)], bounds, trodden };
+  return { stations, transports, decor: [{ art: 'tronco', tx: 1.3, ty: -0.15 }, ...scatter(bounds, full)], bounds, trodden };
 }
 
 /** Pedras e arbustos espalhados pela areia, sempre nos mesmos lugares e longe dos objetos. */

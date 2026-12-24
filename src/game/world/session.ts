@@ -274,9 +274,6 @@ export class WorldSession {
     return true;
   }
 
-  get camels(): number {
-    return this.transports.camelo ?? 0;
-  }
   get supplies(): Supplies {
     return this.state.supplies!;
   }

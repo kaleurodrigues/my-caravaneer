@@ -1,17 +1,18 @@
 import Phaser from 'phaser';
-import { CAMP_FIRE, CAMP_PLAYER, campLayout, campToScreen, type CampCamel, type CampStationId } from '../camp/layout';
+import { CAMP_FIRE, CAMP_PLAYER, campLayout, campToScreen, type CampStationId, type CampTransport } from '../camp/layout';
 import { gameEvents } from '../events';
+import { TRANSPORT_SHEETS, transportFps, transportFrame, transportKey } from '../items/transportSprites';
 import type { WorldSession } from '../world/session';
 import { pixelShadowTexture } from './drawing';
 import { DEPTH, IsoScene, type Drawn } from './IsoScene';
 
 const GLOW_KEY = 'camp-brilho';
 const FLAME_FRAMES = 6;
-const CAMEL_KEY = 'camelo-andando-leste-0';
 
 /** Acampamento da caravana em visão isométrica: cada objeto abre uma parte da gestão. */
 export class CampScene extends IsoScene {
   private glow!: Phaser.GameObjects.Image;
+  private herd: { transport: CampTransport; image: Phaser.GameObjects.Image }[] = [];
 
   constructor() {
     super('Camp');
@@ -20,15 +21,15 @@ export class CampScene extends IsoScene {
   protected build(session: WorldSession) {
     // Só em desenvolvimento: permite inspecionar a cena pelo console (window.__acampamento).
     if (import.meta.env.DEV) (globalThis as { __acampamento?: CampScene }).__acampamento = this;
-    // Só o camelo tem arte; os outros transportes ficam só no painel até terem a sua.
-    const plan = campLayout(session.crew, session.camels);
+    const plan = campLayout(session.crew, session.transports);
+    this.herd = [];
     for (const o of [CAMP_FIRE, ...plan.decor]) this.place(o.art, o.tx, o.ty);
     this.lightFire();
     for (const station of plan.stations) {
       const parts: Drawn[] = station.objects.map((o) => this.place(o.art, o.tx, o.ty));
       // O nome fica embaixo do objeto principal: a primeira barraca, o primeiro curral.
       const main = parts.slice(0, station.id === 'transportes' ? 3 : 1);
-      if (station.id === 'transportes') parts.push(...plan.camels.map((c) => this.placeCamel(c)));
+      if (station.id === 'transportes') parts.push(...plan.transports.map((t) => this.placeTransport(t)));
       this.addStation(station, parts, main);
     }
     void this.placePlayer(CAMP_PLAYER, 'membros');
@@ -39,14 +40,14 @@ export class CampScene extends IsoScene {
     gameEvents.emit('camp-open', id as CampStationId);
   }
 
-  protected trim(part: Drawn): { x: number; y: number } {
-    // O quadro do camelo tem muita margem vazia em volta do desenho.
-    return part.texture.key === CAMEL_KEY ? { x: 22, y: 28 } : { x: 0, y: 0 };
-  }
-
   update(time: number, delta: number): void {
     super.update(time, delta);
     if (!this.session) return;
+    // Cada animal respira no seu tempo; quem ainda não tem a animação fica parado.
+    this.herd.forEach(({ transport: { id, heading }, image }, i) => {
+      const { frame, flip } = transportFrame(id, heading, 'parado', Math.floor((time / 1000) * transportFps.parado) + i * 3);
+      image.setFrame(frame).setFlipX(flip);
+    });
     // De dia o brilho da fogueira quase não aparece; à noite ele tremula em volta dela.
     this.glow.setAlpha((0.12 + this.session.sky.darkness * 0.75) * (0.9 + 0.1 * Math.sin(time / 130) * Math.sin(time / 47)));
   }
@@ -94,15 +95,18 @@ export class CampScene extends IsoScene {
     return GLOW_KEY;
   }
 
-  private placeCamel({ tx, ty, flip }: CampCamel): Phaser.GameObjects.Image {
-    const at = campToScreen(tx, ty);
+  private placeTransport(transport: CampTransport): Phaser.GameObjects.Image {
+    const { id, heading } = transport;
+    const at = campToScreen(transport.tx, transport.ty);
     const x = Math.round(at.x);
     const y = Math.round(at.y);
-    this.add.image(x + 4, y, pixelShadowTexture(this, 76, 20)).setDepth(DEPTH.shadow);
-    return this.add
-      .image(x, y, CAMEL_KEY)
-      .setOrigin(0.5, 107 / 136)
-      .setFlipX(flip)
+    const { foot, height, length } = TRANSPORT_SHEETS[id];
+    this.add.image(x, y - 2, pixelShadowTexture(this, Math.round(length * 0.9), Math.round(length * 0.3))).setDepth(DEPTH.shadow);
+    const image = this.add
+      .image(x, y, transportKey(id), transportFrame(id, heading).frame)
+      .setOrigin(0.5, foot / height)
       .setDepth(y);
+    this.herd.push({ transport, image });
+    return image;
   }
 }

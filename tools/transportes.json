@@ -1,0 +1,176 @@
+{
+ "camelo": {
+  "character_id": "43ccc11d-9ed2-48ba-a457-cccaf382dea8",
+  "animations": {
+   "andando": {
+    "done": [
+     "south",
+     "south-east",
+     "east",
+     "north-east",
+     "north"
+    ],
+    "id": "2d983c29-c484-44a2-b384-7222b9db59ba"
+   },
+   "parado": {
+    "done": [
+     "south",
+     "south-east",
+     "east",
+     "north-east",
+     "north"
+    ],
+    "id": "bf3a4496-ad1f-408b-acc7-92c0cbff8cde"
+   }
+  }
+ },
+ "burro": {
+  "character_id": "f100f655-b911-451e-8157-472c770fdbe3",
+  "animations": {
+   "andando": {
+    "done": [
+     "south-east",
+     "south",
+     "east",
+     "north-east",
+     "north"
+    ],
+    "id": "70da1ab9-ba21-478e-9a15-dfe1e76814f8"
+   },
+   "parado": {
+    "done": [
+     "south-east",
+     "south",
+     "east",
+     "north-east",
+     "north"
+    ],
+    "id": "1bb2c9c3-c8f3-4d40-974e-d7adabb7b2eb"
+   }
+  }
+ },
+ "boi": {
+  "character_id": "cffd556c-0073-43a5-bea8-95207639ee65",
+  "animations": {
+   "andando": {
+    "done": [
+     "south",
+     "south-east",
+     "east",
+     "north-east",
+     "north"
+    ],
+    "id": "a1f33703-4b6b-4728-91bb-102fdb0e071d"
+   },
+   "parado": {
+    "done": [
+     "south",
+     "south-east",
+     "east",
+     "north-east",
+     "north"
+    ],
+    "id": "c178297c-4487-45f8-a0b9-46e1c5477555"
+   }
+  }
+ },
+ "cavalo": {
+  "character_id": "31a117d7-563e-4eff-9555-0ca2c8f427fc",
+  "animations": {
+   "andando": {
+    "done": [
+     "south",
+     "south-east",
+     "east",
+     "north-east",
+     "north"
+    ],
+    "id": "d35797ae-eba9-4db8-a2f1-0e14918913c1"
+   },
+   "parado": {
+    "done": [
+     "south",
+     "south-east",
+     "east",
+     "north-east",
+     "north"
+    ],
+    "id": "a288447f-6c89-4d9a-83d7-bc52ae3cde66"
+   }
+  }
+ },
+ "ovelha": {
+  "character_id": "a915732c-2fbb-40d1-8e4f-ed989751d055",
+  "animations": {
+   "andando": {
+    "done": [
+     "south",
+     "south-east",
+     "east",
+     "north-east",
+     "north"
+    ],
+    "id": "463e70a4-0c57-4bf7-8cf7-36611254d9b9"
+   },
+   "parado": {
+    "done": [
+     "south",
+     "south-east",
+     "east",
+     "north-east",
+     "north"
+    ],
+    "id": "fdac4cf2-02b7-4c7e-b443-e169d83ffbde"
+   }
+  }
+ },
+ "cabra": {
+  "character_id": "596ed09a-27e0-4b87-9c9c-4f3d9771ae43",
+  "animations": {
+   "andando": {
+    "done": [
+     "south",
+     "south-east",
+     "east",
+     "north-east",
+     "north"
+    ],
+    "id": "f3b2d0f7-582b-4f81-8df6-aa6e95888b5c"
+   },
+   "parado": {
+    "done": [
+     "south",
+     "south-east",
+     "east",
+     "north-east",
+     "north"
+    ],
+    "id": "88553ec5-7cfb-4cfd-a139-0b4f55174c59"
+   }
+  }
+ },
+ "carroca-pequena": {
+  "object_id": "bd1d5f0b-89a1-4008-a04c-2fdae3fba5dd"
+ },
+ "carroca-media": {
+  "object_id": "380ba0a5-55a8-4a5b-9ff9-3a09f7e28143"
+ },
+ "carroca-grande": {
+  "object_id": "73a8dbdd-7580-486f-af4d-883cc2b3015f"
+ },
+ "carroca-fibra": {
+  "object_id": "83d082eb-1d3e-49bf-ae85-790920294525"
+ },
+ "vagao-metal": {
+  "object_id": "f5cd7976-6706-4049-af50-f1db836f1b07"
+ },
+ "carro-leve": {
+  "object_id": "c9b2d3bb-d28e-49fe-b657-c738e0687cf4"
+ },
+ "carro-grande": {
+  "object_id": "6d68b1a2-95df-4e5d-a500-0934f3fd7534"
+ },
+ "caminhao": {
+  "object_id": "9455b5a6-5790-4861-8476-0069658103d8"
+ }
+}

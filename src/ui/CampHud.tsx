@@ -148,7 +148,7 @@ export function CampHud({ session, back = 'Voltar ao mapa', onLeave }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const station = campLayout(1, 0).stations.find((s) => s.id === open);
+  const station = campLayout(1, {}).stations.find((s) => s.id === open);
   const Content = open && open !== 'equipamento' && open !== 'cargas' ? CONTENT[open] : null;
   return (
     <div className="hud">

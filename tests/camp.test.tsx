@@ -10,7 +10,7 @@ import { CampHud } from '../src/ui/CampHud';
 
 afterEach(cleanup);
 
-const CAMP_STATIONS = campLayout(1, 3).stations;
+const CAMP_STATIONS = campLayout(1, { camelo: 3 }).stations;
 const session = () => new WorldSession(createNewGameState(), () => {});
 
 describe('acampamento', () => {
@@ -41,7 +41,7 @@ describe('acampamento', () => {
   });
 
   it('carrega todas as artes que usa', () => {
-    const { stations, decor } = campLayout(9, 12);
+    const { stations, decor } = campLayout(9, { camelo: 12 });
     for (const o of [...stations.flatMap((s) => s.objects), ...decor]) expect(CAMP_ART).toContain(o.art);
   });
 
@@ -50,29 +50,33 @@ describe('acampamento', () => {
   it('monta uma barraca para cada 5 membros, até 30 membros', () => {
     expect([1, 5, 6, 10, 11, 30].map(tentsFor)).toEqual([1, 1, 2, 2, 3, 6]);
     expect(tentsFor(99)).toBe(6);
-    for (const n of [1, 5, 6, 30]) expect(objects(campLayout(n, 3), 'membros')).toHaveLength(tentsFor(n));
+    for (const n of [1, 5, 6, 30]) expect(objects(campLayout(n, { camelo: 3 }), 'membros')).toHaveLength(tentsFor(n));
   });
 
   it('mostra todos os transportes, até 10', () => {
-    for (const n of [0, 1, 3, 4, 10]) expect(campLayout(1, n).camels).toHaveLength(n);
-    expect(campLayout(1, 50).camels).toHaveLength(MAX_TRANSPORTS);
+    for (const n of [0, 1, 3, 4, 10]) expect(campLayout(1, { camelo: n }).transports).toHaveLength(n);
+    expect(campLayout(1, { camelo: 50 }).transports).toHaveLength(MAX_TRANSPORTS);
+    // Carroças, veículos e criação aparecem fora dos currais, cada um no seu lugar.
+    const all = campLayout(1, { boi: 2, 'carroca-grande': 2, caminhao: 1, ovelha: 3 }).transports;
+    expect(all.map((t) => t.id).sort()).toEqual(['boi', 'boi', 'caminhao', 'carroca-grande', 'carroca-grande', 'ovelha', 'ovelha', 'ovelha']);
+    expect(new Set(all.map((t) => `${t.tx},${t.ty}`)).size).toBe(all.length);
   });
 
   it('crescer não muda o tamanho do mapa nem o que já estava montado', () => {
-    const small = campLayout(1, 3);
-    const big = campLayout(MAX_MEMBERS, MAX_TRANSPORTS);
+    const small = campLayout(1, { camelo: 3 });
+    const big = campLayout(MAX_MEMBERS, { camelo: MAX_TRANSPORTS });
     expect(big.bounds).toEqual(small.bounds);
     expect(big.decor).toEqual(small.decor);
-    expect(big.camels.slice(0, 3)).toEqual(small.camels);
+    expect(big.transports.slice(0, 3)).toEqual(small.transports);
     expect(objects(big, 'membros')[0]).toEqual(objects(small, 'membros')[0]);
   });
 
   it('separa barracas a oeste, área comum no centro e transportes a leste', () => {
-    const l = campLayout(MAX_MEMBERS, MAX_TRANSPORTS);
+    const l = campLayout(MAX_MEMBERS, { camelo: MAX_TRANSPORTS });
     const xs = (list: { tx: number; ty: number }[]) => list.map((o) => campToScreen(o.tx, o.ty).x);
     const common = ['gerenciamento', 'equipamento', 'oficina', 'cargas'].flatMap((id) => xs(objects(l, id)));
     expect(Math.max(...xs(objects(l, 'membros')))).toBeLessThan(Math.min(...common) - 150);
-    expect(Math.min(...xs(l.camels))).toBeGreaterThan(Math.max(...common) + 150);
+    expect(Math.min(...xs(l.transports))).toBeGreaterThan(Math.max(...common) + 150);
     expect(campToScreen(screenToCamp(70, 46).tx, screenToCamp(70, 46).ty)).toEqual({ x: 70, y: 46 });
   });
 

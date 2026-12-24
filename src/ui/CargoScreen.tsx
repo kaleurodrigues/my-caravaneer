@@ -3,6 +3,7 @@ import { SUPPLY_WEIGHT, membersLoad, supplyUnits, type StockKey } from '../game/
 import { FOODS, FOOD_IDS } from '../game/items/foods';
 import { GOODS, GOOD_IDS } from '../game/items/goods';
 import { EQUIP_SLOTS, ITEM_KINDS, cargoList, wearable } from '../game/items/items';
+import { isSmallArt, productArt } from './productArt';
 import { TRANSPORTS, TRANSPORT_IDS, cartGain, countKind } from '../game/items/transports';
 import type { WorldSession } from '../game/world/session';
 import { HUD_PATH } from './hudAssets';
@@ -27,7 +28,7 @@ interface Entry {
   id: string;
   category: Exclude<CategoryId, 'tudo'>;
   name: string;
-  icon: string;
+  icon?: string;
   amount: number;
   /** Quantidade com a unidade, como "12 L", "3 fardos" ou "2". */
   fmt: (n: number) => string;
@@ -67,8 +68,7 @@ function entries(session: WorldSession): Entry[] {
       id,
       category: 'alimentos',
       name,
-      // Todos com o mesmo ícone até cada um ter a sua arte.
-      icon: `${HUD_PATH}comida.png`,
+      icon: productArt(id)!,
       amount: Math.ceil((session.foods[id]! / unit) * step - 1e-9) / step,
       fmt: (n) => n.toLocaleString('pt-BR'),
       eachWeight: true,
@@ -88,7 +88,7 @@ function entries(session: WorldSession): Entry[] {
       id: r.key,
       category: 'suprimentos',
       name: r.name,
-      icon: `${HUD_PATH}${r.icon}.png`,
+      icon: r.key === 'electricity' ? `${HUD_PATH}${r.icon}.png` : productArt(r.key)!,
       amount: supplyUnits(r.key, session.supplies[r.key]),
       fmt: count ? (n) => `${n} ${n === 1 ? count[0] : count[1]}` : r.fmt,
       eachWeight: !!count,
@@ -101,8 +101,7 @@ function entries(session: WorldSession): Entry[] {
     id,
     category: 'comercio',
     name: GOODS[id].name,
-    // Sem arte própria ainda.
-    icon: `${HUD_PATH}dinheiro.png`,
+    icon: productArt(id)!,
     amount: session.goods[id]!,
     fmt: (n) => `${n}`,
     weight: GOODS[id].weight,
@@ -114,8 +113,7 @@ function entries(session: WorldSession): Entry[] {
     id: item.id,
     category: 'equipamentos',
     name: item.name,
-    // Só os itens de vestir têm arte própria.
-    icon: wearable(item) ? `${import.meta.env.BASE_URL}sprites/itens/${item.id}.png` : `${HUD_PATH}dinheiro.png`,
+    icon: productArt(item.id),
     amount: count,
     fmt: (n) => `${n}`,
     weight: item.weight,
@@ -132,6 +130,12 @@ function entries(session: WorldSession): Entry[] {
   return [...foods, ...supplies, ...goods, ...items];
 }
 
+/** Desenho da peça; arma ou armadura ainda sem arte fica com o quadro vazio. */
+function EntryIcon({ entry }: { entry: Entry }) {
+  const small = entry.id === 'electricity' || isSmallArt(entry.id);
+  return entry.icon ? <img className={`item-icon${small ? '' : ' full'}`} src={entry.icon} alt="" /> : null;
+}
+
 /** Detalhes do que está marcado, com o descarte em dois passos: escolher quanto e confirmar. */
 function Details({ entry }: { entry: Entry }) {
   const max = Math.ceil(entry.amount);
@@ -143,7 +147,7 @@ function Details({ entry }: { entry: Entry }) {
   return (
     <>
       <span className="item-box big">
-        <img className="item-icon" src={entry.icon} alt="" />
+        <EntryIcon entry={entry} />
       </span>
       <strong className="cargo-name">{entry.name}</strong>
       {entry.description && <p className="cargo-text">{entry.description}</p>}
@@ -297,7 +301,7 @@ export function CargoScreen({ session, onClose }: Props) {
               onClick={() => setSelectedId(e.id)}
             >
               <span className="item-box big">
-                <img className="item-icon" src={e.icon} alt="" />
+                <EntryIcon entry={e} />
               </span>
               <span>{e.name}</span>
               <strong>{e.category === 'suprimentos' ? e.fmt(e.amount) : `x${e.fmt(e.amount)}`}</strong>

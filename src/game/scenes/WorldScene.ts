@@ -4,6 +4,8 @@ import { gameEvents } from '../events';
 import { CHUNK_TILES, TILE_PX, paintArea } from '../world/paint';
 import { START_EQUIPMENT } from '../items/items';
 import { sharedCharacterSprites, type CharacterSprites, type Direction8 } from '../characters/sprites';
+import { TRANSPORT_SHEETS, headingOf, leadTransport, transportFps, transportFrame, transportKey } from '../items/transportSprites';
+import type { TransportId } from '../items/transports';
 import { smoothPoints, smoothPosition, type Path } from '../world/pathfinding';
 import { SIGNAL_KINDS, type SeenSignal } from '../world/signals';
 import { TOO_HEAVY, cityAt, getActiveSession, type WorldSession } from '../world/session';
@@ -104,6 +106,11 @@ export class WorldScene extends Phaser.Scene {
   private hoverGfx!: Phaser.GameObjects.Graphics;
   private caravan!: Phaser.GameObjects.Sprite;
   private caravanShadow!: Phaser.GameObjects.Image;
+  /** Carroça atrelada ao animal da frente, e a sombra dela. */
+  private cart!: Phaser.GameObjects.Image;
+  private cartShadow!: Phaser.GameObjects.Image;
+  private heading = 0;
+  private walkTime = 0;
   private walker: { sprites: CharacterSprites; dir: Direction8; time: number; drawn: string } | null = null;
   private markers: Marker[] = [];
   private zoomIndex = ZOOMS.indexOf(DEFAULT_ZOOM);
@@ -186,10 +193,14 @@ export class WorldScene extends Phaser.Scene {
       .setDepth(6)
       .setVisible(false);
     this.caravanShadow = this.add.image(0, 0, pixelShadowTexture(this, 64, 14)).setDepth(4.9);
-    this.caravan = this.add.sprite(0, 0, 'camelo-andando-leste-0').setOrigin(0.5, 0.8).setDepth(5);
+    this.caravan = this.add.sprite(0, 0, transportKey('camelo')).setOrigin(0.5, 0.8).setDepth(5);
+    this.cartShadow = this.add.image(0, 0, pixelShadowTexture(this, 64, 14)).setDepth(4.9);
+    this.cart = this.add.image(0, 0, transportKey('carroca-media')).setDepth(5);
+    this.heading = 0;
+    this.walkTime = 0;
     this.walker = null;
     // Até as folhas do personagem carregarem, ninguém aparece no lugar do camelo.
-    if (session.camels === 0) this.caravan.setVisible(false);
+    if (!leadTransport(session.transports)) this.caravan.setVisible(false);
     void this.loadWalker();
 
     const cam = this.cameras.main;
@@ -275,29 +286,54 @@ export class WorldScene extends Phaser.Scene {
     // A sombra fica sob os pés, um pouco para baixo e à direita.
     const s = this.caravan.scaleX;
     this.caravanShadow.setPosition(this.caravan.x + 4 * s, this.caravan.y + 1 * s);
-    const onFoot = this.session.camels === 0;
-    if (onFoot) this.updateWalker(delta);
-    else if (this.caravan.texture.key === WALKER_KEY) {
-      // Ganhou um transporte: volta a ser o camelo.
-      this.caravan.setTexture('camelo-andando-leste-0').setOrigin(0.5, 0.8);
-      this.caravanShadow.setTexture(pixelShadowTexture(this, 64, 14));
-      if (this.walker) this.walker.drawn = '';
+    const leader = leadTransport(this.session.transports);
+    if (leader) this.updateTransport(leader, delta);
+    else {
+      this.cart.setVisible(false);
+      this.cartShadow.setVisible(false);
+      this.updateWalker(delta);
     }
-    if (a.kind === 'travel') {
-      if (!onFoot && !this.caravan.anims.isPlaying) this.caravan.play('camelo-andando-leste');
-      this.caravan.anims.timeScale = this.session.paused ? 0 : this.session.speed;
-      // A direção vem da reta do trecho, não do degrau da grade: assim ela não vira à toa.
-      const [nx] = smoothPosition(a.path, Math.min(a.seg + 1, a.path.tiles.length - 1), 0);
-      if (!onFoot && Math.abs(nx - x) > 0.01) this.caravan.setFlipX(nx < x);
-      if (this.follow) this.centerOnCaravan();
-    } else if (this.caravan.anims.isPlaying) {
-      this.caravan.stop();
-      this.caravan.setTexture('camelo-andando-leste-0');
-    }
+    if (a.kind === 'travel' && this.follow) this.centerOnCaravan();
     this.updateChunks();
     this.drawPath();
     this.applyScreenScale();
     this.drawCompass();
+  }
+
+  /** O transporte que vai na frente, virado para onde a viagem vai, com a carroça atrás. */
+  private updateTransport({ lead, cart }: { lead: TransportId; cart?: TransportId }, delta: number): void {
+    // Ao perder o transporte, o jogador é desenhado de novo.
+    if (this.walker) this.walker.drawn = '';
+    const a = this.session.activity;
+    if (a.kind === 'travel') {
+      // A direção vem da reta do trecho, não do degrau da grade: assim ela não vira à toa.
+      const [nx, ny] = smoothPosition(a.path, Math.min(a.seg + 1, a.path.tiles.length - 1), 0);
+      const { x, y } = this.session.world;
+      if (Math.hypot(nx - x, ny - y) > 0.01) this.heading = headingOf(nx - x, ny - y);
+      if (!this.session.paused) this.walkTime += (delta / 1000) * this.session.speed;
+    } else this.walkTime = 0;
+    const put = (image: Phaser.GameObjects.Image, shadow: Phaser.GameObjects.Image, id: TransportId, x: number, y: number) => {
+      const { foot, height, length } = TRANSPORT_SHEETS[id];
+      const anim = a.kind === 'travel' ? 'andando' : 'parado';
+      const { frame, flip } = transportFrame(id, this.heading, anim, Math.floor(this.walkTime * transportFps.andando));
+      image.setTexture(transportKey(id), frame).setFlipX(flip).setOrigin(0.5, foot / height).setPosition(x, y).setVisible(true);
+      const s = this.caravan.scaleX;
+      shadow.setTexture(pixelShadowTexture(this, Math.round(length * 0.8), Math.round(length * 0.24))).setPosition(x + 2 * s, y).setVisible(true);
+    };
+    const { y } = this.caravan;
+    const gap = cart ? ((TRANSPORT_SHEETS[lead].length + TRANSPORT_SHEETS[cart].length) / 2 - 14) * this.caravan.scaleX : 0;
+    // Parada numa localidade, abre espaço para a carroça não cobrir o ícone.
+    if (a.kind !== 'travel' && this.session.cityHere) this.heading = 0;
+    const x = this.caravan.x + (a.kind !== 'travel' && this.session.cityHere ? gap : 0);
+    put(this.caravan, this.caravanShadow, lead, x, y);
+    this.cart.setVisible(!!cart);
+    this.cartShadow.setVisible(!!cart);
+    if (!cart) return;
+    const angle = (this.heading * Math.PI) / 4;
+    // Na vista de cima inclinada, o que vai para o norte ou para o sul encurta.
+    const dy = -Math.sin(angle) * gap * 0.7;
+    put(this.cart, this.cartShadow, cart, x - Math.cos(angle) * gap, y + dy);
+    this.cart.setDepth(dy > 0.5 ? 5.01 : 4.99);
   }
 
   private async loadWalker(): Promise<void> {
@@ -465,6 +501,8 @@ export class WorldScene extends Phaser.Scene {
     const caravanScale = 0.45 * Math.min(1, inv);
     this.caravan.setScale(caravanScale);
     this.caravanShadow.setScale(caravanScale);
+    this.cart.setScale(caravanScale);
+    this.cartShadow.setScale(caravanScale);
     // Afastando, os ícones encolhem em degraus; aproximando além de 1x, crescem junto com o
     // mapa (um pouco menos que ele), para a arte aparecer bem de perto.
     const iconScale = iconZoomFactor(zoom) * inv;

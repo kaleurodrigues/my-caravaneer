@@ -22,7 +22,7 @@ describe('carga da caravana', () => {
     expect(cargoLimit(s.members, { camelo: 3 })).toBeCloseTo(590.6);
     // Jogo novo: sem transporte, e tudo cabe no que a pessoa carrega.
     expect(s.crew).toBe(1);
-    expect(s.camels).toBe(0);
+    expect(s.transports).toEqual({});
     expect(s.cargo.limit).toBeCloseTo(20.6);
     expect(s.cargo.weight).toBeLessThanOrEqual(s.cargo.limit);
     // Vestir tira da carga e da sobra pessoal ao mesmo tempo.

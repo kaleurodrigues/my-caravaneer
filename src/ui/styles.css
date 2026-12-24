@@ -3266,3 +3266,12 @@ body,
     gap: 3vh;
   }
 }
+/* Ícones dos itens (tools/28_icones_itens.py): 72 pontos, inteiros na carga e reduzidos na loja. */
+.equip-screen .item-box.big .item-icon.full {
+  zoom: 1;
+  width: 72px;
+  height: 72px;
+}
+.market-art img.smooth {
+  image-rendering: auto;
+}

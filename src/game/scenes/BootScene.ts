@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { CAMP_ART } from '../camp/layout';
+import { TRANSPORT_SHEETS, transportKey } from '../items/transportSprites';
+import { TRANSPORT_IDS } from '../items/transports';
 import { TOWN_ART } from '../town/layout';
 import { PLACE_IDS } from '../world/shops';
 import { iconFiles } from '../world/settlementIcons';
@@ -23,6 +25,10 @@ export class BootScene extends Phaser.Scene {
         const n = String(i).padStart(3, '0');
         this.load.image(`${walk.key}-${i}`, `${walk.dir}/frame_${n}.png`);
       }
+    }
+    for (const id of TRANSPORT_IDS) {
+      const { width, height } = TRANSPORT_SHEETS[id];
+      this.load.spritesheet(transportKey(id), `sprites/transportes/${id}.png`, { frameWidth: width, frameHeight: height });
     }
     for (const { key, path } of iconFiles()) this.load.image(key, path);
     // Objetos do acampamento e as sombras deles (tools/09_acampamento.py e 27_acampamento_pixellab.py).

@@ -1,0 +1,168 @@
+{
+ "camelo": {
+  "width": 108,
+  "height": 100,
+  "columns": 8,
+  "foot": 88,
+  "length": 91,
+  "anims": {
+   "andando": {
+    "row": 1,
+    "frames": 8
+   },
+   "parado": {
+    "row": 6,
+    "frames": 8
+   }
+  }
+ },
+ "burro": {
+  "width": 76,
+  "height": 81,
+  "columns": 8,
+  "foot": 72,
+  "length": 66,
+  "anims": {
+   "andando": {
+    "row": 1,
+    "frames": 8
+   },
+   "parado": {
+    "row": 6,
+    "frames": 8
+   }
+  }
+ },
+ "boi": {
+  "width": 94,
+  "height": 95,
+  "columns": 8,
+  "foot": 81,
+  "length": 84,
+  "anims": {
+   "andando": {
+    "row": 1,
+    "frames": 8
+   },
+   "parado": {
+    "row": 6,
+    "frames": 8
+   }
+  }
+ },
+ "cavalo": {
+  "width": 92,
+  "height": 103,
+  "columns": 8,
+  "foot": 89,
+  "length": 87,
+  "anims": {
+   "andando": {
+    "row": 1,
+    "frames": 8
+   },
+   "parado": {
+    "row": 6,
+    "frames": 8
+   }
+  }
+ },
+ "ovelha": {
+  "width": 62,
+  "height": 67,
+  "columns": 8,
+  "foot": 58,
+  "length": 59,
+  "anims": {
+   "andando": {
+    "row": 1,
+    "frames": 8
+   },
+   "parado": {
+    "row": 6,
+    "frames": 8
+   }
+  }
+ },
+ "cabra": {
+  "width": 62,
+  "height": 67,
+  "columns": 8,
+  "foot": 59,
+  "length": 57,
+  "anims": {
+   "andando": {
+    "row": 1,
+    "frames": 8
+   },
+   "parado": {
+    "row": 6,
+    "frames": 8
+   }
+  }
+ },
+ "carroca-pequena": {
+  "width": 82,
+  "height": 68,
+  "columns": 8,
+  "foot": 56,
+  "length": 66,
+  "anims": {}
+ },
+ "carroca-media": {
+  "width": 100,
+  "height": 67,
+  "columns": 8,
+  "foot": 57,
+  "length": 86,
+  "anims": {}
+ },
+ "carroca-grande": {
+  "width": 102,
+  "height": 85,
+  "columns": 8,
+  "foot": 75,
+  "length": 89,
+  "anims": {}
+ },
+ "carroca-fibra": {
+  "width": 100,
+  "height": 78,
+  "columns": 8,
+  "foot": 61,
+  "length": 91,
+  "anims": {}
+ },
+ "vagao-metal": {
+  "width": 112,
+  "height": 104,
+  "columns": 8,
+  "foot": 93,
+  "length": 100,
+  "anims": {}
+ },
+ "carro-leve": {
+  "width": 98,
+  "height": 77,
+  "columns": 8,
+  "foot": 69,
+  "length": 92,
+  "anims": {}
+ },
+ "carro-grande": {
+  "width": 116,
+  "height": 89,
+  "columns": 8,
+  "foot": 78,
+  "length": 111,
+  "anims": {}
+ },
+ "caminhao": {
+  "width": 156,
+  "height": 125,
+  "columns": 8,
+  "foot": 115,
+  "length": 152,
+  "anims": {}
+ }
+}

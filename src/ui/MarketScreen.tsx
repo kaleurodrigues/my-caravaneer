@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MAX_TRANSPORTS } from '../game/camp/limits';
-import { ITEM_KINDS, itemById, wearable } from '../game/items/items';
+import { ITEM_KINDS, itemById } from '../game/items/items';
+import { isSmallArt, productArt } from './productArt';
 import type { Product } from '../game/items/products';
 import { TRANSPORTS, cartFactor, transportCount } from '../game/items/transports';
 import type { Market, Offer } from '../game/world/market';
@@ -68,8 +69,8 @@ function facts(p: Product): [label: string, value: string][] {
 
 /** Quadro da arte do produto. Os que ainda não têm desenho ficam com o quadro vazio, à espera dele. */
 function Art({ product }: { product: Product }) {
-  const item = product.category === 'equipamentos' ? itemById(product.id) : undefined;
-  return <span className="market-art">{item && wearable(item) && <img src={`${import.meta.env.BASE_URL}sprites/itens/${item.id}.png`} alt="" />}</span>;
+  const src = productArt(product.id);
+  return <span className="market-art">{src && <img className={isSmallArt(product.id) ? undefined : 'smooth'} src={src} alt="" loading="lazy" />}</span>;
 }
 
 type Side = 'give' | 'take';
