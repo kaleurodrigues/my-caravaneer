@@ -3275,3 +3275,26 @@ body,
 .market-art img.smooth {
   image-rendering: auto;
 }
+/* Detalhes de um item na loja: o desenho no dobro do tamanho (triplo nos ícones de vestir, de 40 pontos), sem borrar. Sem arte, o quadro fica pequeno. */
+.equip-screen.market-screen .market-tip .market-art:has(img) {
+  width: 154px;
+  height: 154px;
+}
+.equip-screen.market-screen .market-tip .market-art img {
+  width: 120px;
+  max-width: none;
+  max-height: none;
+  image-rendering: pixelated;
+}
+.equip-screen.market-screen .market-tip .market-art img.smooth {
+  width: 144px;
+}
+@media (max-height: 620px) {
+  .equip-screen.market-screen .market-tip .market-art:has(img) {
+    width: 82px;
+    height: 82px;
+  }
+  .equip-screen.market-screen .market-tip .market-art img {
+    width: 72px !important;
+  }
+}
