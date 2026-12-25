@@ -1781,7 +1781,8 @@ body,
 
 /* Loja, em forma de troca: a carga à esquerda, a loja à direita e as duas cestas no meio. */
 .hud > .equip-screen.market-screen {
-  grid-template-columns: 15rem minmax(0, 1fr) 15rem;
+  --lateral: clamp(15rem, 36vw - 140px, 28rem);
+  grid-template-columns: var(--lateral) minmax(0, 1fr) var(--lateral);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas: 'top top top' 'mine table theirs';
 }
