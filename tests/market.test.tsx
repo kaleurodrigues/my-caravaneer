@@ -200,6 +200,41 @@ describe('mercado', () => {
     expect(s.trade('water', 1)).toBe(false);
   });
 
+  it('guarda o preço médio de compra do que ainda está com a caravana', () => {
+    let saved: GameState | null = null;
+    const s = new WorldSession(createNewGameState(), (x) => (saved = JSON.parse(JSON.stringify(x))));
+    const wool = productById('la')!;
+    const water = productById('water')!;
+    // O que veio de graça não tem preço de compra.
+    expect(s.averagePaid(water)).toBeNull();
+    const start = s.state.money;
+    expect(s.trade('la', 3)).toBe(true);
+    expect(s.trade('la', 5)).toBe(true);
+    const average = (start - s.state.money) / 8;
+    expect(s.averagePaid(wool)).toBeCloseTo(average, 6);
+    // Ensaio e negócio recusado não mexem no registro, e a venda de uma parte não muda a média.
+    expect(s.barter({ la: 2 }, { water: 2 }, true)).toBe(true);
+    expect(s.barter({ la: 2 }, { water: 2, 'queijo-vaca': 9999 })).toBe(false);
+    expect(s.state.bought!.la.units).toBe(8);
+    expect(s.averagePaid(water)).toBeNull();
+    expect(s.trade('la', -5)).toBe(true);
+    expect(s.averagePaid(wool)).toBeCloseTo(average, 6);
+    expect(new WorldSession(saved!, () => {}).averagePaid(wool)).toBeCloseTo(average, 6);
+    // Acabou tudo: a próxima compra começa a conta de novo.
+    s.discardGood('la', 3);
+    expect(s.averagePaid(wool)).toBeNull();
+    const before = s.state.money;
+    expect(s.trade('la', 1)).toBe(true);
+    expect(s.averagePaid(wool)).toBeCloseTo(before - s.state.money, 6);
+    // O que o membro veste continua sendo dele, com o preço pago.
+    s.items['camisa-lona'] = 1;
+    s.state.bought!['camisa-lona'] = { units: 1, total: 12 };
+    const shirt = s.members[0].equipment!;
+    for (const slot of Object.keys(shirt)) delete shirt[slot as keyof typeof shirt];
+    expect(s.equip(0, 'camisa-lona')).toBe(true);
+    expect(s.averagePaid(productById('camisa-lona')!)).toBe(12);
+  });
+
   it('a tela compra a quantidade escolhida, e Esc fecha', () => {
     const s = new WorldSession(createNewGameState(), () => {});
     const onLeave = vi.fn();

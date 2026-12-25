@@ -165,6 +165,7 @@ export class WorldSession {
     state.transports ??= state.camels ? { camelo: state.camels } : {};
     delete state.camels;
     state.goods ??= {};
+    state.bought ??= {};
     state.markets ??= {};
     state.items ??= { ...START_ITEMS };
     // Saves de antes da criação de personagem não têm jogador.
@@ -308,6 +309,26 @@ export class WorldSession {
     return this.items[p.id] ?? 0;
   }
 
+  /** Preço médio, por unidade, do que a caravana comprou deste produto e ainda tem; null se nada foi comprado. */
+  averagePaid(p: Product): number | null {
+    const units = Math.min(this.state.bought![p.id]?.units ?? 0, this.owned(p));
+    return units > 0 ? this.state.bought![p.id].total / this.state.bought![p.id].units : null;
+  }
+  /** Unidades na carga e no corpo dos membros. */
+  private owned(p: Product): number {
+    return this.holding(p) + this.members.reduce((n, m) => n + Object.values(m.equipment ?? {}).filter((id) => id === p.id).length, 0);
+  }
+  /** Tira do registro de compras o que já foi vendido, gasto ou jogado fora. A média das que ficam não muda. */
+  private trimBought(): void {
+    const bought = this.state.bought!;
+    for (const [id, { units, total }] of Object.entries(bought)) {
+      const p = productById(id);
+      const left = p ? Math.min(units, this.owned(p)) : 0;
+      if (left <= 0) delete bought[id];
+      else if (left < units) bought[id] = { units: left, total: (total * left) / units };
+    }
+  }
+
   private change(p: Product, n: number): void {
     const put = <K extends string>(box: Partial<Record<K, number>>, key: K, amount: number) => {
       const left = (box[key] ?? 0) + amount;
@@ -358,7 +379,13 @@ export class WorldSession {
     if (n > 0 ? n > Math.min(this.room(p), market.affordable(offer, this.state.money)) : -n > this.sellable(p)) return false;
     const value = n > 0 ? -market.buyTotal(offer, n) : market.sellTotal(offer, -n);
     this.state.money = Math.round((this.state.money + value) * 100) / 100;
+    // Antes de somar a compra, sai do registro o que já foi gasto na viagem.
+    if (n > 0) this.trimBought();
     this.change(p, n);
+    if (n > 0) {
+      const { units, total } = this.state.bought![id] ?? { units: 0, total: 0 };
+      this.state.bought![id] = { units: units + n, total: total - value };
+    } else this.trimBought();
     market.move(id, -n);
     return true;
   }
@@ -372,10 +399,11 @@ export class WorldSession {
     const steps = [...Object.entries(give).map(([id, n]) => [id, -n] as const), ...Object.entries(take).map(([id, n]) => [id, n] as const)];
     if (!market || !steps.length) return false;
     const boxes: Record<string, number>[] = [this.foods, this.supplies as unknown as Record<string, number>, this.goods, this.transports, this.items, market.state.delta];
-    const before = { money: this.state.money, boxes: boxes.map((box) => ({ ...box })) };
+    const before = { money: this.state.money, bought: { ...this.state.bought }, boxes: boxes.map((box) => ({ ...box })) };
     const ok = steps.every(([id, n]) => this.exchange(market, id, n, shop));
     if (!ok || dry) {
       this.state.money = before.money;
+      this.state.bought = before.bought;
       boxes.forEach((box, i) => {
         for (const key of Object.keys(box)) delete box[key];
         Object.assign(box, before.boxes[i]);
@@ -805,6 +833,7 @@ export class WorldSession {
 
   save(): void {
     this.world.explored = (this.realFog ?? this.fog).encode();
+    this.trimBought();
     this.persist(this.state);
   }
 

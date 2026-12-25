@@ -36,6 +36,8 @@ export interface GameState {
   foods?: FoodStock;
   /** Mercadorias de comércio na carga. */
   goods?: GoodStock;
+  /** Compras que ainda estão com a caravana, por produto: unidades e quanto custaram ao todo. */
+  bought?: Record<string, { units: number; total: number }>;
   /** Mercados em que o jogador negociou, pelo id da localidade. */
   markets?: Record<string, MarketState>;
   /** Itens equipáveis soltos na carga (saves antigos não têm: começam com o inicial). */
