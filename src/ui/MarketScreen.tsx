@@ -258,6 +258,8 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
   const seen = look && byId.get(look.id);
   const seenN = look?.basket ? ((look.side === 'give' ? give : take)[look.id] ?? 1) : 1;
   const seenPaid = seen ? session.averagePaid(seen.product) : null;
+  /** Ganho (ou perda) de vender o produto sob o mouse: uma unidade ou, na cesta, todas as que estão nela. */
+  const gain = seen && look?.side === 'give' && seenPaid !== null ? Math.round((price('give', seen, seenN) - seenPaid * seenN) * 100) / 100 : null;
   const asked = asking && byId.get(asking.id);
 
   return (
@@ -364,6 +366,12 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
                 <div className="camp-row">
                   <span>Valor total de {num(seenN)}</span>
                   <span className="num">$ {cash(price(look.side, seen, seenN))}</span>
+                </div>
+              )}
+              {gain !== null && (
+                <div className={`camp-row market-gain ${gain > 0 ? 'market-cheap' : gain < 0 ? 'short' : ''}`}>
+                  <span>{`${gain < 0 ? 'Prejuízo' : 'Lucro'} ${look.basket ? `na venda de ${num(seenN)}` : 'por unidade'}`}</span>
+                  <span className="num">{`${gain > 0 ? '+' : gain < 0 ? '-' : ''}$ ${cash(Math.abs(gain))}`}</span>
                 </div>
               )}
               {seen.product.category !== 'transportes' && (

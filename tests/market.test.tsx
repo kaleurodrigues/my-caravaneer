@@ -235,6 +235,29 @@ describe('mercado', () => {
     expect(s.averagePaid(productById('camisa-lona')!)).toBe(12);
   });
 
+  it('os detalhes avisam se a venda dá lucro ou prejuízo', () => {
+    const s = new WorldSession(createNewGameState(), () => {});
+    s.trade('la', 2);
+    render(<TownHud session={s} onCamp={() => {}} onLeave={() => {}} />);
+    act(() => gameEvents.emit('town-open', 'mercado'));
+    const row = () => [...document.querySelectorAll('.market-mine .market-item')].find((b) => b.textContent!.includes('Lã'))!;
+    const tip = () => document.querySelector('.market-gain');
+    const look = (total: number) => {
+      s.state.bought!.la.total = total;
+      fireEvent.mouseLeave(row());
+      fireEvent.mouseEnter(row());
+    };
+    look(200);
+    expect(tip()!.textContent).toContain('Prejuízo por unidade-$ 9');
+    look(0.02);
+    expect(tip()!.textContent).toContain('Lucro por unidade+$ 0,');
+    // Sem preço de compra, e do lado da loja, não há aviso.
+    delete s.state.bought!.la;
+    fireEvent.mouseLeave(row());
+    fireEvent.mouseEnter(row());
+    expect(tip()).toBeNull();
+  });
+
   it('a tela compra a quantidade escolhida, e Esc fecha', () => {
     const s = new WorldSession(createNewGameState(), () => {});
     const onLeave = vi.fn();

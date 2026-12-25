@@ -3299,3 +3299,14 @@ body,
     width: 72px !important;
   }
 }
+/* Lucro ou prejuízo da venda, nos detalhes do item: a linha inteira na cor. */
+.market-screen .market-tip .market-gain,
+.market-screen .market-tip .market-gain .num {
+  font-weight: 600;
+}
+.market-screen .market-tip .market-gain.market-cheap :is(span, .num) {
+  color: #9fdc7c;
+}
+.market-screen .market-tip .market-gain.short :is(span, .num) {
+  color: #ff6f55;
+}
