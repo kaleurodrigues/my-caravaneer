@@ -30,14 +30,13 @@ GUNS["besta"] = ("old wooden hunting crossbow, thick short reddish-brown wooden 
                  "short sturdy dark steel bow limbs curved back, pale taut string, iron foot stirrup at the front, steel trigger")
 GUNS["taco"] = ("wooden baseball bat, short and thick, warm light brown wood with visible grain, a bright highlight along one side and dark shade "
                 "along the other, a few dents and dark stains, grip wrapped in worn dark tape, round knob at the end")
-# Estas três têm ícone que não serve na mão: a Uzi deitada, a P90 confusa em tamanho pequeno, o lança-chamas com os tanques.
+# O ícone destas duas não serve na mão: a Uzi está deitada, e o lança-chamas vem com os tanques. (A P90 foi recusada pelo filtro do
+# PixelLab: fica com o ícone dela.)
 GUNS["uzi"] = ("compact boxy black submachine prop inspired by the Uzi, short rectangular steel body, short barrel stub at the front, straight grip in the "
                "middle with a long straight magazine sticking out below it, small folded metal stock, light grey highlights on the top edge")
-GUNS["fn-p90"] = ("compact futuristic bullpup prop inspired by the FN P90, smooth olive green rounded body, long translucent amber magazine lying flat along "
-                  "the top, thumb hole grip, very short dark barrel at the front")
 GUNS["lanca-chamas"] = ("flamethrower wand prop, only the long lance: thick rusty steel tube with brass valve and two dark handles, blackened flared nozzle with a "
                         "tiny orange pilot flame at the front, short piece of black hose at the back, no tanks")
-SHAPE = {"uzi": (DIAGONAL, 96, 96), "fn-p90": (DIAGONAL, 96, 96), "lanca-chamas": (DIAGONAL, 96, 96), "besta": (DIAGONAL, 96, 96), "taco": (DIAGONAL, 96, 96)}
+SHAPE = {"uzi": (DIAGONAL, 96, 96), "lanca-chamas": (DIAGONAL, 96, 96), "besta": (DIAGONAL, 96, 96), "taco": (DIAGONAL, 96, 96)}
 gun, seed = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 1
 before = armas.icons.balance()
 r = call("POST", "/create-image-pro-flash", {
