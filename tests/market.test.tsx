@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { act } from 'react';
 import { foodFacts, type FoodId } from '../src/game/items/foods';
 import { GOOD_IDS } from '../src/game/items/goods';
@@ -9,6 +9,8 @@ import { WorldSession } from '../src/game/world/session';
 import { createNewGameState, type GameState } from '../src/save/saveManager';
 import { gameEvents } from '../src/game/events';
 import { FACTIONS, SETTLEMENT_TYPES, getWorldMap, type SettlementType } from '../src/game/world/worldMap';
+import { ITEMS, inProgress, itemById, wearable } from '../src/game/items/items';
+import { MarketScreen } from '../src/ui/MarketScreen';
 import { TownHud } from '../src/ui/TownHud';
 
 afterEach(cleanup);
@@ -313,5 +315,48 @@ describe('mercado', () => {
     expect(onLeave).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onLeave).toHaveBeenCalledOnce();
+  });
+});
+
+describe('itens em produção (WIP)', () => {
+  /** Uma partida parada numa cidade da Legião, que tem loja de armas. */
+  const inCity = () => {
+    const s = new WorldSession({ ...createNewGameState(), money: 90000 } as GameState, () => {});
+    const city = getWorldMap().settlements.find((x) => x.faction === 'legiao' && x.type === 'cidade')!;
+    s.teleport(city.x, city.y);
+    return s;
+  };
+
+  it('arma ou armadura sem desenho no boneco está em produção; o resto não', () => {
+    for (const i of ITEMS) expect(inProgress(i), i.id).toBe(i.slot !== undefined && !wearable(i));
+    expect(inProgress(itemById('capacete-militar')!)).toBe(true);
+    expect(inProgress(itemById('camisa-lona')!)).toBe(false);
+    expect(inProgress(itemById('7.62x39-fmj')!)).toBe(false);
+  });
+
+  it('não pode ser comprado, nem na troca, mas pode ser vendido', () => {
+    const s = inCity();
+    const wip = ITEMS.find((i) => i.kind === 'arma-distancia' && inProgress(i) && (s.market!.offer(productById(i.id)!)?.stock ?? 0) > 0)!;
+    expect(s.trade(wip.id, 1)).toBe(false);
+    expect(s.barter({}, { [wip.id]: 1 })).toBe(false);
+    expect(s.state.money).toBe(90000);
+    s.items[wip.id] = 1;
+    expect(s.trade(wip.id, -1)).toBe(true);
+    expect(s.state.money).toBeGreaterThan(90000);
+    expect(s.trade('7.62x39-fmj', 1)).toBe(true);
+  });
+
+  it('a loja mostra o cadeado e o aviso, e o clique não põe na cesta', () => {
+    const s = inCity();
+    render(<MarketScreen session={s} market={s.market!} shop="armas" placeName="Teste" onClose={() => {}} />);
+    const shelf = screen.getByRole('region', { name: 'Estoque da loja' });
+    const card = within(shelf).getAllByRole('button').find((b) => b.classList.contains('wip'))!;
+    expect(card.textContent).toContain('WIP');
+    expect(within(card).getByAltText('Bloqueado')).toBeTruthy();
+    fireEvent.mouseEnter(card);
+    expect(screen.getByRole('tooltip').textContent).toContain('work in progress');
+    fireEvent.click(card);
+    expect(within(screen.getByRole('group', { name: 'O que você leva' })).queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryByRole('group', { name: /^Quantidade de/ })).toBeNull();
   });
 });

@@ -3331,3 +3331,45 @@ body,
 .market-screen .market-tip .market-gain.short :is(span, .num) {
   color: #ff6f55;
 }
+/* Armas e equipamentos ainda em produção: à vista na loja, mas bloqueados, com cadeado e WIP. */
+.market-screen .equip-item.market-item.wip {
+  position: relative;
+  cursor: not-allowed;
+}
+.market-screen .equip-item.market-item.wip:hover {
+  filter: brightness(1.12);
+}
+.market-item.wip > span:nth-child(2) {
+  padding-right: 3.4rem;
+}
+.market-item.wip > :is(.market-art, .market-item-line, span:nth-child(2)) {
+  opacity: 0.5;
+}
+.market-wip {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #f2c14e;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+.market-wip img,
+.market-wip-note img {
+  flex: none;
+  width: 20px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+.market-wip-note {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+  color: #cfc6b4;
+}
+.market-wip-note strong {
+  color: #f2c14e;
+}

@@ -74,6 +74,9 @@ export const itemById = (id: string | undefined): Item | undefined => (id === un
 /** Pode ser vestido ou empunhado: tem campo no corpo e desenho para o boneco. */
 export const wearable = (item: Item): item is Item & { slot: EquipSlot; worn: NonNullable<Item['worn']> } => item.slot !== undefined && item.worn !== undefined;
 
+/** Ainda em produção: vai no corpo, mas falta o desenho e a animação no boneco. A loja mostra e não vende. */
+export const inProgress = (item: Item): boolean => item.slot !== undefined && item.worn === undefined;
+
 /** O que uma pessoa veste: campo -> id do item. */
 export type Equipment = Partial<Record<EquipSlot, string>>;
 /** Itens soltos na carga: id -> quantidade. */

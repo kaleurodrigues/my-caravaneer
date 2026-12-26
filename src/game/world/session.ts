@@ -6,7 +6,7 @@ import { changeStatus, isDead, isThin, liveThrough } from '../characters/health'
 import { moralePerDay, type DayConditions } from '../characters/morale';
 import { gatheredPerDay, visionFactor } from '../characters/caravanSkills';
 import { extraPerDay } from '../characters/traits';
-import { START_EQUIPMENT, START_ITEMS, ITEMS, equipItem, itemById, unequipSlot, wearable, type CargoItems, type EquipSlot } from '../items/items';
+import { START_EQUIPMENT, START_ITEMS, ITEMS, equipItem, inProgress, itemById, unequipSlot, wearable, type CargoItems, type EquipSlot } from '../items/items';
 import { SUPPLY_UNIT, cargoLimit, cargoWeight, paceWith, supplyUnits, type StockKey } from '../items/cargo';
 import { FOODS, FOOD_IDS, HUNTED, START_FOODS, averageTaste, eat, foodKcal, waterPerKcal, type FoodId, type FoodStock } from '../items/foods';
 import { GOODS, type GoodId, type GoodStock } from '../items/goods';
@@ -346,8 +346,9 @@ export class WorldSession {
     else put(this.items, p.id, n);
   }
 
-  /** Quantos deste produto ainda cabem na caravana, sem contar dinheiro nem estoque. */
+  /** Quantos deste produto ainda cabem na caravana, sem contar dinheiro nem estoque. O que está em produção não se compra. */
   room(p: Product): number {
+    if (p.category === 'equipamentos' && inProgress(itemById(p.id)!)) return 0;
     if (p.category !== 'transportes') return Infinity;
     // Cada carroça precisa de um animal só dela.
     if (TRANSPORTS[p.transport].kind === 'cart') return this.freeAnimals;

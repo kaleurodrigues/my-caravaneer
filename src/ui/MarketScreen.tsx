@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MAX_TRANSPORTS } from '../game/camp/limits';
 import { foodFacts } from '../game/items/foods';
-import { ITEM_KINDS, itemById } from '../game/items/items';
+import { ITEM_KINDS, inProgress, itemById } from '../game/items/items';
 import { isSmallArt, productArt } from './productArt';
 import type { Product } from '../game/items/products';
 import { TRANSPORTS, cartFactor, transportCount } from '../game/items/transports';
@@ -51,6 +51,9 @@ const ROLE: Record<Offer['role'], string> = { makes: 'Produzido aqui', needs: 'E
 const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 const cash = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const weight = (n: number) => (n > 0 && n < 1 ? `${num(n * 1000)} g` : `${num(n)} kg`);
+
+/** Arma ou equipamento ainda sem arte e animação no boneco: aparece na loja, bloqueado. */
+const isWip = (p: Product) => p.category === 'equipamentos' && inProgress(itemById(p.id)!);
 
 /** O que interessa saber de cada produto antes de negociar. */
 function facts(p: Product): [label: string, value: string][] {
@@ -215,18 +218,27 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
         {rows.map((o) => {
           const { product: p } = o;
           const have = side === 'give' ? session.holding(p) : o.stock;
-          const blocked = max(side, o) < 1;
+          const wip = side === 'take' && isWip(p);
+          const blocked = !wip && max(side, o) < 1;
           return (
             <button
               key={p.id}
-              className={`equip-item market-item${basket[p.id] ? ' on' : ''}`}
+              className={`equip-item market-item${basket[p.id] ? ' on' : ''}${wip ? ' wip' : ''}`}
               disabled={blocked}
+              // Sem `disabled`, para os detalhes com o aviso ainda abrirem com o mouse em cima.
+              aria-disabled={wip || undefined}
               title={blocked ? (side === 'give' ? 'Está puxando uma carroça: venda a carroça antes.' : 'Não há lugar para mais um na caravana.') : undefined}
               onClick={() => pick(side, o)}
               {...watch(p.id, side, false)}
             >
               <Art product={p} />
               <span>{p.name}</span>
+              {wip && (
+                <span className="market-wip">
+                  <img src={`${import.meta.env.BASE_URL}sprites/loja/bloqueado.png`} alt="Bloqueado" />
+                  WIP
+                </span>
+              )}
               <span className={`market-item-line${o.wrong ? ' market-wrong' : ''}`}>
                 <span>x{num(have - (basket[p.id] ?? 0))}</span>
                 <span className={side === 'take' && o.role === 'makes' ? 'market-cheap' : side === 'give' && o.role !== 'makes' && o.role !== 'normal' ? 'market-dear' : ''}>$ {cash(price(side, o, 1))}</span>
@@ -352,6 +364,14 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
             <Art product={seen.product} />
             <strong className="cargo-name">{seen.product.name}</strong>
             {ROLE[seen.role] && <span className={seen.role === 'makes' ? 'market-cheap' : 'market-dear'}>{ROLE[seen.role]}</span>}
+            {look.side === 'take' && isWip(seen.product) && (
+              <span className="market-wip-note">
+                <img src={`${import.meta.env.BASE_URL}sprites/loja/bloqueado.png`} alt="" />
+                <span>
+                  <strong>WIP (work in progress)</strong> Este item ainda está sendo feito e não pode ser comprado.
+                </span>
+              </span>
+            )}
             {seen.wrong && <span className="short">Esta loja não trabalha com isso e paga só a metade.</span>}
             <div className="cargo-facts">
               <div className="camp-row">
@@ -403,7 +423,7 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
                 </div>
               ))}
             </div>
-            <small className="equip-muted">{look.basket ? 'Clique para tirar da cesta' : look.side === 'give' ? 'Clique para entregar à loja' : 'Clique para levar'}</small>
+            <small className="equip-muted">{look.basket ? 'Clique para tirar da cesta' : look.side === 'give' ? 'Clique para entregar à loja' : isWip(seen.product) ? 'Bloqueado' : 'Clique para levar'}</small>
           </div>
         )}
 
