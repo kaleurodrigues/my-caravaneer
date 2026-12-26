@@ -17,6 +17,12 @@ from pixellab import call, download, wait_job  # noqa: E402
 armas = importlib.import_module("30_armas")
 bodies = json.load(open(os.path.join(armas.HERE, "personagens.json")))
 POSES = {
+    # De "rifle" para a mira: a arma encostada no ombro. Parte do estado pose-rifle, de tela 100 (a do Idle, de 128, custa mais).
+    "mira": ("Same man, same body, same size, same feet, same place, same plain white underwear, only the arms and head change. He takes a "
+             "shoulder-level aiming stance, looking straight ahead in the direction he faces: his right fist is raised next to his right cheek "
+             "with the right elbow lifted out to the side, his left arm reaches forward at chin height, slightly bent, palm up as a support, both "
+             "hands on the same straight line in front of his eyes, head leaning a little toward the right fist, shoulders firm. The hands are "
+             "empty, there is no object at all."),
     # A primeira ("longa") foi recusada por kaleu: de frente os braços ficavam caídos. Esta copia a pose do rifle do tools/34.
     "rifle": ("Same man, same body, same size, same feet, same place, same plain white underwear, only the arms change. He mimes carrying a "
               "long rifle across the front of his body at waist height: both elbows bent, both forearms in front of the belly, no arm hangs "
@@ -30,7 +36,8 @@ POSES = {
 
 def pose(body, name, seed):
     before = armas.icons.balance()
-    r = call("POST", "/create-character-state", {"character_id": bodies[body]["character_id"], "edit_description": POSES[name],
+    source = armas.load()["poses"][f"{body}/rifle"]["character_id"] if name == "mira" else bodies[body]["character_id"]
+    r = call("POST", "/create-character-state", {"character_id": source, "edit_description": POSES[name],
                                                  "state_name": f"pose-{name}-{seed}", "seed": seed, "use_color_palette_from_reference": True})
     print(json.dumps(r)[:400], flush=True)
     done = wait_job(r.get("background_job_id") or r["job_id"], every=5, limit=1200)
