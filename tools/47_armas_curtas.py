@@ -1,4 +1,4 @@
-"""Pistolas, besta de mão, arremesso e soco-inglês sem gastar gerações: o ícone original posto na mão direita.
+"""Pistolas, Uzi, besta de mão, arremesso e soco-inglês sem gastar gerações: o ícone original posto na mão direita.
 
 O corpo e a roupa são do PixelLab (parado, andando, atirando-pistola e golpe-uma-mao-2); a mão vem do andar do taco (tools/45).
 Uso: python3 tools/47_armas_curtas.py <arma,arma,...>
@@ -15,7 +15,7 @@ from PIL import Image  # noqa: E402
 one = importlib.import_module("45_golpe_arma")
 # arma -> onde a mão pega no ícone, para que lado ele aponta (graus), e o tamanho dele no corpo.
 PISTOLS = {"besta-de-mao": ((10, 46), -42, 25), "luger-p08": ((21, 40), -32, 19), "glock-17": ((18, 40), -30, 17), "colt-python": ((14, 45), -31, 21),
-           "sw-500": ((13, 46), -31, 22)}
+           "sw-500": ((13, 46), -31, 22), "uzi": ((31, 27), 0, 21)}
 THROWN = {"coquetel-molotov": ((22, 44), -45, 19), "m67": ((24, 34), -90, 10)}
 FIST = {"soco-ingles": 9}
 # Mão direita na pose de tiro, para onde a arma aponta e quanto do comprimento aparece.
@@ -53,6 +53,16 @@ def put(icon, anchor, facing, size, hand, angle, shown=1.0, flip=False):
     return line
 
 
+def drawing(gun, d):
+    """O ícone da arma; o da Uzi sem a coronha dobrada, que vira borrão, e, de frente e de costas, sem o carregador, que sairia de lado."""
+    icon = one.armas.icon(gun).copy()
+    if gun == "uzi":
+        icon.paste((0, 0, 0, 0), (0, 19, 14, icon.height))
+        if d in ("south", "north"):
+            icon.paste((0, 0, 0, 0), (0, 32, icon.width, icon.height))
+    return icon
+
+
 def under_hand(img, anim, d, i, hand, r):
     """A mão fica por cima do cabo."""
     bare = one.layer("bare", anim, d, i)
@@ -73,9 +83,9 @@ def save(img, gun, anim, d, i):
 
 def carried(gun, anchor, facing, size, r):
     """Parado e andando, com o braço caído."""
-    icon = one.armas.icon(gun)
     for anim in ("parado", "andando"):
         for d in one.DIRS:
+            icon = drawing(gun, d)
             for i in range(8):
                 hand = one.guide(d, i, anim)[0]
                 img = put(icon, anchor, facing, size, hand, -80 if gun == "coquetel-molotov" else DOWN[d], 1.0, d == "north" and gun not in THROWN)
@@ -88,7 +98,7 @@ def make(gun):
         anchor, facing, size = PISTOLS[gun]
         carried(gun, anchor, facing, size, 3.6)
         for d, (hand, angle, shown) in SHOT.items():
-            img = put(icon, anchor, facing, size, hand, angle, shown)
+            img = put(drawing(gun, d), anchor, facing, size, hand, angle, shown)
             save(under_hand(img, "atirando-pistola", d, 8, hand, 3.0), gun, "atirando-pistola", d, 8)
             low = one.layer("bare", "atirando-pistola", d, 1)
             save(Image.new("RGBA", low.size), gun, "atirando-pistola", d, 1)

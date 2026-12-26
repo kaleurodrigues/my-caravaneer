@@ -213,11 +213,6 @@
       "andando-arma-longa": "masculino/maos-steyr-hs50-andando-arma-longa.png",
       "mirando-arma-longa": "masculino/maos-steyr-hs50-mirando-arma-longa.png"
      },
-     "uzi": {
-      "parado-arma-longa": "masculino/maos-uzi-parado-arma-longa.png",
-      "andando-arma-longa": "masculino/maos-uzi-andando-arma-longa.png",
-      "mirando-arma-longa": "masculino/maos-uzi-mirando-arma-longa.png"
-     },
      "winchester-21": {
       "parado-arma-longa": "masculino/maos-winchester-21-parado-arma-longa.png",
       "andando-arma-longa": "masculino/maos-winchester-21-andando-arma-longa.png",
@@ -357,6 +352,11 @@
       "atirando-pistola": "masculino/maos-sw-500-atirando-pistola.png",
       "parado": "masculino/maos-sw-500-parado.png",
       "andando": "masculino/maos-sw-500-andando.png"
+     },
+     "uzi": {
+      "atirando-pistola": "masculino/maos-uzi-atirando-pistola.png",
+      "parado": "masculino/maos-uzi-parado.png",
+      "andando": "masculino/maos-uzi-andando.png"
      }
     }
    },
@@ -847,24 +847,24 @@
     },
     "uzi": {
      "south": [
-      0,
-      -27
+      -5,
+      -24
      ],
      "south-east": [
-      14,
-      -39
+      22,
+      -28
      ],
      "east": [
-      18,
-      -46
+      33,
+      -44
      ],
      "north-east": [
-      10,
-      -33
+      31,
+      -60
      ],
      "north": [
-      0,
-      -68
+      3,
+      -64
      ]
     },
     "winchester-21": {

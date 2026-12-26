@@ -20,14 +20,14 @@ GUIDE = os.path.join(one.ITEMS, "mosin-nagant-3")
 # arma -> comprimento no corpo (a Mosin tem 54) e onde fica o punho, da coronha à boca.
 GUNS = {
     "cano-serrado": (28, 0.27), "smle": (51, 0.32), "izh-18": (49, 0.32), "winchester-21": (51, 0.32), "remington-870": (46, 0.3),
-    "m1-garand": (50, 0.32), "uzi": (24, 0.55), "akm": (42, 0.36), "m16": (46, 0.34), "fn-p90": (31, 0.42), "mg-42": (55, 0.32), "m21": (52, 0.33),
+    "m1-garand": (50, 0.32), "akm": (42, 0.36), "m16": (46, 0.34), "fn-p90": (31, 0.42), "mg-42": (55, 0.32), "m21": (52, 0.33),
     "m1-bazooka": (54, 0.4), "m32-mgl": (38, 0.36), "m-134": (46, 0.3), "besta-de-precisao": (40, 0.34), "steyr-hs50": (56, 0.33),
     "dragunov": (54, 0.34), "fn-fal": (50, 0.33), "aa-12": (44, 0.36), "lanca-chamas": (46, 0.3),
 }
 # De frente, na mira, estas são largas demais para virar só um cano.
 WIDE = {"m1-bazooka", "m32-mgl", "m-134", "besta-de-precisao", "fn-p90", "lanca-chamas", "mg-42", "aa-12"}
 # Referências próprias (tools/37), onde o ícone da loja não serve na mão, e quanto girar para ficarem na diagonal.
-OWN = {"uzi": 23, "lanca-chamas": 6}
+OWN = {"lanca-chamas": 6}
 # O arco visto de cima, no ícone, fica alto demais de lado: quanto da largura fica.
 THIN = {"besta-de-precisao": 0.62}
 ANIMS = {"parado-arma-longa": range(8), "andando-arma-longa": range(8), "mirando-arma-longa": (0, 6, 7)}
