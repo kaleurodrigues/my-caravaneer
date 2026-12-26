@@ -41,5 +41,15 @@
     "id": "ba71dcb0-9c2f-49b7-8c52-17bbabc19c16"
    }
   }
+ },
+ "itens": {
+  "masculino": {
+   "mosin-nagant": {
+    "item_id": "d4bfa6a9-b826-4ea8-ada6-b16472106048",
+    "gestos": [
+     "andando"
+    ]
+   }
+  }
  }
 }

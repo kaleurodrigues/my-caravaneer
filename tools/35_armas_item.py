@@ -1,0 +1,77 @@
+"""Armas como itens de equipamento do PixelLab (campo das mãos), para o jogo equipar e tirar.
+
+Custa gerações: só com o ok de kaleu, um job por vez. Correção de animação quem faz é ele, na web.
+Uso: python3 tools/35_armas_item.py criar <corpo> <arma>                    cria o item (6)
+     python3 tools/35_armas_item.py vestir <corpo> <arma> <gesto> [limite]  veste num gesto da pose; sem o limite, só mostra o custo
+"""
+import base64
+import importlib
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixellab import call, download, wait_job  # noqa: E402
+
+armas = importlib.import_module("30_armas")
+bodies = json.load(open(os.path.join(armas.HERE, "personagens.json")))
+OUT = os.path.join(armas.DIR, "itens")
+# arma -> (pose dos gestos, descrição)
+ITEMS = {
+    "mosin-nagant": ("rifle", "one long old bolt-action wooden rifle, Mosin-Nagant style, reddish-brown wooden stock running almost to the muzzle, "
+                              "dark steel bolt and thin barrel, a single solid piece from stock to muzzle, carried level across the front of the "
+                              "waist: right hand at the grip, left hand under the wooden forearm. Only the rifle, no gloves, no strap"),
+}
+
+
+def base(body):
+    return f"/characters/{bodies[body]['character_id']}/equipment"
+
+
+def create(body, gun):
+    s = armas.load()
+    made = s.setdefault("itens", {}).setdefault(body, {})
+    if gun in made:
+        raise SystemExit("já existe: " + json.dumps(made[gun]))
+    image = base64.b64encode(open(os.path.join(armas.icons.PUBLIC, gun + ".png"), "rb").read()).decode()
+    before = armas.icons.balance()
+    r = call("POST", base(body) + "/items", {"slot": "hands", "name": gun, "description": ITEMS[gun][1],
+                                             "reference_image": {"type": "base64", "base64": image, "format": "png"}})
+    done = wait_job(r.get("background_job_id") or r["job_id"], every=4, limit=1200)
+    if done["status"] != "completed":
+        raise SystemExit(json.dumps(done)[:900])
+    item = [i for i in call("GET", base(body))["items"] if i["name"] == gun][-1]
+    made[gun] = {"item_id": item["item_id"], "gestos": []}
+    armas.save(s)
+    for d, url in item["layers"].items():
+        download(url, os.path.join(OUT, body, gun, "rotacoes", d + ".png"))
+    print("criado, saldo", before, "->", armas.icons.balance(), flush=True)
+
+
+def dress(body, gun, action, limit):
+    s = armas.load()
+    me = s["itens"][body][gun]
+    group = s["poses"][f"{body}/{ITEMS[gun][0]}"]["animations"][action]["id"]
+    path = f"{base(body)}/animations/{group}"
+    req = {"item_ids": [me["item_id"]]}
+    cost = call("POST", path, {**req, "estimate": True})
+    print("custo", cost, flush=True)
+    if limit <= 0:
+        return
+    if cost["generations"] > limit:
+        raise SystemExit("passa do limite")
+    before = armas.icons.balance()
+    r = call("POST", path, req)
+    done = wait_job(r.get("background_job_id") or r["job_id"], every=5, limit=3000)
+    if done["status"] != "completed":
+        raise SystemExit(json.dumps(done)[:900])
+    me["gestos"].append(action)
+    armas.save(s)
+    print("vestido, saldo", before, "->", armas.icons.balance(), flush=True)
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "criar":
+        create(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == "vestir":
+        dress(sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5]) if len(sys.argv) > 5 else 0)
