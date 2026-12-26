@@ -83,5 +83,15 @@
    "east"
   ],
   "id": "56bfe80e-7af9-4cd4-9b9f-22f532e873ad"
+ },
+ "andando-arma-longa": {
+  "done": [
+   "south",
+   "south-east",
+   "east",
+   "north-east",
+   "north"
+  ],
+  "id": "bbff401b-b8a5-46e7-8c12-ddea8bd2ff2e"
  }
 }

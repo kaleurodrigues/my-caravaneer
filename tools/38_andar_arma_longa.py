@@ -1,0 +1,57 @@
+"""O andar de arma longa em PixMiniMax (1 geração por direção; só com o ok de kaleu, um job por vez).
+
+Cada direção parte do primeiro quadro do andar que kaleu corrigiu e aprovou (assets/armas/poses/masculino/rifle/andando).
+Uso: python3 tools/38_andar_arma_longa.py <direções>
+"""
+import base64
+import importlib
+import io
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from PIL import Image  # noqa: E402
+
+from pixellab import call, download, wait_job  # noqa: E402
+
+armas = importlib.import_module("30_armas")
+NAME = "andando-arma-longa"
+TEXT = (
+    "walking forward at a natural steady pace in place, full walk cycle, legs stepping one after the other with equal strides, the whole upper "
+    "body bobs up and down with every step and the shoulders sway a little, both arms keep the bent position they start in and give softly "
+    "together with the torso, relaxed, the arms do not drop and do not swing, empty hands, no object, nothing on his back"
+)
+character = json.load(open(os.path.join(armas.HERE, "personagens.json")))["masculino"]["character_id"]
+BASE = os.path.join(armas.DIR, "poses", "masculino")
+state = armas.load()
+entry = state.setdefault(NAME, {"done": []})
+info = call("GET", f"/characters/{character}")
+side = info["size"]["width"]
+for d in sys.argv[1].split(","):
+    if d in entry["done"]:
+        continue
+    first = Image.open(os.path.join(BASE, "rifle", "andando", d, "0.png")).convert("RGBA")
+    canvas = Image.new("RGBA", (side, side))
+    canvas.paste(first, ((side - first.width) // 2, (side - first.height) // 2))
+    raw = io.BytesIO()
+    canvas.save(raw, "PNG")
+    before = armas.icons.balance()
+    req = {"character_id": character, "mode": "pixminimax", "action_description": TEXT, "animation_name": NAME, "frame_count": 8, "directions": [d],
+           "custom_start_frame": {"type": "base64", "base64": base64.b64encode(raw.getvalue()).decode(), "format": "png"}, "keep_first_frame": False}
+    if entry.get("id"):
+        req["animation_group_id"] = entry["id"]
+    r = call("POST", "/characters/animations", req)
+    entry["id"] = r["animation_group_id"]
+    armas.save(state)
+    done = [wait_job(j, every=4, limit=1200) for j in r["background_job_ids"]][-1]
+    if done["status"] != "completed":
+        raise SystemExit(f"{d}: " + json.dumps(done)[:900])
+    entry["done"].append(d)
+    armas.save(state)
+    print(d, "saldo", before, "->", armas.icons.balance(), flush=True)
+for a in call("GET", f"/characters/{character}")["animations"]:
+    if a["animation_group_id"] == entry["id"]:
+        for g in a["directions"]:
+            for i, url in enumerate(g["frames"]):
+                download(url, os.path.join(BASE, NAME, g["direction"], f"{i}.png"))
