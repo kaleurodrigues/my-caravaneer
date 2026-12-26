@@ -14,9 +14,33 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DIRS = ["south", "south-east", "east", "north-east", "north"]
 # (arma, animação, direção) -> quadros cortados, quadro com a ponta inteira e quantas colunas ela tem a mais. Quadros a partir de 0.
-TIPS = {("mosin-nagant-3", "andando-arma-longa", "south-east"): ([0, 1, 2, 3, 4, 5], 6, 3)}
+TIPS = {("mosin-nagant-3", "andando-arma-longa", "south-east"): ([0, 1, 2, 3, 4, 5], 6, 3),
+        ("mosin-nagant-3", "parado-arma-longa", "south-east"): ([0, 1, 2, 3, 4, 5], 6, 6),
+        ("mosin-nagant-3", "parado-arma-longa", "south"): ([0, 1, 2, 3, 4, 5, 6], 7, 2)}
 # (arma, animação, direção, quadro) -> apagar o que está à esquerda desta coluna. Limpeza automática não serve: tira pedaços bons do cano.
 LOOSE = {("mosin-nagant-3", "andando-arma-longa", "south-east", 3): 46, ("mosin-nagant-3", "andando-arma-longa", "south", 7): 42}
+
+# (arma, animação, direção) -> apagar, em todos os quadros, os pedaços separados que terminam antes desta coluna.
+PIECES = {("mosin-nagant-3", "parado-arma-longa", "south-east"): 44, ("mosin-nagant-3", "parado-arma-longa", "south"): 47}
+
+
+def drop_pieces(img, limit):
+    """Apaga só os pedaços sem ligação com o resto que ficam inteiros à esquerda da coluna `limit`."""
+    img, px = img.copy(), img.load()
+    left = {(x, y) for x in range(img.width) for y in range(img.height) if px[x, y][3] > 0}
+    while left:
+        todo, part = [left.pop()], []
+        while todo:
+            x, y = todo.pop()
+            part.append((x, y))
+            for q in ((x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                if q in left:
+                    left.remove(q)
+                    todo.append(q)
+        if max(x for x, _ in part) < limit:
+            for p in part:
+                img.putpixel(p, (0, 0, 0, 0))
+    return img
 
 
 def erase(img, limit):
@@ -47,6 +71,7 @@ if __name__ == "__main__":
     for d in DIRS:
         frames = [Image.open(f).convert("RGBA") for f in sorted(glob.glob(os.path.join(src, d, "*.png")))]
         frames = [erase(f, LOOSE.get((gun, anim, d, i), 0)) for i, f in enumerate(frames)]
+        frames = [drop_pieces(f, PIECES.get((gun, anim, d), 0)) for f in frames]
         cut, whole, extra = TIPS.get((gun, anim, d), ([], 0, 0))
         for i in cut:
             frames[i] = complete(frames[i], frames[whole], extra)

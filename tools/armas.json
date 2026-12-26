@@ -93,5 +93,15 @@
    "north"
   ],
   "id": "bbff401b-b8a5-46e7-8c12-ddea8bd2ff2e"
+ },
+ "parado-arma-longa": {
+  "done": [
+   "south",
+   "south-east",
+   "east",
+   "north-east",
+   "north"
+  ],
+  "id": "7830b7c7-3ba7-4982-83e2-b5038478599a"
  }
 }

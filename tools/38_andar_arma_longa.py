@@ -1,7 +1,8 @@
-"""O andar de arma longa em PixMiniMax (1 geração por direção; só com o ok de kaleu, um job por vez).
+"""O andar e o parado de arma longa em PixMiniMax (1 geração por direção; só com o ok de kaleu, um job por vez).
 
-Cada direção parte do primeiro quadro do andar que kaleu corrigiu e aprovou (assets/armas/poses/masculino/rifle/andando).
-Uso: python3 tools/38_andar_arma_longa.py <direções>
+O andar parte, em cada direção, do primeiro quadro do andar que kaleu corrigiu e aprovou (assets/armas/poses/masculino/rifle/andando);
+o parado parte e volta para a pose com a mesma empunhadura (assets/armas/poses/masculino/rifle).
+Uso: python3 tools/38_andar_arma_longa.py <direções> [animação]
 """
 import base64
 import importlib
@@ -16,12 +17,21 @@ from PIL import Image  # noqa: E402
 from pixellab import call, download, wait_job  # noqa: E402
 
 armas = importlib.import_module("30_armas")
-NAME = "andando-arma-longa"
-TEXT = (
+NAME = sys.argv[2] if len(sys.argv) > 2 else "andando-arma-longa"
+TEXTS = {
+    "andando-arma-longa": (
     "walking forward at a natural steady pace in place, full walk cycle, legs stepping one after the other with equal strides, the whole upper "
     "body bobs up and down with every step and the shoulders sway a little, both arms keep the bent position they start in and give softly "
     "together with the torso, relaxed, the arms do not drop and do not swing, empty hands, no object, nothing on his back"
-)
+),
+    "parado-arma-longa": (
+        "standing still and breathing calmly, the chest and shoulders rise and fall slowly, the head moves a little with the breath, both arms "
+        "keep the bent position they start in and give softly with the torso, relaxed, the arms do not drop, feet planted on the ground, empty "
+        "hands, no object, nothing on his back"
+    ),
+}
+TEXT = TEXTS[NAME]
+STILL = NAME.startswith("parado")
 character = json.load(open(os.path.join(armas.HERE, "personagens.json")))["masculino"]["character_id"]
 BASE = os.path.join(armas.DIR, "poses", "masculino")
 state = armas.load()
@@ -31,7 +41,7 @@ side = info["size"]["width"]
 for d in sys.argv[1].split(","):
     if d in entry["done"]:
         continue
-    first = Image.open(os.path.join(BASE, "rifle", "andando", d, "0.png")).convert("RGBA")
+    first = Image.open(os.path.join(BASE, "rifle", d + ".png") if STILL else os.path.join(BASE, "rifle", "andando", d, "0.png")).convert("RGBA")
     canvas = Image.new("RGBA", (side, side))
     canvas.paste(first, ((side - first.width) // 2, (side - first.height) // 2))
     raw = io.BytesIO()
@@ -39,6 +49,8 @@ for d in sys.argv[1].split(","):
     before = armas.icons.balance()
     req = {"character_id": character, "mode": "pixminimax", "action_description": TEXT, "animation_name": NAME, "frame_count": 8, "directions": [d],
            "custom_start_frame": {"type": "base64", "base64": base64.b64encode(raw.getvalue()).decode(), "format": "png"}, "keep_first_frame": False}
+    if STILL:
+        req["end_frame"] = req["custom_start_frame"]  # volta ao começo, para repetir sem pulo
     if entry.get("id"):
         req["animation_group_id"] = entry["id"]
     r = call("POST", "/characters/animations", req)
