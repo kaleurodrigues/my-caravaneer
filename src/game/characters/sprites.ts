@@ -26,6 +26,8 @@ export interface CharacterManifest {
       layers: Partial<Record<LayerSlot, Record<string, Record<string, string>>>>;
       /** arma -> direção -> ponta dela na mira, em pontos a partir do pé do boneco. */
       muzzles?: Record<string, Record<string, [number, number]>>;
+      /** O mesmo, com a arma branca erguida, antes do golpe. */
+      windups?: Record<string, Record<string, [number, number]>>;
     }
   >;
 }
@@ -155,16 +157,16 @@ export class CharacterSprites {
     return has['andando-arma-longa'] ? { anim: 'andando-arma-longa', frozen: true } : { anim, frozen: false };
   }
 
-  /** Animação de levantar a arma e mirar, se já existe para esta arma neste corpo. */
+  /** Animação de atacar com esta arma, se já existe neste corpo: levantar e mirar, ou golpear. */
   aim(body: BodyType, hands: string | null): string | null {
-    const name = 'mirando-arma-longa';
-    return hands && this.hands(body)[hands]?.[name] ? name : null;
+    const has = hands ? this.hands(body)[hands] : undefined;
+    return ['mirando-arma-longa', 'golpe-uma-mao'].find((name) => has?.[name]) ?? null;
   }
 
-  /** De onde sai o tiro, em pontos a partir do pé do boneco. */
-  muzzle(body: BodyType, hands: string, dir: Direction8): { x: number; y: number } {
+  /** De onde sai o tiro (ou onde está a ponta da arma branca; com `raised`, ainda erguida), em pontos a partir do pé do boneco. */
+  muzzle(body: BodyType, hands: string, dir: Direction8, raised = false): { x: number; y: number } {
     const source = this.manifest.mirrored[dir] ?? dir;
-    const [x, y] = this.manifest.bodies[body].muzzles?.[hands]?.[source] ?? [0, -40];
+    const [x, y] = this.manifest.bodies[body][raised ? 'windups' : 'muzzles']?.[hands]?.[source] ?? [0, -40];
     return { x: source === dir ? x : -x, y };
   }
 

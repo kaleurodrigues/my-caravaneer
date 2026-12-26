@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { BattleField, HALF, OBSTACLES, SHOOTING, SHOT, TURN, TURN_AP, directionOf, facing, shotFrame, shotKick } from '../src/game/battle/field';
+import { BLOW, BattleField, HALF, OBSTACLES, SHOOTING, SHOT, TURN, TURN_AP, blowFrame, directionOf, facing, shotFrame, shotKick } from '../src/game/battle/field';
 import { campToScreen } from '../src/game/camp/layout';
 import { CharacterSprites, type CharacterManifest } from '../src/game/characters/sprites';
 
@@ -107,6 +107,17 @@ describe('campo de batalha de teste', () => {
     expect([shotKick(SHOT.fire - 0.01), shotKick(SHOT.fire), shotKick(SHOT.end)]).toEqual([0, 1, 0]);
   });
 
+  it('o taco só alcança as casas em volta, gasta menos AP e desce na hora do acerto', () => {
+    const f = new BattleField();
+    f.setHands('taco');
+    expect([f.reaches({ tx: 2, ty: 0 }), f.shoot({ tx: 2, ty: 0 }), f.unit.ap]).toEqual([false, false, TURN_AP]);
+    expect([f.reaches({ tx: 1, ty: 1 }), f.shoot({ tx: 1, ty: 1 })]).toEqual([true, true]);
+    expect([f.unit.dir, f.unit.ap]).toEqual(['south', TURN_AP - SHOOTING.taco.ap]);
+    expect([blowFrame(0), blowFrame(BLOW.fire - 0.01), blowFrame(BLOW.fire)]).toEqual([0, 0, 1]);
+    run(f, BLOW.end + 0.05);
+    expect(f.busy).toBe(false);
+  });
+
   it('com arma longa usa as animações dela, e o que falta fica no primeiro quadro', () => {
     const manifest = JSON.parse(readFileSync('public/sprites/personagens/manifest.json', 'utf8')) as CharacterManifest;
     const s = Object.assign(Object.create(CharacterSprites.prototype) as CharacterSprites, { manifest });
@@ -117,11 +128,12 @@ describe('campo de batalha de teste', () => {
     expect(s.pose('masculino', 'andando', { maos: 'mosin-nagant' })).toBe('andando-arma-longa');
     expect(s.pose('masculino', 'andando')).toBe('andando');
     for (const gun of Object.keys(SHOOTING)) {
-      expect(s.aim('masculino', gun)).toBe('mirando-arma-longa');
+      expect(s.aim('masculino', gun)).toBe(SHOOTING[gun].effect === 'golpe' ? 'golpe-uma-mao' : 'mirando-arma-longa');
       expect(s.muzzle('masculino', gun, 'east').x).toBeGreaterThan(15);
       expect(s.muzzle('masculino', gun, 'west').x).toBe(-s.muzzle('masculino', gun, 'east').x);
     }
     expect(s.aim('feminino', 'besta')).toBeNull();
+    expect(s.stance('masculino', 'andando', 'taco')).toEqual({ anim: 'andando', frozen: false });
     expect(s.stance('masculino', 'parado', null)).toEqual({ anim: 'parado', frozen: false });
     expect(s.stance('feminino', 'andando', 'mosin-nagant')).toEqual({ anim: 'andando', frozen: false });
   });

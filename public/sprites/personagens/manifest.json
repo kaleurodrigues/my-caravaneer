@@ -43,6 +43,12 @@
      "frameHeight": 88,
      "frames": 3,
      "footY": 74
+    },
+    "golpe-uma-mao": {
+     "frameWidth": 88,
+     "frameHeight": 88,
+     "frames": 2,
+     "footY": 74
     }
    },
    "layers": {
@@ -52,7 +58,8 @@
       "parado": "masculino/corpo-base-parado.png",
       "parado-arma-longa": "masculino/corpo-base-parado-arma-longa.png",
       "andando-arma-longa": "masculino/corpo-base-andando-arma-longa.png",
-      "mirando-arma-longa": "masculino/corpo-base-mirando-arma-longa.png"
+      "mirando-arma-longa": "masculino/corpo-base-mirando-arma-longa.png",
+      "golpe-uma-mao": "masculino/corpo-base-golpe-uma-mao.png"
      }
     },
     "calca": {
@@ -61,7 +68,8 @@
       "parado": "masculino/calca-inicial-parado.png",
       "parado-arma-longa": "masculino/calca-inicial-parado-arma-longa.png",
       "andando-arma-longa": "masculino/calca-inicial-andando-arma-longa.png",
-      "mirando-arma-longa": "masculino/calca-inicial-mirando-arma-longa.png"
+      "mirando-arma-longa": "masculino/calca-inicial-mirando-arma-longa.png",
+      "golpe-uma-mao": "masculino/calca-inicial-golpe-uma-mao.png"
      }
     },
     "cabelo": {
@@ -70,7 +78,8 @@
       "parado": "masculino/cabelo-curto-parado.png",
       "parado-arma-longa": "masculino/cabelo-curto-parado-arma-longa.png",
       "andando-arma-longa": "masculino/cabelo-curto-andando-arma-longa.png",
-      "mirando-arma-longa": "masculino/cabelo-curto-mirando-arma-longa.png"
+      "mirando-arma-longa": "masculino/cabelo-curto-mirando-arma-longa.png",
+      "golpe-uma-mao": "masculino/cabelo-curto-golpe-uma-mao.png"
      }
     },
     "camisa": {
@@ -79,7 +88,8 @@
       "parado": "masculino/camisa-inicial-parado.png",
       "parado-arma-longa": "masculino/camisa-inicial-parado-arma-longa.png",
       "andando-arma-longa": "masculino/camisa-inicial-andando-arma-longa.png",
-      "mirando-arma-longa": "masculino/camisa-inicial-mirando-arma-longa.png"
+      "mirando-arma-longa": "masculino/camisa-inicial-mirando-arma-longa.png",
+      "golpe-uma-mao": "masculino/camisa-inicial-golpe-uma-mao.png"
      }
     },
     "maos": {
@@ -92,6 +102,11 @@
       "andando-arma-longa": "masculino/maos-besta-andando-arma-longa.png",
       "parado-arma-longa": "masculino/maos-besta-parado-arma-longa.png",
       "mirando-arma-longa": "masculino/maos-besta-mirando-arma-longa.png"
+     },
+     "taco": {
+      "golpe-uma-mao": "masculino/maos-taco-golpe-uma-mao.png",
+      "parado": "masculino/maos-taco-parado.png",
+      "andando": "masculino/maos-taco-andando.png"
      }
     }
    },
@@ -138,6 +153,52 @@
      "north": [
       0,
       -68
+     ]
+    },
+    "taco": {
+     "south": [
+      -14,
+      -14
+     ],
+     "south-east": [
+      25,
+      -19
+     ],
+     "east": [
+      39,
+      -30
+     ],
+     "north-east": [
+      39,
+      -58
+     ],
+     "north": [
+      11,
+      -69
+     ]
+    }
+   },
+   "windups": {
+    "taco": {
+     "south": [
+      -2,
+      -67
+     ],
+     "south-east": [
+      -22,
+      -63
+     ],
+     "east": [
+      -20,
+      -60
+     ],
+     "north-east": [
+      -9,
+      -58
+     ],
+     "north": [
+      25,
+      -46
      ]
     }
    }

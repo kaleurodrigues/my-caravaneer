@@ -89,6 +89,84 @@ def from_anim(body, gun, anim, d, items):
         moves.append((dx, dy))
     print("  arma do quadro", good, "do andar; deslocamentos", moves)
     return behind(out, items, anim, d) if d.startswith("north") else out
+# (arma, animação, direção) -> (quadro com a arma boa, quadros que a recebem na mão direita). O taco saía fino no sul e trocava de mão no norte.
+REHAND = {("taco", "andando", "south"): (5, [0, 1, 2, 3, 4, 7]), ("taco", "andando", "east"): (3, [4]), ("taco", "andando", "north"): (6, [0, 1, 2, 3, 4, 5])}
+
+# Mão direita marcada a olho, onde a pele do pé confunde a busca: (animação, direção) -> quadro -> posição.
+HANDS = {("andando", "north"): {0: (15, 13), 1: (15, 13), 2: (14, 7), 3: (14, 6), 4: (14, 6), 5: (13, 7), 6: (14, 12)}}
+
+
+def right_hand(items, anim, d, i):
+    """O fim da mão direita: a pele descoberta mais baixa daquele lado, acima dos pés. Coordenadas a partir do centro do quadro."""
+    if i in HANDS.get((anim, d), {}):
+        return HANDS[anim, d][i]
+    bare = Image.open(sorted(glob.glob(os.path.join(os.path.dirname(items), "bare", "animations", anim + "-????????", d, "*.png")))[i]).convert("RGBA")
+    clothes = [Image.open(sorted(glob.glob(os.path.join(p, "animations", anim + "-????????", d, "*.png")))[i]).convert("RGBA")
+               for n in ("bottoms-", "top-") for p in glob.glob(os.path.join(items, n + "*"))]
+    k = bare.width // 2
+    side = {"south": lambda x: x < -8, "south-east": lambda x: x < 4, "north": lambda x: x > 6, "north-east": lambda x: x > -2}.get(d, lambda x: True)
+    skin = [(x - k, y - k) for x in range(bare.width) for y in range(k - 6, k + 20)
+            if bare.getpixel((x, y))[3] > 127 and side(x - k) and not any(c.getpixel((x, y))[3] > 127 for c in clothes)]
+    low = max(y for _, y in skin)
+    near = [x for x, y in skin if y > low - 4]
+    return round(sum(near) / len(near)), low
+
+
+def rehand(frames, items, gun, anim, d):
+    good, bad = REHAND[gun, anim, d]
+    out, (gx, gy) = list(frames), right_hand(items, anim, d, good)
+    for i in bad:
+        x, y = right_hand(items, anim, d, i)
+        out[i] = Image.new("RGBA", frames[good].size)
+        out[i].paste(frames[good], (x - gx, y - gy))
+    print("  taco do quadro", good, "nos quadros", bad)
+    return out
+
+
+STRIKE = "golpe-uma-mao-2"
+# Tons do taco de referência -> os do item, do mais escuro ao mais claro.
+BAT = [(0, 0, 0), (88, 44, 28), (133, 72, 44), (178, 104, 62), (205, 136, 88)]
+
+
+def struck_bat(body, d, pose):
+    """O taco das poses de referência (com o taco menos sem ele), nas cores do item."""
+    armed, bare = (Image.open(os.path.join(ROOT, "assets", "armas", "poses", body, n, d + ".png")).convert("RGBA") for n in (pose + "-com-taco", pose))
+    left = set()
+    for y in range(armed.height):
+        for x in range(armed.width):
+            a, b = armed.getpixel((x, y)), bare.getpixel((x, y))
+            if a[3] > 127 and (b[3] < 128 or sum(abs(a[i] - b[i]) for i in range(3)) > 40):
+                left.add((x, y))
+    out, off = Image.new("RGBA", (128, 128)), (128 - armed.width) // 2
+    while left:
+        todo, part = [left.pop()], []
+        while todo:
+            x, y = todo.pop()
+            part.append((x, y))
+            for q in ((x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                if q in left:
+                    left.remove(q)
+                    todo.append(q)
+        if len(part) >= 7:
+            for x, y in part:
+                light = sum(armed.getpixel((x, y))[:3]) / 3
+                out.putpixel((x + off, y + off), BAT[0 if light < 60 else 1 if light < 100 else 2 if light < 140 else 3 if light < 175 else 4] + (255,))
+    return out
+
+
+def strike(frames, items, body, anim, d):
+    """No golpe, só os quadros 0 (erguido) e 8 (acerto) vão para o jogo, com o taco das poses."""
+    out = list(frames)
+    for i, pose in ((0, "golpe-erguido"), (len(frames) - 1, "golpe-acerto")):
+        out[i] = struck_bat(body, d, pose)
+        if d == "south" and i == 0:  # de frente, o taco erguido passa por trás do cabelo
+            hair = Image.open(sorted(glob.glob(os.path.join(glob.glob(os.path.join(items, "hair-*"))[0], "animations", anim + "-????????", d, "*.png")))[0]).convert("RGBA")
+            for y in range(128):
+                for x in range(128):
+                    if hair.getpixel((x, y))[3] > 127:
+                        out[i].putpixel((x, y), (0, 0, 0, 0))
+    return out
+
 
 AIM = "mirando-arma-longa"
 
@@ -215,7 +293,7 @@ def complete(img, source, extra):
 
 if __name__ == "__main__":
     body, gun, anim = sys.argv[1:4]
-    src = glob.glob(os.path.join(ROOT, "assets", "personagens", body, "equipamento", "extraido", "items", f"*-{gun}-*", "animations", anim + "-*"))[0]
+    src = glob.glob(os.path.join(ROOT, "assets", "personagens", body, "equipamento", "extraido", "items", f"*-{gun}-*", "animations", anim + "-????????"))[0]
     for d in DIRS:
         frames = [Image.open(f).convert("RGBA") for f in sorted(glob.glob(os.path.join(src, d, "*.png")))]
         frames = [erase(f, LOOSE.get((gun, anim, d, i), 0)) for i, f in enumerate(frames)]
@@ -233,6 +311,11 @@ if __name__ == "__main__":
             frames[i] = complete(frames[i], frames[whole], extra)
         if (gun, anim, d) in BEHIND:
             frames = behind(frames, os.path.dirname(os.path.dirname(os.path.dirname(src))), anim, d)
+        items = os.path.dirname(os.path.dirname(os.path.dirname(src)))
+        if (gun, anim, d) in REHAND:
+            frames = rehand(frames, items, gun, anim, d)
+        if anim == STRIKE:
+            frames = strike(frames, items, body, anim, d)
         if anim == AIM:
             frames = aim(frames, body, gun, d)
             if d == "north":

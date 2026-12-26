@@ -63,7 +63,7 @@ export function BattleHud({ field, onLeave }: { field: BattleField; onLeave: () 
           Encerrar turno
         </button>
         <button className={`menu-button small${field.aiming ? ' on' : ''}`} title="Escolher o alvo (F)" aria-pressed={field.aiming} disabled={!field.canShoot && !field.aiming} onClick={() => field.setAiming(!field.aiming)}>
-          {field.aiming ? 'Escolha o alvo' : field.shooting ? `Atirar (${field.shooting.ap} AP)` : 'Sem arma de tiro'}
+          {field.aiming ? 'Escolha o alvo' : field.shooting ? `Atacar (${field.shooting.ap} AP)` : 'Sem arma'}
         </button>
         <label>
           Boneco
@@ -109,7 +109,7 @@ export function BattleHud({ field, onLeave }: { field: BattleField; onLeave: () 
         <label className="battle-check">
           <input type="checkbox" checked={field.diagonals} onChange={(e) => field.setDiagonals(e.target.checked)} /> Permitir diagonal (8 direções)
         </label>
-        <small>Clique num boneco para escolher e no chão para andar. Para atirar, use o botão ou a tecla F e clique no alvo. Arraste para mover o mapa. Teclas 1 a {field.units.length} trocam de boneco.</small>
+        <small>Clique num boneco para escolher e no chão para andar. Para atacar, use o botão ou a tecla F e clique no alvo. Arraste para mover o mapa. Teclas 1 a {field.units.length} trocam de boneco.</small>
       </div>
     </div>
   );

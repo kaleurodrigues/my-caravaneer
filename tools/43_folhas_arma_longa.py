@@ -16,13 +16,17 @@ OUT = os.path.join(ROOT, "public", "sprites", "personagens")
 DIRS = ["south", "south-east", "east", "north-east", "north"]
 FRAME, COLS = 88, 8
 BODY = "masculino"
-ANIMS = ["parado-arma-longa", "andando-arma-longa", "mirando-arma-longa"]
+ANIMS = ["parado-arma-longa", "andando-arma-longa", "mirando-arma-longa", "golpe-uma-mao"]
+# Armas de uma mão usam o parado e o andar normais: só a camada delas é nova.
+PLAIN = ["parado", "andando"]
+# Nome no PixelLab, quando é outro.
+SOURCE = {"golpe-uma-mao": "golpe-uma-mao-2"}
 # Quadros usados: na mira, só o começo do gesto e a pose pronta (no meio, a mão direita passa pela orelha no sudeste).
-PICK = {"mirando-arma-longa": [0, 6, 7]}
+PICK = {"mirando-arma-longa": [0, 6, 7], "golpe-uma-mao": [0, 8]}
 CLOTHES = {"bare": ("corpo", "base"), "items/bottoms-calca-inicial": ("calca", "inicial"), "items/top-camisa-inicial": ("camisa", "inicial"),
            "items/hair-cabelo-curto": ("cabelo", "curto")}
 # arma no PixelLab -> id do item no jogo
-GUNS = {"mosin-nagant-3": "mosin-nagant", "besta-2": "besta"}
+GUNS = {"mosin-nagant-3": "mosin-nagant", "besta-2": "besta", "taco": "taco"}
 
 
 def sheet(folders, anim):
@@ -30,7 +34,7 @@ def sheet(folders, anim):
     img = Image.new("RGBA", (FRAME * len(pick), FRAME * len(DIRS)))
     for y, d in enumerate(DIRS):
         frames = sorted(glob.glob(os.path.join(folders, d, "*.png")))
-        assert len(frames) == COLS, (folders, d, len(frames))
+        assert len(frames) == (9 if anim == "golpe-uma-mao" else COLS), (folders, d, len(frames))
         for x, f in enumerate(frames[i] for i in pick):
             im = Image.open(f).convert("RGBA")
             m = (im.width - FRAME) // 2
@@ -44,10 +48,11 @@ path = os.path.join(OUT, "manifest.json")
 manifest = json.load(open(path))
 entry = manifest["bodies"][BODY]
 base = os.path.join(ROOT, "assets", "personagens", BODY, "equipamento", "extraido")
-for anim in ANIMS:
-    sources = [(glob.glob(os.path.join(base, piece + "*", "animations", anim + "-*"))[0], *where) for piece, where in CLOTHES.items()]
+for anim in ANIMS + PLAIN:
+    source = SOURCE.get(anim, anim)
+    sources = [] if anim in PLAIN else [(glob.glob(os.path.join(base, piece + "*", "animations", source + "-????????"))[0], *where) for piece, where in CLOTHES.items()]
     for gun, item in GUNS.items():
-        folder = os.path.join(ROOT, "assets", "armas", "itens", BODY, gun, anim)
+        folder = os.path.join(ROOT, "assets", "armas", "itens", BODY, gun, source)
         if os.path.isdir(folder):
             sources.append((folder, "maos", item))
     for folder, layer, option in sources:
@@ -70,5 +75,16 @@ for anim in ANIMS:
                 tips[d] = [round(sum(p[0] for p in edge) / len(edge)) - FRAME // 2, round(sum(p[1] for p in edge) / len(edge)) - foot]
             tips["north"][0] = tips["south"][0] = 0 if option == "besta" else tips["north"][0]
             entry.setdefault("muzzles", {})[option] = tips
+        if layer == "maos" and anim == "golpe-uma-mao":
+            # O rastro do golpe vai da ponta da arma erguida à ponta dela no acerto: o ponto mais longe do ombro em cada quadro.
+            foot = entry["animations"][ANIMS[0]]["footY"]
+            ends = [{}, {}]
+            for i in (0, 1):
+                for y, d in enumerate(DIRS):
+                    cell = img.crop((i * FRAME, y * FRAME, (i + 1) * FRAME, (y + 1) * FRAME)).getchannel("A")
+                    px = [(k % FRAME - FRAME // 2, k // FRAME - foot) for k, a in enumerate(cell.tobytes()) if a > 127]
+                    hold = (0, -36)
+                    ends[i][d] = list(max(px, key=lambda p: (p[0] - hold[0]) ** 2 + (p[1] - hold[1]) ** 2))
+            entry.setdefault("windups", {})[option], entry.setdefault("muzzles", {})[option] = ends
         print(name)
 json.dump(manifest, open(path, "w"), indent=1, ensure_ascii=False)

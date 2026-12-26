@@ -17,21 +17,29 @@ export const TURN_AP = 20;
 /** AP para andar um quadrado. */
 export const STEP_AP = 1;
 
-/** Como cada arma dispara: o custo em AP e o que sai dela. */
+/** Como cada arma ataca: o custo em AP e o que sai dela. */
 export interface Shooting {
   ap: number;
-  /** Tiro de pólvora (clarão, fumaça e risco da bala) ou virote que se vê voando. */
-  effect: 'polvora' | 'virote';
-  /** Quantos pontos da arte o coice empurra o boneco. */
+  /** Tiro de pólvora (clarão, fumaça e risco da bala), virote que se vê voando ou golpe de arma branca. */
+  effect: 'polvora' | 'virote' | 'golpe';
+  /** Até quantas casas alcança; sem ele, o campo todo. */
+  reach?: number;
+  /** Quantos pontos da arte o coice empurra o boneco para trás; negativo, ele avança no golpe. */
   kick: number;
 }
 export const SHOOTING: Record<string, Shooting> = {
   'mosin-nagant': { ap: 6, effect: 'polvora', kick: 3 },
   besta: { ap: 6, effect: 'virote', kick: 1 },
+  taco: { ap: 4, effect: 'golpe', reach: 1, kick: -5 },
 };
 
 /** Tempos do disparo, em segundos: levantar a arma, firmar a mira, atirar, segurar e baixar. */
 export const SHOT = { raise: 0.3, fire: 0.6, lower: 1.15, end: 1.4, kick: 0.28 };
+/** Tempos do golpe de arma branca: a arma já começa erguida e desce de uma vez. */
+export const BLOW: typeof SHOT = { raise: 0, fire: 0.32, lower: 0.62, end: 0.75, kick: 0.24 };
+export const timesOf = (s: Shooting) => (s.effect === 'golpe' ? BLOW : SHOT);
+/** Quadro do golpe: erguido até a hora do acerto, e o acerto dali em diante. */
+export const blowFrame = (time: number): number => (time < BLOW.fire ? 0 : 1);
 /** Quadro da mira num instante do disparo: sobe pelos `frames` quadros, segura no último e volta. */
 export function shotFrame(time: number, frames: number): number {
   const step = SHOT.raise / frames;
@@ -40,8 +48,8 @@ export function shotFrame(time: number, frames: number): number {
   return Math.max(0, Math.min(frames - 1, up, time < SHOT.lower ? frames - 1 : down));
 }
 /** Força do coice num instante do disparo: 1 na hora do tiro, voltando a 0. */
-export const shotKick = (time: number): number => {
-  const t = (time - SHOT.fire) / SHOT.kick;
+export const shotKick = (time: number, times = SHOT): number => {
+  const t = (time - times.fire) / times.kick;
   return t < 0 || t >= 1 ? 0 : (1 - t) ** 2;
 };
 
@@ -233,6 +241,12 @@ export class BattleField {
     return !this.busy && !!this.shooting && (this.freeAp || this.unit.ap >= this.shooting.ap);
   }
 
+  /** Se a arma do boneco escolhido alcança a casa. Contam as oito casas em volta como uma de distância. */
+  reaches(t: Tile): boolean {
+    const at = BattleField.tileOf(this.unit);
+    return Math.max(Math.abs(t.tx - at.tx), Math.abs(t.ty - at.ty)) <= (this.shooting?.reach ?? Infinity);
+  }
+
   setAiming(on: boolean): void {
     this.aiming = on && this.canShoot;
     this.notify();
@@ -242,7 +256,7 @@ export class BattleField {
   shoot(target: Tile): boolean {
     const u = this.unit;
     const from = BattleField.tileOf(u);
-    if (!this.canShoot || !this.inside(target) || same(from, target)) return false;
+    if (!this.canShoot || !this.inside(target) || same(from, target) || !this.reaches(target)) return false;
     if (!this.freeAp) u.ap -= this.shooting!.ap;
     u.dir = facing(target.tx - from.tx, target.ty - from.ty);
     u.shot = { target, time: 0 };
@@ -306,7 +320,7 @@ export class BattleField {
       u.time += seconds * (u.path.length ? this.speed : 1);
       if (u.shot) {
         u.shot.time += seconds * this.speed;
-        if (u.shot.time >= SHOT.end) {
+        if (u.shot.time >= timesOf(SHOOTING[u.hands!]).end) {
           u.shot = undefined;
           u.time = 0;
           changed = true;

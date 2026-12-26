@@ -15,7 +15,7 @@ afterEach(cleanup);
 describe('equipamento', () => {
   it('todo item de vestir tem ícone, campo válido e desenho nos dois corpos', () => {
     const { bodies } = JSON.parse(readFileSync('public/sprites/personagens/manifest.json', 'utf8'));
-    expect(ITEMS.filter(wearable).map((i) => i.id)).toEqual(['camisa-lona', 'calca-lona', 'besta', 'mosin-nagant']);
+    expect(ITEMS.filter(wearable).map((i) => i.id)).toEqual(['camisa-lona', 'calca-lona', 'taco', 'besta', 'mosin-nagant']);
     for (const i of ITEMS.filter(wearable)) {
       for (const b of i.worn.bodies ?? ['masculino', 'feminino']) {
         const art = bodies[b].layers[i.worn.layer][i.worn.option];
@@ -97,7 +97,7 @@ describe('equipamento', () => {
         // Além destas, a peça pode ter as animações de arma longa.
         if (worn && (!worn.bodies || worn.bodies.includes(body as 'masculino'))) {
           const need = still.includes(`${body}/${worn.option}`) ? ['parado'] : ['andando', 'parado'];
-          expect(Object.keys(bodies[body].layers[worn.layer][worn.option])).toEqual(expect.arrayContaining(worn.layer === 'maos' ? need.map((a) => `${a}-arma-longa`) : need));
+          expect(Object.keys(bodies[body].layers[worn.layer][worn.option])).toEqual(expect.arrayContaining(worn.layer === 'maos' && worn.option !== 'taco' ? need.map((a) => `${a}-arma-longa`) : need));
         }
   });
 

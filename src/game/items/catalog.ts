@@ -103,11 +103,14 @@ const armor = (id: string, name: string, slot: 'tronco' | 'cabeca', weight: numb
 
 const plain = (kind: Item['kind'], id: string, name: string, weight: number, price: number, level: number, description: string, stats: Stats = {}): Item => ({ id, name, kind, weight, price, level, description, stats });
 
+/** Arma que já tem o desenho nas mãos (tools/43). Falta fazer o da mulher. */
+const inHands = (option: string): Item['worn'] => ({ layer: 'maos', option, bodies: ['masculino'] });
+
 const MELEE: Item[] = [
   melee('cano', 'Cano', 'Porrete', 1.2, 9, 5, 2, 25),
   melee('pe-de-cabra', 'Pé de cabra', 'Porrete', 2.5, 11, 8, 3, 36),
   melee('martelo', 'Martelo', 'Porrete', 2, 11, 10, 3, 49, { Mecânica: 15 }),
-  melee('taco', 'Taco de beisebol', 'Porrete', 1.3, 13, 15, 3, 81),
+  melee('taco', 'Taco de beisebol', 'Porrete', 1.3, 13, 15, 3, 81, {}, { worn: inHands('taco') }),
   melee('maca-osso', 'Maça de osso', 'Porrete', 2.5, 17, 25, 10, 361),
   melee('maca-medieval', 'Maça medieval', 'Porrete', 2.3, 15, 20, 5, 262),
   melee('maca-espinhos', 'Maça de espinhos', 'Porrete', 2.6, 20, 15, 20, 576),
@@ -126,9 +129,6 @@ const MELEE: Item[] = [
   melee('espada-longa', 'Espada longa', 'Espada', 1.4, 38, 10, 50, 5184),
   melee('katana', 'Katana', 'Espada', 1, 40, 0, 60, 5776),
 ];
-
-/** Arma longa que já tem o desenho nas mãos (tools/43). Falta fazer o da mulher. */
-const inHands = (option: string): Item['worn'] => ({ layer: 'maos', option, bodies: ['masculino'] });
 
 const RANGED: Item[] = [
   gun('besta-de-mao', 'Besta de mão', 'Besta', 'virote', 1, 5, 60, 1.5, 90),
