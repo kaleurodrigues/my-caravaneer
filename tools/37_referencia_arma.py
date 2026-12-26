@@ -21,13 +21,20 @@ GUNS = {
                      "highlights along the top edge and dark shade along the bottom, two steel barrel bands, polished steel bolt and round "
                      "bolt handle, dark blued steel receiver, thin steel muzzle with a small front sight"),
 }
+SIDE = (". Museum catalog side view, perfectly horizontal, stock on the left, muzzle on the right, the whole item visible from end to end, "
+        "filling the width")
+# Curta, grossa e na diagonal: o PixelLab copia as proporções da referência, e arma comprida vaza para o quadro vizinho ao vestir.
+DIAGONAL = (". Compact, short and thick proportions, drawn on the diagonal with the butt at the lower left and the front end at the upper right, "
+            "the whole item visible with empty space around it")
+GUNS["besta"] = ("old wooden hunting crossbow, thick short reddish-brown wooden stock with a bright highlight on the top edge and dark shade below, "
+                 "short sturdy dark steel bow limbs curved back, pale taut string, iron foot stirrup at the front, steel trigger")
+SHAPE = {"besta": (DIAGONAL, 96, 96)}
 gun, seed = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 1
 before = armas.icons.balance()
 r = call("POST", "/create-image-pro-flash", {
-    "description": GUNS[gun] + ". Museum catalog side view, perfectly horizontal, stock on the left, muzzle on the right, the whole item visible "
-    "from end to end, filling the width. Game inventory prop, crisp detailed pixel art, strong contrast, dark outline, light from the upper "
+    "description": GUNS[gun] + SHAPE.get(gun, (SIDE, 160, 48))[0] + ". Game inventory prop, crisp detailed pixel art, strong contrast, dark outline, light from the upper "
     "left, nothing else in the picture, no text",
-    "image_size": {"width": 160, "height": 48}, "no_background": True, "seed": seed})
+    "image_size": dict(zip(("width", "height"), SHAPE.get(gun, (SIDE, 160, 48))[1:])), "no_background": True, "seed": seed})
 done = wait_job(r["background_job_id"], every=3, limit=400)
 got = (done.get("last_response") or {}).get("images") or []
 if not got:

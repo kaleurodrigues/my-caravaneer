@@ -32,7 +32,13 @@ ITEMS["mosin-nagant-3"] = ("rifle", "a complete antique Mosin-Nagant bolt-action
                            "view: rich reddish-brown walnut stock, bright highlight along its top edge, dark shade along the bottom, two shiny "
                            "steel bands, polished light steel bolt, dark receiver, thin muzzle with front sight, strong contrast, dark outline. Held "
                            "level across the waist with both hands. Only the rifle, no gloves, no strap")
-REFERENCES = {"mosin-nagant-3": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png"), "mosin-nagant-2": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png")}
+# Prompt novo, pedido por kaleu: na diagonal, curta e rente ao corpo, com medida comparada ao corpo, para não vazar ao vestir.
+ITEMS["besta"] = ("rifle", "a compact old wooden hunting crossbow, no longer than the distance from his hip to the top of his head, its bow limbs no wider "
+                  "than his shoulders. Carried diagonally and close to the body with both hands: the wooden butt at his right hip, the front end "
+                  "pointing up at about 45 degrees in front of his left shoulder. Nothing sticks out sideways beyond his elbows. Short thick "
+                  "reddish-brown wooden stock with a bright highlight on the top edge and dark shade below, dark steel bow limbs, pale string, iron "
+                  "stirrup at the front, strong contrast, dark outline. Only the crossbow, no bolts, no gloves, no strap")
+REFERENCES = {"besta": os.path.join(armas.DIR, "referencias", "besta-1.png"), "mosin-nagant-3": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png"), "mosin-nagant-2": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png")}
 
 
 def base(body):

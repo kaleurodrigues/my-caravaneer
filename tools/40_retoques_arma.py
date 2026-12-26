@@ -16,16 +16,33 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DIRS = ["south", "south-east", "east", "north-east", "north"]
 # (arma, animação, direção) -> quadros cortados, quadro com a ponta inteira e quantas colunas ela tem a mais. Quadros a partir de 0.
-TIPS = {("mosin-nagant-3", "andando-arma-longa", "south-east"): ([0, 1, 2, 3, 4, 5], 6, 3),
-        # O encaixe da ponta devolvida deixava falha de 1 ponto: melhor completar com a do quadro 6, que está inteira.
-        ("mosin-nagant-3", "parado-arma-longa", "south-east"): ([0, 1, 2, 3, 4, 5], 6, 6),
-        # O último quadro perde a ponta: não há quadro seguinte para ela cair.
-        ("mosin-nagant-3", "parado-arma-longa", "south"): ([7], 0, 4)}
+# A Mosin não precisa mais: kaleu refez as direções cortadas na web, uma por vez, e elas saíram inteiras.
+TIPS: dict = {}
 # (arma, animação, direção, quadro) -> apagar o que está à esquerda desta coluna. Limpeza automática não serve: tira pedaços bons do cano.
-LOOSE = {("mosin-nagant-3", "andando-arma-longa", "south-east", 3): 46, ("mosin-nagant-3", "andando-arma-longa", "south", 7): 42}
+LOOSE = {("mosin-nagant-3", "andando-arma-longa", "south", 7): 42}
 
 # (arma, animação, direção) -> os pedaços separados que terminam antes desta coluna são a ponta do quadro anterior.
-SPILL = {("mosin-nagant-3", "parado-arma-longa", "south-east"): 44, ("mosin-nagant-3", "parado-arma-longa", "south"): 47}
+SPILL: dict = {}
+# Arma que vai à frente do corpo mas saiu desenhada por cima dele de costas: some onde o corpo e a roupa cobrem.
+BEHIND = {("besta", "andando-arma-longa", d) for d in ("north-east", "north")}
+
+
+def behind(frames, items, anim, d):
+    """Esconde a arma atrás do corpo e da roupa, quadro a quadro."""
+    base = os.path.dirname(items)
+    covers = [os.path.join(base, "bare")] + [p for n in ("bottoms-", "top-", "hair-") for p in glob.glob(os.path.join(items, n + "*"))]
+    out = []
+    for i, img in enumerate(frames):
+        img = img.copy()
+        for cover in covers:
+            over = Image.open(sorted(glob.glob(os.path.join(cover, "animations", anim + "-*", d, "*.png")))[i]).convert("RGBA")
+            dx, dy = (img.width - over.width) // 2, (img.height - over.height) // 2
+            for y in range(over.height):
+                for x in range(over.width):
+                    if over.getpixel((x, y))[3] > 127 and 0 <= x + dx < img.width and 0 <= y + dy < img.height:
+                        img.putpixel((x + dx, y + dy), (0, 0, 0, 0))
+        out.append(img)
+    return out
 
 
 def split_loose(img, limit):
@@ -107,6 +124,8 @@ if __name__ == "__main__":
         cut, whole, extra = TIPS.get((gun, anim, d), ([], 0, 0))
         for i in cut:
             frames[i] = complete(frames[i], frames[whole], extra)
+        if (gun, anim, d) in BEHIND:
+            frames = behind(frames, os.path.dirname(os.path.dirname(os.path.dirname(src))), anim, d)
         out = os.path.join(ROOT, "assets", "armas", "itens", body, gun, anim, d)
         os.makedirs(out, exist_ok=True)
         for i, f in enumerate(frames):
