@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { act } from 'react';
 import { gameEvents } from '../src/game/events';
 import { cargoLimit, cargoWeight, membersLoad, supplyUnits } from '../src/game/items/cargo';
+import { itemById } from '../src/game/items/items';
 import { START_FOODS } from '../src/game/items/foods';
 import { WorldSession } from '../src/game/world/session';
 import { START_SUPPLIES } from '../src/game/world/supplies';
@@ -13,7 +14,7 @@ afterEach(cleanup);
 describe('carga da caravana', () => {
   it('soma o peso dos suprimentos e dos itens', () => {
     expect(cargoWeight(START_SUPPLIES, START_FOODS, {})).toBe(15);
-    expect(cargoWeight(START_SUPPLIES, START_FOODS, { 'armadura-sucata': 2, 'rifle-sucata': 1 })).toBeCloseTo(31.2);
+    expect(cargoWeight(START_SUPPLIES, START_FOODS, { 'camisa-lona': 2, 'mosin-nagant': 1 })).toBeCloseTo(15 + 1.2 + itemById('mosin-nagant')!.weight);
   });
 
   it('o limite soma os transportes e a sobra da carga pessoal', () => {
@@ -26,13 +27,13 @@ describe('carga da caravana', () => {
     expect(s.cargo.limit).toBeCloseTo(20.6);
     expect(s.cargo.weight).toBeLessThanOrEqual(s.cargo.limit);
     // Vestir tira da carga e da sobra pessoal ao mesmo tempo.
-    s.items['rifle-sucata'] = 1;
+    s.unequip(0, 'tronco');
     const before = s.cargo;
-    s.equip(0, 'rifle-sucata');
-    expect(before.weight - s.cargo.weight).toBeCloseTo(4.2);
-    expect(before.limit - s.cargo.limit).toBeCloseTo(4.2);
+    expect(s.equip(0, 'camisa-lona')).toBe(true);
+    expect(before.weight - s.cargo.weight).toBeCloseTo(0.6);
+    expect(before.limit - s.cargo.limit).toBeCloseTo(0.6);
     // Quem já está com peso demais não ajuda, mas também não atrapalha.
-    expect(membersLoad([{ ...s.members[0], attributes: { ...s.members[0].attributes, vigor: 1 }, drawback: 'costas-ruins' }])).toBe(0);
+    expect(membersLoad([{ ...s.members[0], equipment: { ...s.members[0].equipment, maos: 'mosin-nagant' }, attributes: { ...s.members[0].attributes, vigor: 1 }, drawback: 'costas-ruins' }])).toBe(0);
   });
 
   it('os alimentos pesam o que são, e o fardo aberto ainda pesa inteiro', () => {
@@ -54,19 +55,19 @@ describe('carga da caravana', () => {
     expect(s.supplies.water).toBe(0);
     expect(s.discardSupply('water', 1)).toBe(false);
     expect(s.discardSupply('water', -5)).toBe(false);
-    s.items['rifle-sucata'] = 1;
-    expect(s.discardItem('rifle-sucata', 3)).toBe(true);
-    expect(s.discardItem('rifle-sucata', 1)).toBe(false);
+    s.items['mosin-nagant'] = 1;
+    expect(s.discardItem('mosin-nagant', 3)).toBe(true);
+    expect(s.discardItem('mosin-nagant', 1)).toBe(false);
     expect(s.items).toEqual({});
   });
 
   it('a tela filtra, mostra detalhes e só descarta depois de confirmar', () => {
     let saved: GameState | null = null;
     const s = new WorldSession(createNewGameState(), (x) => (saved = JSON.parse(JSON.stringify(x))));
-    s.items['rifle-sucata'] = 1;
+    s.items['mosin-nagant'] = 1;
     render(<CampHud session={s} onLeave={() => {}} />);
     act(() => gameEvents.emit('camp-open', 'cargas'));
-    expect(screen.getByRole('dialog').textContent).toContain('19,2 kg de 20,6 kg');
+    expect(screen.getByRole('dialog').textContent).toContain('19 kg de 20,6 kg');
     fireEvent.click(screen.getByRole('button', { name: 'Equipamentos' }));
     expect(screen.queryByRole('button', { name: 'Água: 12 L' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Tudo' }));
@@ -82,10 +83,10 @@ describe('carga da caravana', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Descartar 5 L' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
     expect(saved!.supplies!.water).toBe(7);
-    fireEvent.click(screen.getByRole('button', { name: 'Rifle de sucata: 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mosin-Nagant: 1' }));
     fireEvent.click(screen.getByRole('button', { name: 'Descartar 1' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
-    expect(screen.queryByRole('button', { name: 'Rifle de sucata: 1' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mosin-Nagant: 1' })).toBeNull();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
   });

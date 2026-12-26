@@ -64,9 +64,7 @@ export interface Item {
 /** Os itens que já têm arte do PixelLab (ver tools/10_itens.py); os outros estão em catalog.ts. */
 const ART: Item[] = [
   { id: 'camisa-lona', name: 'Camisa de lona', kind: 'roupa', slot: 'tronco', weight: 0.6, price: 15, description: 'Camisa simples de lona gasta.', worn: { layer: 'camisa', option: 'inicial' } },
-  { id: 'armadura-sucata', name: 'Armadura de sucata', kind: 'armadura', slot: 'tronco', weight: 6, price: 180, description: 'Colete de couro com chapas rebitadas e mangas de lona.', worn: { layer: 'camisa', option: 'armadura-sucata' } },
   { id: 'calca-lona', name: 'Calça de lona', kind: 'roupa', slot: 'pernas', weight: 0.8, price: 20, description: 'Calça simples de lona gasta.', worn: { layer: 'calca', option: 'inicial' } },
-  { id: 'rifle-sucata', name: 'Rifle de sucata', kind: 'arma-distancia', slot: 'maos', weight: 4.2, price: 250, description: 'Rifle curto de cano e madeira, com luvas de couro.', worn: { layer: 'maos', option: 'rifle-sucata' } },
 ];
 const LIST: Item[] = [...ART, ...CATALOG];
 

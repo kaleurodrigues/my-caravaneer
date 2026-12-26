@@ -81,38 +81,37 @@ const isArms = (id: string) => ARMS_KINDS.includes(itemById(id)!.kind);
 
 /** Lista de uma loja de armas por nível: 1 em todas as lojas de armas, 2 do forte médio para cima e 3 só na cidade. */
 const levels = (...lists: string[][]): Record<string, number> => Object.fromEntries(lists.flatMap((ids, i) => ids.map((id) => [id, i + 1])));
-const SCRAP = ['rifle-sucata', 'armadura-sucata'];
 /**
  * O que a loja de armas de cada facção vende. Primeira distribuição, para o planejamento da economia:
  * - nômades: armas precárias, como facas, espadas, bestas e rifles de ferrolho, com munição comum;
  * - aguadeiros: ferramentas de roça, bestas e pistolas simples;
  * - xerifes: revólveres, espingardas e rifles de repetição;
- * - sucateiros: sucata, porretes pesados e explosivos improvisados;
+ * - sucateiros: porretes pesados e explosivos improvisados;
  * - legião: fuzis, metralhadoras, munição perfurante, armaduras e miras.
  */
 export const FACTION_ARMS: Record<Faction, Record<string, number>> = {
   nomades: levels(
-    [...SCRAP, 'cano', 'taco', 'faca-pequena', 'faca-grande', 'cutelo', 'facao', 'machadinha', 'maca-osso', 'besta-de-mao', 'virote'],
+    ['cano', 'taco', 'faca-pequena', 'faca-grande', 'cutelo', 'facao', 'machadinha', 'maca-osso', 'besta-de-mao', 'virote'],
     ['besta', 'cimitarra', 'dao', 'porrete-grande', 'maca-espinhos', 'mosin-nagant', '7.62x54r-fmj'],
     ['espada-longa', 'katana', 'smle', '303-fmj', 'capacete-panela'],
   ),
   aguadeiros: levels(
-    [...SCRAP, 'cano', 'pe-de-cabra', 'faca-pequena', 'faca-grande', 'facao', 'soco-ingles', 'besta-de-mao', 'virote'],
+    ['cano', 'pe-de-cabra', 'faca-pequena', 'faca-grande', 'facao', 'soco-ingles', 'besta-de-mao', 'virote'],
     ['besta', 'machadinha', 'luger-p08', '9mm-lrn', 'coquetel-molotov'],
     ['glock-17', '9mm-fmj', 'izh-18', '12-4-buck', 'capacete-moto'],
   ),
   xerifes: levels(
-    [...SCRAP, 'faca-grande', 'taco', 'luger-p08', '9mm-lrn', '9mm-fmj', 'cano-serrado', '12-4-buck', '12-1-buck'],
+    ['faca-grande', 'taco', 'luger-p08', '9mm-lrn', '9mm-fmj', 'cano-serrado', '12-4-buck', '12-1-buck'],
     ['colt-python', '357-jhp', '357-wfngc', 'izh-18', 'winchester-21', '12-00-buck', '12-balote', 'smle', '303-fmj', 'capacete-moto'],
     ['glock-17', '9mm-jhp', 'remington-870', '12-0000-buck', 'm1-garand', '30-06-btsp', '303-hpbt', 'luneta-pistola', 'luneta-2x20'],
   ),
   sucateiros: levels(
-    [...SCRAP, 'cano', 'pe-de-cabra', 'martelo', 'marreta', 'capacete-panela', 'coquetel-molotov'],
+    ['cano', 'pe-de-cabra', 'martelo', 'marreta', 'capacete-panela', 'coquetel-molotov'],
     ['maca-medieval', 'maca-espinhos', 'machado-bombeiro', 'placa-ferro', 'capacete-moto', 'cano-serrado', '12-4-buck', '12-1-buck'],
     ['lanca-chamas', 'combustivel-lanca-chamas', 'uzi', '9mm-fmj', 'm1-bazooka', 'm6-he'],
   ),
   legiao: levels(
-    [...SCRAP, 'faca-grande', 'mosin-nagant', '7.62x54r-fmj', 'glock-17', '9mm-fmj', 'capacete-militar'],
+    ['faca-grande', 'mosin-nagant', '7.62x54r-fmj', 'glock-17', '9mm-fmj', 'capacete-militar'],
     ['akm', '7.62x39-fmj', '7.62x39-m43', 'uzi', '9mm-jhp', 'm1-garand', '30-06-btsp', '30-06-ap', '7.62x54r-ap', '7.62x54r-hpbt', 'armadura-militar', 'm67'],
     [
       ...['m16', '5.56-fmjbt', '5.56-hpbt', 'fn-p90', '5.7-ap', '5.7-jhp', 'mg-42', '7.92-rws', 'm21', 'm-134', '7.62x51-fmj', '7.62x51-bthp', 'm32-mgl', '40mm-m381', '40mm-m576'],

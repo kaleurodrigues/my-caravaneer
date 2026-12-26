@@ -31,8 +31,6 @@ ITEM_MAP = {
     "camisa-inicial": ("camisa", "inicial"),
     "cabelo-curto": ("cabelo", "curto"),
     "cabelo-rabo": ("cabelo", "rabo"),
-    "armadura-sucata": ("camisa", "armadura-sucata"),
-    "rifle-sucata": ("maos", "rifle-sucata"),
 }
 # Peças cuja animação do PixelLab veio com falhas: ficam paradas, com o desenho das rotações.
 STILL = set()

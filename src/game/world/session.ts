@@ -175,10 +175,14 @@ export class WorldSession {
       attributes: startingAttributes(),
     };
     state.player.equipment ??= { ...START_EQUIPMENT };
-    // Itens que não existem mais (os provisórios da primeira versão da tela): volta ao conjunto inicial.
-    if ([...Object.keys(state.items), ...Object.values(state.player.equipment)].some((id) => !itemById(id))) {
-      state.items = { ...START_ITEMS };
-      state.player.equipment = { ...START_EQUIPMENT };
+    // Itens que saíram do jogo somem do save, e o resto fica. Quem os vestia volta à roupa inicial, se ela estiver na carga.
+    for (const id of Object.keys(state.items)) if (!itemById(id)) delete state.items[id];
+    const worn = state.player.equipment;
+    for (const slot of Object.keys(worn) as EquipSlot[]) {
+      if (itemById(worn[slot])) continue;
+      delete worn[slot];
+      const basic = START_EQUIPMENT[slot];
+      if (basic) equipItem(state.items, worn, basic);
     }
     // Por último: o raio de visão depende da perícia dos membros.
     this.fog.reveal(this.tileX, this.tileY, this.revealRadius);

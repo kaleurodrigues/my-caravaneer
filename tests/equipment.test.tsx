@@ -15,7 +15,7 @@ afterEach(cleanup);
 describe('equipamento', () => {
   it('todo item de vestir tem ícone, campo válido e desenho nos dois corpos', () => {
     const { bodies } = JSON.parse(readFileSync('public/sprites/personagens/manifest.json', 'utf8'));
-    expect(ITEMS.filter(wearable).map((i) => i.id)).toEqual(['camisa-lona', 'armadura-sucata', 'calca-lona', 'rifle-sucata']);
+    expect(ITEMS.filter(wearable).map((i) => i.id)).toEqual(['camisa-lona', 'calca-lona']);
     for (const i of ITEMS.filter(wearable)) {
       for (const b of ['masculino', 'feminino']) {
         const file = bodies[b].layers[i.worn.layer][i.worn.option].parado;
@@ -28,7 +28,7 @@ describe('equipamento', () => {
   });
 
   it('os itens sem arte existem com tipo, peso e preço, mas ainda não podem ser equipados', () => {
-    expect(ITEMS.length).toBe(152);
+    expect(ITEMS.length).toBe(150);
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
     for (const i of ITEMS) {
       expect(ITEM_KINDS[i.kind], i.id).toBeDefined();
@@ -75,18 +75,18 @@ describe('equipamento', () => {
   });
 
   it('equipar tira da carga e devolve o que estava no campo', () => {
-    const cargo = { 'armadura-sucata': 2 };
+    const cargo: Record<string, number> = { 'camisa-lona': 1 };
     const worn = { ...START_EQUIPMENT };
-    expect(equipItem(cargo, worn, 'armadura-sucata')).toBe(true);
-    expect(worn.tronco).toBe('armadura-sucata');
-    expect(cargo).toEqual({ 'armadura-sucata': 1, 'camisa-lona': 1 });
     // Trocar por um igual não cria nem perde item.
-    expect(equipItem(cargo, worn, 'armadura-sucata')).toBe(true);
-    expect(cargo).toEqual({ 'armadura-sucata': 1, 'camisa-lona': 1 });
-    expect(equipItem(cargo, worn, 'rifle-sucata')).toBe(false);
+    expect(equipItem(cargo, worn, 'camisa-lona')).toBe(true);
+    expect(cargo).toEqual({ 'camisa-lona': 1 });
+    expect(equipItem(cargo, worn, 'calca-lona')).toBe(false);
     expect(unequipSlot(cargo, worn, 'tronco')).toBe(true);
     expect(unequipSlot(cargo, worn, 'tronco')).toBe(false);
-    expect(cargo).toEqual({ 'armadura-sucata': 2, 'camisa-lona': 1 });
+    expect(cargo).toEqual({ 'camisa-lona': 2 });
+    expect(equipItem(cargo, worn, 'camisa-lona')).toBe(true);
+    expect(worn).toEqual(START_EQUIPMENT);
+    expect(cargo).toEqual({ 'camisa-lona': 1 });
   });
 
   it('toda peça vestível tem andando e parado do PixelLab, menos as marcadas como paradas', () => {
@@ -99,21 +99,29 @@ describe('equipamento', () => {
   it('a roupa desenhada no corpo segue o equipamento', () => {
     expect(wornLayers(START_EQUIPMENT)).toEqual({ camisa: 'inicial', calca: 'inicial' });
     expect(wornLayers({})).toEqual({});
-    expect(wornLayers({ tronco: 'armadura-sucata', maos: 'rifle-sucata' })).toEqual({ camisa: 'armadura-sucata', maos: 'rifle-sucata' });
+    expect(wornLayers({ tronco: 'camisa-lona' })).toEqual({ camisa: 'inicial' });
   });
 
   it('saves antigos ganham roupa e itens, e cada jogo tem a sua cópia', () => {
     const a = new WorldSession(createNewGameState(), () => {});
     expect(a.members).toHaveLength(1);
     a.devItems();
-    expect(a.equip(0, 'rifle-sucata')).toBe(true);
+    expect(a.unequip(0, 'tronco')).toBe(true);
     const b = new WorldSession(createNewGameState(), () => {});
     expect(b.members[0].equipment).toEqual(START_EQUIPMENT);
     expect(b.items).toEqual(START_ITEMS);
-    // Item que não existe mais: volta ao conjunto inicial.
-    const old = new WorldSession({ ...createNewGameState(), items: { turbante: 1 } }, () => {});
-    expect(old.items).toEqual(START_ITEMS);
+    // Item que saiu do jogo: some da carga e do corpo, e o resto do save fica.
+    const game = createNewGameState();
+    const gone = { tronco: 'armadura-sucata', pernas: 'calca-lona', maos: 'rifle-sucata' };
+    const player = { ...a.members[0], equipment: gone };
+    const old = new WorldSession({ ...game, player, items: { 'rifle-sucata': 1, 'camisa-lona': 1, alicate: 2 } }, () => {});
+    expect(old.items).toEqual({ alicate: 2 });
     expect(old.members[0].equipment).toEqual(START_EQUIPMENT);
+    old.save();
+    expect(old.cargo.weight).toBeGreaterThan(0);
+    // Sem a camisa na carga, fica sem nada no tronco.
+    const bare = new WorldSession({ ...createNewGameState(), player: { ...a.members[0], equipment: { tronco: 'armadura-sucata' } }, items: {} }, () => {});
+    expect(bare.members[0].equipment).toEqual({});
   });
 
   it('a tela mostra status, atributos iniciais e todas as perícias do membro', () => {
@@ -163,22 +171,18 @@ describe('equipamento', () => {
     render(<CampHud session={session} onLeave={() => {}} />);
     act(() => gameEvents.emit('camp-open', 'equipamento'));
     fireEvent.click(screen.getByRole('button', { name: '+itens' }));
-    delete session.items['camisa-lona'];
-    session.items['rifle-sucata'] = 1;
-    fireEvent.click(screen.getByRole('button', { name: 'Armadura de sucata' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Equipar' }));
-    expect(screen.getByRole('button', { name: 'Tronco: Armadura de sucata' })).toBeTruthy();
-    expect(saved!.player!.equipment!.tronco).toBe('armadura-sucata');
-    expect(saved!.items!['camisa-lona']).toBe(1);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Tronco: Armadura de sucata' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tronco: Camisa de lona' }));
     expect(screen.getByRole('button', { name: 'Camisa de lona' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Rifle de sucata' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Calça de lona' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Retirar' }));
     expect(screen.getByRole('button', { name: 'Tronco: vazio' })).toBeTruthy();
+    expect(saved!.player!.equipment!.tronco).toBeUndefined();
+    expect(saved!.items!['camisa-lona']).toBe(2);
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar todos' }));
-    fireEvent.doubleClick(screen.getByRole('button', { name: 'Rifle de sucata' }));
-    expect(screen.getByRole('button', { name: 'Mãos: Rifle de sucata' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Calça de lona' })).toBeTruthy();
+    fireEvent.doubleClick(screen.getByRole('button', { name: /^x2\s*Camisa de lona$/ }));
+    expect(screen.getByRole('button', { name: 'Tronco: Camisa de lona' })).toBeTruthy();
+    expect(saved!.player!.equipment!.tronco).toBe('camisa-lona');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
   });

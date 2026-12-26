@@ -39,10 +39,10 @@ describe('mercado', () => {
 
   it('cada produto tem uma loja certa só, e o Armazém cobre a loja que falta', () => {
     const p = (id: string) => productById(id)!;
-    expect(['la', 'feijao', 'hay', 'medicine', 'armadura-sucata', 'rifle-sucata', 'camelo'].map((id) => shopFor(p(id), ['mercado', 'armazem']))).toEqual(
+    expect(['la', 'feijao', 'hay', 'medicine', 'capacete-militar', 'mosin-nagant', 'camelo'].map((id) => shopFor(p(id), ['mercado', 'armazem']))).toEqual(
       ['mercado', 'mercado', 'mercado', 'armazem', 'armazem', 'armazem', 'armazem'],
     );
-    expect(shopFor(p('rifle-sucata'), ['mercado', 'armazem', 'armas'])).toBe('armas');
+    expect(shopFor(p('mosin-nagant'), ['mercado', 'armazem', 'armas'])).toBe('armas');
     expect(shopFor(p('camelo'), ['mercado', 'armazem', 'transportes'])).toBe('transportes');
     for (const faction of Object.keys(FACTION_TRADE) as F[]) {
       const m = market(faction);
@@ -71,7 +71,6 @@ describe('mercado', () => {
         }
       }
       expect(sells(f, 'cidade', 'transportes').sort()).toEqual([...FACTION_TRANSPORTS[f]].sort());
-      expect(sells(f, 'forte-pequeno', 'armas')).toContain('rifle-sucata');
     }
     expect(sells('nomades', 'vilarejo-medio', 'transportes')).not.toContain('camelo');
     expect(sells('nomades', 'vilarejo-grande', 'transportes')).toContain('camelo');

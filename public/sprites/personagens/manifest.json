@@ -46,17 +46,7 @@
       "parado": "masculino/cabelo-curto-parado.png"
      }
     },
-    "maos": {
-     "rifle-sucata": {
-      "andando": "masculino/maos-rifle-sucata-andando.png",
-      "parado": "masculino/maos-rifle-sucata-parado.png"
-     }
-    },
     "camisa": {
-     "armadura-sucata": {
-      "andando": "masculino/camisa-armadura-sucata-andando.png",
-      "parado": "masculino/camisa-armadura-sucata-parado.png"
-     },
      "inicial": {
       "andando": "masculino/camisa-inicial-andando.png",
       "parado": "masculino/camisa-inicial-parado.png"
@@ -98,17 +88,7 @@
       "parado": "feminino/cabelo-rabo-parado.png"
      }
     },
-    "maos": {
-     "rifle-sucata": {
-      "andando": "feminino/maos-rifle-sucata-andando.png",
-      "parado": "feminino/maos-rifle-sucata-parado.png"
-     }
-    },
     "camisa": {
-     "armadura-sucata": {
-      "andando": "feminino/camisa-armadura-sucata-andando.png",
-      "parado": "feminino/camisa-armadura-sucata-parado.png"
-     },
      "inicial": {
       "andando": "feminino/camisa-inicial-andando.png",
       "parado": "feminino/camisa-inicial-parado.png"
