@@ -78,7 +78,8 @@
       "andando-arma-longa": "masculino/maos-mosin-nagant-andando-arma-longa.png"
      },
      "besta": {
-      "andando-arma-longa": "masculino/maos-besta-andando-arma-longa.png"
+      "andando-arma-longa": "masculino/maos-besta-andando-arma-longa.png",
+      "parado-arma-longa": "masculino/maos-besta-parado-arma-longa.png"
      }
     }
    }

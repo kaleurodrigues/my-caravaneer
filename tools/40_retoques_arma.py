@@ -53,6 +53,43 @@ def borrow(body, gun, anim, d, items):
         print("  quadro", i, "vem do", good, "deslocado", best[1:])
     return out
 
+# (arma, animação, direção) -> animação de onde vem a arma já certa: as mãos são as mesmas, e ela é alinhada pelos braços.
+FROM_ANIM = {("besta-2", "parado-arma-longa", d): "andando-arma-longa" for d in ("south-east", "east", "north-east", "north")}
+# Ajuste fino, a olho, do deslocamento de FROM_ANIM.
+NUDGE = {("besta-2", "parado-arma-longa", "north-east"): (2, 0)}
+
+
+def from_anim(body, gun, anim, d, items):
+    """Usa num parado a arma do quadro do andar em que o tronco e os braços mais se parecem, deslocada em cada quadro."""
+    other, base = FROM_ANIM[gun, anim, d], os.path.dirname(items)
+    ready = [Image.open(os.path.join(ROOT, "assets", "armas", "itens", body, gun, other, d, f"{i}.png")).convert("RGBA") for i in range(8)]
+    load = lambda a: [Image.open(f).convert("RGBA") for f in sorted(glob.glob(os.path.join(base, "bare", "animations", a + "-*", d, "*.png")))]
+    still, walk = load(anim), load(other)
+    x0, y0, x1, y1 = 42, 46, 92, 74  # do ombro à cintura, com as duas mãos
+
+    def fit(img, ref):
+        want, best = ref.crop((x0, y0, x1, y1)).tobytes(), None
+        for dx in range(-4, 5):
+            for dy in range(-4, 5):
+                have = img.crop((x0 + dx, y0 + dy, x1 + dx, y1 + dy)).tobytes()
+                miss = sum(abs(a - b) for a, b in zip(want, have))
+                if best is None or miss < best[0]:
+                    best = (miss, dx, dy)
+        return best
+
+    good = min(range(8), key=lambda k: fit(still[0], walk[k])[0])
+    out, moves = [], []
+    for img in still:
+        _, dx, dy = fit(img, walk[good])
+        nx, ny = NUDGE.get((gun, anim, d), (0, 0))
+        dx, dy = dx + nx, dy + ny
+        moved = Image.new("RGBA", ready[good].size)
+        moved.paste(ready[good], (dx, dy))
+        out.append(moved)
+        moves.append((dx, dy))
+    print("  arma do quadro", good, "do andar; deslocamentos", moves)
+    return behind(out, items, anim, d) if d.startswith("north") else out
+
 
 def behind(frames, items, anim, d):
     """Esconde a arma atrás do corpo e da roupa, quadro a quadro."""
@@ -145,6 +182,8 @@ if __name__ == "__main__":
         frames = [erase(f, LOOSE.get((gun, anim, d, i), 0)) for i, f in enumerate(frames)]
         if (gun, anim, d) in BORROW:
             frames = borrow(body, gun, anim, d, os.path.dirname(os.path.dirname(os.path.dirname(src))))
+        if (gun, anim, d) in FROM_ANIM:
+            frames = from_anim(body, gun, anim, d, os.path.dirname(os.path.dirname(os.path.dirname(src))))
         if (gun, anim, d) in SPILL:
             if len(TIPS.get((gun, anim, d), ([],))[0]) > 1:  # pontas copiadas: o que vazou só sai
                 frames = [split_loose(f, SPILL[gun, anim, d])[0] for f in frames]

@@ -91,6 +91,7 @@ describe('campo de batalha de teste', () => {
     expect(s.stance('masculino', 'andando', 'mosin-nagant')).toEqual({ anim: 'andando-arma-longa', frozen: false });
     expect(s.stance('masculino', 'parado', 'mosin-nagant')).toEqual({ anim: 'parado-arma-longa', frozen: false });
     expect(s.stance('masculino', 'andando', 'besta')).toEqual({ anim: 'andando-arma-longa', frozen: false });
+    expect(s.stance('masculino', 'parado', 'besta')).toEqual({ anim: 'parado-arma-longa', frozen: false });
     expect(s.stance('masculino', 'parado', null)).toEqual({ anim: 'parado', frozen: false });
     expect(s.stance('feminino', 'andando', 'mosin-nagant')).toEqual({ anim: 'andando', frozen: false });
   });
