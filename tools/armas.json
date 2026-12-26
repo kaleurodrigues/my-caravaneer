@@ -31,6 +31,14 @@
   "masculino/golpe-acerto-com-taco": {
    "character_id": "bc5ddaab-975d-44bf-a007-431b35b09719",
    "seed": 1
+  },
+  "masculino/golpe-erguido": {
+   "character_id": "be8d0a7d-4a70-4039-8aef-fb0705b7ab48",
+   "seed": 1
+  },
+  "masculino/golpe-acerto": {
+   "character_id": "eebc39d8-fb68-4ba0-bef4-3db1294ddeef",
+   "seed": 1
   }
  },
  "itens": {

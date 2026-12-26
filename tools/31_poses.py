@@ -16,7 +16,12 @@ from pixellab import call, download, wait_job  # noqa: E402
 
 armas = importlib.import_module("30_armas")
 bodies = json.load(open(os.path.join(armas.HERE, "personagens.json")))
+EMPTY_BAT = ("Remove only the baseball bat. Everything else stays exactly the same: same man, same underwear, same feet, same head, same torso, both "
+             "arms and both hands stay exactly where they are; the right hand stays a closed fist around nothing. Draw the skin, the hair and the "
+             "shirt where the bat was covering them. There is no object at all.")
 POSES = {
+    "golpe-erguido": EMPTY_BAT,
+    "golpe-acerto": EMPTY_BAT,
     # Golpe de arma branca com uma mão, a direita: erguido e acertando. O taco é só referência, como o rifle da mira.
     "golpe-erguido-com-taco": ("Same man, same body, same size, same place, same plain white underwear. He is about to strike straight ahead in "
                                "the direction he faces with a wooden baseball bat held in his right hand only: right arm raised, elbow bent "
@@ -59,6 +64,8 @@ def pose(body, name, seed):
     source = armas.load()["poses"][f"{body}/rifle"]["character_id"] if name in ("mira", "mira-com-rifle", "golpe-erguido-com-taco") else bodies[body]["character_id"]
     if name == "golpe-acerto-com-taco":
         source = armas.load()["poses"][f"{body}/golpe-erguido-com-taco"]["character_id"]
+    if name in ("golpe-erguido", "golpe-acerto"):
+        source = armas.load()["poses"][f"{body}/{name}-com-taco"]["character_id"]
     if name == "mira-vazia":
         source = armas.load()["poses"][f"{body}/mira-com-rifle"]["character_id"]
     r = call("POST", "/create-character-state", {"character_id": source, "edit_description": POSES[name],
