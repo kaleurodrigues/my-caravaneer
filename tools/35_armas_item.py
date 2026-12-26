@@ -32,13 +32,20 @@ ITEMS["mosin-nagant-3"] = ("rifle", "a complete antique Mosin-Nagant bolt-action
                            "view: rich reddish-brown walnut stock, bright highlight along its top edge, dark shade along the bottom, two shiny "
                            "steel bands, polished light steel bolt, dark receiver, thin muzzle with front sight, strong contrast, dark outline. Held "
                            "level across the waist with both hands. Only the rifle, no gloves, no strap")
-# Prompt novo, pedido por kaleu: na diagonal, curta e rente ao corpo, com medida comparada ao corpo, para não vazar ao vestir.
+# Curta e na diagonal, para não vazar ao vestir. Recusada: a 45 graus ela passava longe da mão esquerda, que fica baixa no nosso andar.
 ITEMS["besta"] = ("rifle", "a compact old wooden hunting crossbow, no longer than the distance from his hip to the top of his head, its bow limbs no wider "
                   "than his shoulders. Carried diagonally and close to the body with both hands: the wooden butt at his right hip, the front end "
                   "pointing up at about 45 degrees in front of his left shoulder. Nothing sticks out sideways beyond his elbows. Short thick "
                   "reddish-brown wooden stock with a bright highlight on the top edge and dark shade below, dark steel bow limbs, pale string, iron "
                   "stirrup at the front, strong contrast, dark outline. Only the crossbow, no bolts, no gloves, no strap")
-REFERENCES = {"besta": os.path.join(armas.DIR, "referencias", "besta-1.png"), "mosin-nagant-3": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png"), "mosin-nagant-2": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png")}
+# Curta para não vazar, e quase deitada, na linha entre as duas mãos.
+ITEMS["besta-2"] = ("rifle", "a compact old wooden hunting crossbow, short: from butt to front end no longer than the distance between his elbows. Held "
+                    "nearly level in front of his belly, the stock passes through both hands: right hand on the grip beside the right hip, left hand "
+                    "under the front of the stock beside the left hip, the front end only slightly raised. Bow limbs no wider than his shoulders. "
+                    "Always in front of his body; seen from behind it is hidden by his body and only the ends show past his arms. Short thick "
+                    "reddish-brown wooden stock with a bright highlight on the top edge and dark shade below, dark steel bow limbs, pale string, iron "
+                    "stirrup at the front, strong contrast, dark outline. Only the crossbow, no bolts, no gloves, no strap")
+REFERENCES = {"besta-2": os.path.join(armas.DIR, "referencias", "besta-1.png"), "besta": os.path.join(armas.DIR, "referencias", "besta-1.png"), "mosin-nagant-3": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png"), "mosin-nagant-2": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png")}
 
 
 def base(body):
