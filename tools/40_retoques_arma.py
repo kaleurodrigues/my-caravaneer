@@ -26,6 +26,33 @@ SPILL: dict = {}
 # Arma que vai à frente do corpo mas saiu desenhada por cima dele de costas: some onde o corpo e a roupa cobrem.
 BEHIND = {("besta", "andando-arma-longa", d) for d in ("north-east", "north")}
 
+# (arma, animação, direção) -> usar a camada de outra arma com o mesmo desenho: (qual, {quadro ruim: quadro bom}).
+# No leste, a besta-2 passava uns 5 pontos abaixo da mão esquerda; a primeira besta, inclinada, passa pelas duas mãos.
+BORROW = {("besta-2", "andando-arma-longa", "east"): ("besta", {0: 1, 6: 5, 7: 1})}
+
+
+def borrow(body, gun, anim, d, items):
+    """Traz a camada de outra arma e refaz os quadros ruins com um bom, alinhado pelo braço direito e pela mão esquerda."""
+    other, bad = BORROW[gun, anim, d]
+    kept = os.path.join(ROOT, "assets", "armas", "itens", body, other, anim, d)
+    frames = [Image.open(os.path.join(kept, f"{i}.png")).convert("RGBA") for i in range(8)]
+    bare = [Image.open(f).convert("RGBA") for f in sorted(glob.glob(os.path.join(os.path.dirname(items), "bare", "animations", anim + "-*", d, "*.png")))]
+    out = list(frames)
+    for i, good in bad.items():
+        box, best = (62, 52, 84, 74), None  # antebraço direito e mão esquerda
+        want = bare[good].crop(box).tobytes()
+        for dx in range(-7, 8):
+            for dy in range(-5, 6):
+                have = bare[i].crop((box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy)).tobytes()
+                miss = sum(abs(a - b) for a, b in zip(want, have))
+                if best is None or miss < best[0]:
+                    best = (miss, dx, dy)
+        moved = Image.new("RGBA", frames[good].size)
+        moved.paste(frames[good], best[1:])
+        out[i] = moved
+        print("  quadro", i, "vem do", good, "deslocado", best[1:])
+    return out
+
 
 def behind(frames, items, anim, d):
     """Esconde a arma atrás do corpo e da roupa, quadro a quadro."""
@@ -116,6 +143,8 @@ if __name__ == "__main__":
     for d in DIRS:
         frames = [Image.open(f).convert("RGBA") for f in sorted(glob.glob(os.path.join(src, d, "*.png")))]
         frames = [erase(f, LOOSE.get((gun, anim, d, i), 0)) for i, f in enumerate(frames)]
+        if (gun, anim, d) in BORROW:
+            frames = borrow(body, gun, anim, d, os.path.dirname(os.path.dirname(os.path.dirname(src))))
         if (gun, anim, d) in SPILL:
             if len(TIPS.get((gun, anim, d), ([],))[0]) > 1:  # pontas copiadas: o que vazou só sai
                 frames = [split_loose(f, SPILL[gun, anim, d])[0] for f in frames]
