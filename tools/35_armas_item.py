@@ -27,7 +27,12 @@ ITEMS = {
                                 "receiver, thin steel muzzle with front sight. One solid piece, whole from stock to muzzle tip in every view, strong "
                                 "contrast, dark outline. Held level across the waist with both hands. Only the rifle, no gloves, no strap"),
 }
-REFERENCES = {"mosin-nagant-2": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png")}
+# Mesma arma, com a tela do personagem em 128: em 100, a ponta era cortada e aparecia solta na direção vizinha.
+ITEMS["mosin-nagant-3"] = ("rifle", "a complete antique Mosin-Nagant bolt-action rifle, whole from the wooden butt to the tip of the steel muzzle in every "
+                           "view: rich reddish-brown walnut stock, bright highlight along its top edge, dark shade along the bottom, two shiny "
+                           "steel bands, polished light steel bolt, dark receiver, thin muzzle with front sight, strong contrast, dark outline. Held "
+                           "level across the waist with both hands. Only the rifle, no gloves, no strap")
+REFERENCES = {"mosin-nagant-3": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png"), "mosin-nagant-2": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png")}
 
 
 def base(body):
