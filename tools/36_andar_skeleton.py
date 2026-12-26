@@ -27,11 +27,21 @@ TEXTS = {
         "right hand beside the right hip, the left hand in front of the belly, forearms sloping down and inward across the body. The arms are "
         "loose and sway gently with every step, never raised to the chest, never stretched out, never stiff. Hands relaxed, half closed and empty."
     ),
+    # Parte da pose com as mãos na empunhadura (estado pose-rifle-1), e não do homem parado de braços caídos.
+    "andando-empunhadura": (
+        "A man walks forward at a natural, steady pace, walking in place, seamless loop. Full walk cycle: left and right legs step alternately "
+        "with equal strides, knees bend and feet lift clearly, the torso bobs a little and the hips sway. His upper body keeps the two-handed "
+        "carrying grip he starts in: elbows softly bent, right hand at the right side of the belly, left hand supporting further forward. The "
+        "arms do not drop to the sides and do not swing like in a normal walk; they give a little with each step together with the shoulders. "
+        "Hands empty."
+    ),
 }
 NAME = sys.argv[2] if len(sys.argv) > 2 else "andando-rifle-2"
 TEXT = TEXTS[NAME]
 character = json.load(open(os.path.join(armas.HERE, "personagens.json")))["masculino"]["character_id"]
 state = armas.load()
+if NAME == "andando-empunhadura":
+    character = state["poses"]["masculino/rifle"]["character_id"]
 entry = state.setdefault(NAME, {"done": []})
 for d in sys.argv[1].split(","):
     if d in entry["done"]:

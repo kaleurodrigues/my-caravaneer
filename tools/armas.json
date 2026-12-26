@@ -76,5 +76,12 @@
    "east"
   ],
   "id": "c959343e-349a-43f4-84cb-be10967261c4"
+ },
+ "andando-empunhadura": {
+  "done": [
+   "south",
+   "east"
+  ],
+  "id": "56bfe80e-7af9-4cd4-9b9f-22f532e873ad"
  }
 }
