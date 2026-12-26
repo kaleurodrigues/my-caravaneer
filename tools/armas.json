@@ -62,7 +62,11 @@
  },
  "andando-rifle-skeleton": {
   "done": [
-   "south-east"
+   "south-east",
+   "south",
+   "east",
+   "north-east",
+   "north"
   ],
   "id": "d252e675-c10f-4d49-9215-e90e1faea0e4"
  }
