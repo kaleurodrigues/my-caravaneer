@@ -36,10 +36,24 @@ TEXTS = {
         "holds it: the right hand comes up beside his cheek, the left hand reaches forward at the same height, the head leans in to aim, the "
         "shoulders firm up, both hands move together keeping the same distance, empty hands, no object, nothing on his back"
     ),
+    # Do braço erguido até o acerto; o jogo começa no erguido e volta ao parado depois. Guarda também o primeiro quadro (9 ao todo).
+    "golpe-uma-mao-2": (
+        "slow motion, calm and controlled: he lowers his raised right arm forward until it is stretched out in front of him, the right fist moves "
+        "slowly from beside his head to the front, the torso leans forward a little, the left arm draws back beside the ribs. He keeps facing the "
+        "same direction the whole time, his body never turns around, the feet never move. Every frame is a clean sharp drawing of the whole body, "
+        "no motion blur, no smear, no trail, no speed lines, no effects, empty hands, no object"
+    ),
+    # Recusada: "fast", "powerful" e "swings in an arc" fizeram o PixelLab pintar rastros por cima do corpo e virar o homem.
+    "golpe-uma-mao": (
+        "one fast powerful overhand strike with the right arm in the direction he faces: the raised right fist swings forward and down in an arc, "
+        "the arm straightens at the moment of impact, the torso twists and leans into the blow, the weight moves to the front foot, the left arm "
+        "pulls back for balance, then he holds the final position, feet stay on the ground, empty hands, no object"
+    ),
 }
 TEXT = TEXTS[NAME]
 STILL = NAME.startswith("parado")
 AIM = NAME.startswith("mirando")
+STRIKE = NAME.startswith("golpe")
 character = json.load(open(os.path.join(armas.HERE, "personagens.json")))["masculino"]["character_id"]
 BASE = os.path.join(armas.DIR, "poses", "masculino")
 state = armas.load()
@@ -66,6 +80,10 @@ for d in sys.argv[1].split(","):
     before = armas.icons.balance()
     req = {"character_id": character, "mode": "pixminimax", "action_description": TEXT, "animation_name": NAME, "frame_count": 8, "directions": [d],
            "custom_start_frame": start, "keep_first_frame": False}
+    if STRIKE:
+        req["keep_first_frame"] = True
+        req["custom_start_frame"] = padded(os.path.join(BASE, "golpe-erguido", d + ".png"))
+        req["end_frame"] = padded(os.path.join(BASE, "golpe-acerto", d + ".png"))
     if STILL:
         req["end_frame"] = req["custom_start_frame"]  # volta ao começo, para repetir sem pulo
     if AIM:

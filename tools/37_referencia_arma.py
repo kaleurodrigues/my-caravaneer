@@ -28,7 +28,9 @@ DIAGONAL = (". Compact, short and thick proportions, drawn on the diagonal with 
             "the whole item visible with empty space around it")
 GUNS["besta"] = ("old wooden hunting crossbow, thick short reddish-brown wooden stock with a bright highlight on the top edge and dark shade below, "
                  "short sturdy dark steel bow limbs curved back, pale taut string, iron foot stirrup at the front, steel trigger")
-SHAPE = {"besta": (DIAGONAL, 96, 96)}
+GUNS["taco"] = ("wooden baseball bat, short and thick, warm light brown wood with visible grain, a bright highlight along one side and dark shade "
+                "along the other, a few dents and dark stains, grip wrapped in worn dark tape, round knob at the end")
+SHAPE = {"besta": (DIAGONAL, 96, 96), "taco": (DIAGONAL, 96, 96)}
 gun, seed = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 1
 before = armas.icons.balance()
 r = call("POST", "/create-image-pro-flash", {

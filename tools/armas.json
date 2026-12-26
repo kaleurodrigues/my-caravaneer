@@ -64,6 +64,10 @@
    "besta-2": {
     "item_id": "22225652-e29b-40be-8c8e-de743be3c952",
     "gestos": []
+   },
+   "taco": {
+    "item_id": "b58befa2-47c1-4913-98cd-2005bdfbad7c",
+    "gestos": []
    }
   }
  },
@@ -96,5 +100,25 @@
    "north"
   ],
   "id": "946e4c27-b7ba-45cc-92db-6ca8ccbd5c7d"
+ },
+ "golpe-uma-mao": {
+  "done": [
+   "south",
+   "south-east",
+   "east",
+   "north-east",
+   "north"
+  ],
+  "id": "2f96c7db-0088-4f2d-b39e-dc89c075d058"
+ },
+ "golpe-uma-mao-2": {
+  "done": [
+   "north",
+   "south",
+   "south-east",
+   "east",
+   "north-east"
+  ],
+  "id": "63e60658-a602-4065-9ca6-32784b764a8c"
  }
 }

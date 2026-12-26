@@ -45,7 +45,13 @@ ITEMS["besta-2"] = ("rifle", "a compact old wooden hunting crossbow, short: from
                     "Always in front of his body; seen from behind it is hidden by his body and only the ends show past his arms. Short thick "
                     "reddish-brown wooden stock with a bright highlight on the top edge and dark shade below, dark steel bow limbs, pale string, iron "
                     "stirrup at the front, strong contrast, dark outline. Only the crossbow, no bolts, no gloves, no strap")
-REFERENCES = {"besta-2": os.path.join(armas.DIR, "referencias", "besta-1.png"), "besta": os.path.join(armas.DIR, "referencias", "besta-1.png"), "mosin-nagant-3": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png"), "mosin-nagant-2": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png")}
+# Arma de uma mão: pende da direita ao lado da perna, no parado e no andar normais. A pose (None) é a do próprio Idle.
+ITEMS["taco"] = (None, "a short wooden baseball bat held in his right hand only, the closed right fist wrapped around the taped grip, the bat hanging "
+                 "relaxed from that hand, pointing down and slightly forward beside his right leg, its thick end near his knee, clearly above the "
+                 "ground, no longer than his arm. Warm light brown wood with a bright highlight along one side and dark shade along the other, dark "
+                 "taped grip, round knob, strong contrast, dark outline. The left hand is empty. Seen from behind it still hangs from his right "
+                 "hand, on the right side. Only one bat, no gloves, no strap")
+REFERENCES = {"taco": os.path.join(armas.DIR, "referencias", "taco-1.png"), "besta-2": os.path.join(armas.DIR, "referencias", "besta-1.png"), "besta": os.path.join(armas.DIR, "referencias", "besta-1.png"), "mosin-nagant-3": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png"), "mosin-nagant-2": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png")}
 
 
 def base(body):
