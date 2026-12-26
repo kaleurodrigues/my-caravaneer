@@ -1,7 +1,7 @@
 """Teste pedido por kaleu: o andar de arma longa no modo skeleton-v3, com o mesmo movimento em todas as direções.
 
 Custa de 2 a 4 gerações por direção: só com o ok dele, um job por vez.
-Uso: python3 tools/36_andar_skeleton.py <direções>    por exemplo south-east
+Uso: python3 tools/36_andar_skeleton.py <direções> [nome]    por exemplo south,east
 """
 import importlib
 import json
@@ -12,13 +12,24 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pixellab import call, download, wait_job  # noqa: E402
 
 armas = importlib.import_module("30_armas")
-NAME = "andando-rifle-skeleton"
-TEXT = (
-    "A man walks forward at a steady, natural pace, walking in place, seamless loop. Full walk cycle: left and right legs step alternately "
-    "with equal strides, knees bend and feet lift clearly. The torso bobs slightly up and down with each step, and the shoulders and hips "
-    "sway gently. Both arms stay bent and do not swing: the right hand is a closed fist close to the right side of the belly, the left hand "
-    "is further forward at the same height, palm up. Both arms move together with the torso. Empty hands."
-)
+TEXTS = {
+    # Recusado por kaleu: braços duros, de robô; caídos no sul e no norte, altos no leste.
+    "andando-rifle-skeleton": (
+        "A man walks forward at a steady, natural pace, walking in place, seamless loop. Full walk cycle: left and right legs step alternately "
+        "with equal strides, knees bend and feet lift clearly. The torso bobs slightly up and down with each step, and the shoulders and hips "
+        "sway gently. Both arms stay bent and do not swing: the right hand is a closed fist close to the right side of the belly, the left hand "
+        "is further forward at the same height, palm up. Both arms move together with the torso. Empty hands."
+    ),
+    "andando-rifle-2": (
+        "A tired traveler walks forward at a relaxed, natural pace, walking in place, seamless loop. Full walk cycle: left and right legs step "
+        "alternately with equal strides, knees bend and feet lift clearly, the torso bobs a little and the shoulders and hips sway. His "
+        "shoulders are loose and low, his elbows hang down close to his ribs and are softly bent. Both hands stay low in front of his belt: the "
+        "right hand beside the right hip, the left hand in front of the belly, forearms sloping down and inward across the body. The arms are "
+        "loose and sway gently with every step, never raised to the chest, never stretched out, never stiff. Hands relaxed, half closed and empty."
+    ),
+}
+NAME = sys.argv[2] if len(sys.argv) > 2 else "andando-rifle-2"
+TEXT = TEXTS[NAME]
 character = json.load(open(os.path.join(armas.HERE, "personagens.json")))["masculino"]["character_id"]
 state = armas.load()
 entry = state.setdefault(NAME, {"done": []})

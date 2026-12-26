@@ -69,5 +69,12 @@
    "north"
   ],
   "id": "d252e675-c10f-4d49-9215-e90e1faea0e4"
+ },
+ "andando-rifle-2": {
+  "done": [
+   "south",
+   "east"
+  ],
+  "id": "c959343e-349a-43f4-84cb-be10967261c4"
  }
 }
