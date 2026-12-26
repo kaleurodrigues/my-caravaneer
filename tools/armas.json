@@ -51,5 +51,30 @@
     }
    }
   }
+ },
+ "teste-mosin": {
+  "character_id": "e6968f73-e5b1-4fd8-a590-a2b3dd9b1134",
+  "seed": 1,
+  "start": 4405.0,
+  "animations": {
+   "andando": {
+    "done": [
+     "south",
+     "south-east",
+     "east",
+     "north-east",
+     "north"
+    ],
+    "id": "a2f974f0-869d-4fdf-8731-d27781409fab"
+   },
+   "parado": {
+    "done": [
+     "south",
+     "south-east",
+     "east"
+    ],
+    "id": "ba71dcb0-9c2f-49b7-8c52-17bbabc19c16"
+   }
+  }
  }
 }
