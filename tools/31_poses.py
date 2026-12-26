@@ -17,6 +17,15 @@ from pixellab import call, download, wait_job  # noqa: E402
 armas = importlib.import_module("30_armas")
 bodies = json.load(open(os.path.join(armas.HERE, "personagens.json")))
 POSES = {
+    # Mira em dois passos: com o rifle desenhado, para as mãos saírem certas, e depois sem ele. O rifle não vai para o jogo.
+    "mira-com-rifle": ("Same man, same body, same size, same feet, same place, same plain white underwear. He now aims a long wooden hunting "
+                       "rifle straight ahead in the direction he faces, ready to shoot: the wooden butt pressed against his right shoulder, cheek "
+                       "resting on the stock, right hand at the trigger under his chin, left arm reaching forward with the left hand under the "
+                       "front of the wooden stock, the rifle level at eye height, both hands clearly holding it. Only the arms, the head and the "
+                       "rifle change."),
+    "mira-vazia": ("Remove only the rifle. Everything else stays exactly the same: same man, same underwear, same feet, same head, both arms and "
+                   "both hands stay exactly where they are, in the same aiming position, now empty, closed around nothing. Draw the skin and "
+                   "the shirt where the rifle was covering them. There is no object at all."),
     # De "rifle" para a mira: a arma encostada no ombro. Parte do estado pose-rifle, de tela 100 (a do Idle, de 128, custa mais).
     "mira": ("Same man, same body, same size, same feet, same place, same plain white underwear, only the arms and head change. He takes a "
              "shoulder-level aiming stance, looking straight ahead in the direction he faces: his right fist is raised next to his right cheek "
@@ -36,7 +45,9 @@ POSES = {
 
 def pose(body, name, seed):
     before = armas.icons.balance()
-    source = armas.load()["poses"][f"{body}/rifle"]["character_id"] if name == "mira" else bodies[body]["character_id"]
+    source = armas.load()["poses"][f"{body}/rifle"]["character_id"] if name in ("mira", "mira-com-rifle") else bodies[body]["character_id"]
+    if name == "mira-vazia":
+        source = armas.load()["poses"][f"{body}/mira-com-rifle"]["character_id"]
     r = call("POST", "/create-character-state", {"character_id": source, "edit_description": POSES[name],
                                                  "state_name": f"pose-{name}-{seed}", "seed": seed, "use_color_palette_from_reference": True})
     print(json.dumps(r)[:400], flush=True)
