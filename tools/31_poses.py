@@ -93,9 +93,30 @@ ARMS = {
     "espada-longa": "a medieval longsword, a little longer than the bat: dark hilt with a straight crossguard at the fist, straight double-edged bright steel blade",
     "katana": "a katana, a little longer than the bat: dark blue and gold wrapped hilt in the fist, small round guard, slim slightly curved bright steel blade",
 }
-for gun, look in ARMS.items():
+for gun, look in list(ARMS.items()):
     for moment in ("golpe-erguido", "golpe-acerto"):
         POSES[f"{moment}-com-{gun}"] = SWAP.format(look)
+
+# A pistola da pose de tiro trocada por cada arma curta; e as de arremesso, no lugar do taco erguido.
+AIMED = {
+    "besta-de-mao": "a tiny one-hand pistol crossbow: brown wooden body and grip, short dark steel limbs across the front, pale string",
+    "luger-p08": "a Luger P08 pistol: thin barrel, dark blued steel with light grey highlights, slanted brown wooden grip",
+    "glock-17": "a black Glock 17 pistol: square black slide with clear light grey highlights, black grip",
+    "colt-python": "a Colt Python revolver: dark blue steel, round cylinder, ribbed barrel, brown wooden grip",
+    "sw-500": "a huge silver S&W Model 500 revolver: long thick bright silver barrel, big round cylinder, black grip",
+    "uzi": "an Uzi submachine gun: short boxy black steel body with light grey highlights, stubby barrel, the fist around the grip in the middle and a straight magazine "
+           "sticking out below the fist",
+}
+for gun, look in AIMED.items():
+    POSES[f"pistola-com-{gun}"] = (f"Replace only the pistol with {look}. It is held exactly like the pistol was: same right fist, same grip point, same direction, pointing straight "
+                                   "ahead. Everything else stays exactly the same: same man, same underwear, same feet, same head, same arms and hands. The left hand stays "
+                                   "empty. Only one weapon, dark outline, strong contrast, crisp detail.")
+THROWN = {"coquetel-molotov": "a brown-green glass bottle with amber liquid and a burning rag in its neck, held upright by the bottle, small orange flame on top",
+          "m67": "a round olive green hand grenade the size of his fist, with a steel lever on top, held in the fist"}
+for gun, look in THROWN.items():
+    POSES[f"golpe-erguido-com-{gun}"] = (f"Replace only the wooden baseball bat with {look}. It is in the same raised right fist. Everything else stays exactly the same: same man, same "
+                                         "underwear, same feet, same head, same arms and hands. The left hand stays empty. Only one item, dark outline, strong contrast.")
+    ARMS[gun] = look
 
 
 def pose(body, name, seed):
@@ -105,6 +126,8 @@ def pose(body, name, seed):
         source = armas.load()["poses"][f"{body}/golpe-erguido-com-taco"]["character_id"]
     if name.startswith("golpe-") and name.split("-com-")[-1] in ARMS:
         source = armas.load()["poses"][f"{body}/{name.split('-com-')[0]}-com-taco"]["character_id"]
+    if name.startswith("pistola-com-") and name[12:] in AIMED:
+        source = armas.load()["poses"][f"{body}/pistola-com-arma"]["character_id"]
     if name in ("golpe-erguido", "golpe-acerto"):
         source = armas.load()["poses"][f"{body}/{name}-com-taco"]["character_id"]
     if name == "pistola":

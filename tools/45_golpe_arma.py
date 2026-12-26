@@ -4,7 +4,8 @@
 - parado: o item parado, seguindo a mão direita na respiração;
 - andar: a arma na mão direita, com a posição e o ângulo do andar do taco, que foi vestido no PixelLab e corrigido.
 Grava em assets/armas/itens/<corpo>/<arma>/{golpe-uma-mao-2,parado,andando}, como o tools/40.
-Uso: python3 tools/45_golpe_arma.py <arma,arma,...>
+Provisório: as armas estão sendo refeitas no PixelLab (tools/31, 35 e 39), e daqui só o parado continua valendo.
+Uso: python3 tools/45_golpe_arma.py [parado] <arma,arma,...>
 """
 import functools
 import glob
@@ -217,6 +218,10 @@ def walk(gun):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "parado":  # só o parado, que é o próprio item do PixelLab: o andar e o golpe vêm de lá também (tools/40)
+        for gun in sys.argv[2].split(","):
+            idle(gun)
+        raise SystemExit
     for gun in sys.argv[1].split(","):
         blow(gun)
         idle(gun)

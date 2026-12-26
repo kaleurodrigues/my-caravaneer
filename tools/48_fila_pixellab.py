@@ -2,6 +2,8 @@
 
 Uso: python3 tools/48_fila_pixellab.py <tarefa> <tarefa> ...     em segundo plano; o andamento sai na tela
   golpe:<arma>              as duas poses do golpe com a arma na mão (tools/31), 15 cada
+  tiro:<arma>               a pose de tiro de uma mão com a arma, até 15
+  arremesso:<arma>          a pose erguida com a arma, até 15
   item:<arma>               o item equipável (tools/35), 6
   vestir:<animação>:<arma>  a arma na animação (tools/39), 15 a 24
 O que já existe é pulado. Uma recusa ou falha não para a fila: fica anotada, e a arma espera kaleu.
@@ -31,7 +33,13 @@ def run(cost, script, *args):
 
 for task in sys.argv[1:]:
     kind, *rest = task.split(":")
-    if kind == "golpe":
+    if kind == "tiro":
+        if not os.path.exists(os.path.join(armas.DIR, "poses", BODY, f"pistola-com-{rest[0]}", "north.png")):
+            run(16, "31_poses.py", "pose", BODY, f"pistola-com-{rest[0]}")
+    elif kind == "arremesso":
+        if not os.path.exists(os.path.join(armas.DIR, "poses", BODY, f"golpe-erguido-com-{rest[0]}", "north.png")):
+            run(16, "31_poses.py", "pose", BODY, f"golpe-erguido-com-{rest[0]}")
+    elif kind == "golpe":
         for moment in ("golpe-acerto", "golpe-erguido"):
             if not os.path.exists(os.path.join(armas.DIR, "poses", BODY, f"{moment}-com-{rest[0]}", "north.png")):
                 run(16, "31_poses.py", "pose", BODY, f"{moment}-com-{rest[0]}")

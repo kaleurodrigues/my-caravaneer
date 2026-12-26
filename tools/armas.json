@@ -47,6 +47,22 @@
   "masculino/pistola": {
    "character_id": "815c365a-adee-4bda-ad53-065ff9060f85",
    "seed": 1
+  },
+  "masculino/golpe-acerto-com-cano": {
+   "character_id": "993f91ac-4369-46af-9d40-b391e8206ea4",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-cano": {
+   "character_id": "ce8a6bab-979b-496c-b169-268c73864067",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-machadinha": {
+   "character_id": "cb24a957-9efc-402a-9f1d-3fa602b46a09",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-machadinha": {
+   "character_id": "ace2b578-e4e6-476a-beb5-197544884456",
+   "seed": 1
   }
  },
  "itens": {

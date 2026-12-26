@@ -96,6 +96,8 @@ def from_anim(body, gun, anim, d, items):
 REHAND = {("taco", "andando", "south"): (5, [0, 1, 2, 3, 4, 7]), ("taco", "andando", "east"): (3, [4]), ("taco", "andando", "north"): (6, [0, 1, 2, 3, 4, 5]),
           ("cano", "andando", "north"): (6, [2, 3, 4, 5]), ("cano", "andando", "east"): (3, [4])}
 
+# De costas, no andar, toda arma de uma mão troca de mão nestes quadros.
+SWAPPED = (6, [2, 3, 4, 5])
 # Ajuste fino, a olho, do REHAND, onde a arma ficava solta da mão.
 CLOSER = {("cano", "andando", "east"): (-4, 0)}
 
@@ -120,7 +122,7 @@ def right_hand(items, anim, d, i):
 
 
 def rehand(frames, items, gun, anim, d):
-    good, bad = REHAND[gun, anim, d]
+    good, bad = REHAND.get((gun, anim, d), SWAPPED)
     out, (gx, gy) = list(frames), right_hand(items, anim, d, good)
     for i in bad:
         x, y = right_hand(items, anim, d, i)
@@ -132,6 +134,8 @@ def rehand(frames, items, gun, anim, d):
 
 
 STRIKE = "golpe-uma-mao-2"
+SHOT = "atirando-pistola"
+THROWN = ("coquetel-molotov", "m67")
 # Tons do taco de referência -> os do item, do mais escuro ao mais claro.
 BAT = [(0, 0, 0), (88, 44, 28), (133, 72, 44), (178, 104, 62), (205, 136, 88)]
 
@@ -141,7 +145,7 @@ def item_colors(body, gun):
     seen = {}
     for d in DIRS:
         img = Image.open(os.path.join(ROOT, "assets", "armas", "itens", body, gun, "rotacoes", d + ".png")).convert("RGBA")
-        for p in img.getdata():
+        for p in img.get_flattened_data():
             if p[3] > 127:
                 seen[p[:3]] = seen.get(p[:3], 0) + 1
     return [c for c, n in seen.items() if n > 1]
@@ -182,10 +186,20 @@ def struck(body, d, pose, gun):
     return out
 
 
+def shot(body, d, gun):
+    """A mira de uma mão: a arma da pose de tiro no quadro 8; no 1, com o braço subindo, ainda sem ela."""
+    out = [Image.new("RGBA", (128, 128)) for _ in range(9)]
+    out[8] = struck(body, d, "pistola", gun)
+    return out
+
+
 def strike(frames, items, body, anim, d, gun):
     """No golpe, só os quadros 0 (erguido) e 8 (acerto) vão para o jogo, com a arma das poses."""
     out = list(frames)
     for i, pose in ((0, "golpe-erguido"), (len(frames) - 1, "golpe-acerto")):
+        if gun in THROWN and i:  # já saiu da mão
+            out[i] = Image.new("RGBA", (128, 128))
+            continue
         out[i] = struck(body, d, pose, gun)
         if d == "south" and i == 0:  # de frente, o taco erguido passa por trás do cabelo
             hair = Image.open(sorted(glob.glob(os.path.join(glob.glob(os.path.join(items, "hair-*"))[0], "animations", anim + "-????????", d, "*.png")))[0]).convert("RGBA")
@@ -343,8 +357,8 @@ def complete(img, source, extra):
 if __name__ == "__main__":
     body, gun, anim = sys.argv[1:4]
     # O golpe vem das poses: não precisa ter sido vestido, e a pasta do taco só dá a contagem dos quadros.
-    dressed = "taco" if anim == STRIKE else gun
-    src = glob.glob(os.path.join(ROOT, "assets", "personagens", body, "equipamento", "extraido", "items", f"*-{dressed}-????????", "animations", anim + "-????????"))[0]
+    dressed, folder = ("taco", STRIKE) if anim in (STRIKE, SHOT) else (gun, anim)
+    src = glob.glob(os.path.join(ROOT, "assets", "personagens", body, "equipamento", "extraido", "items", f"*-{dressed}-????????", "animations", folder + "-????????"))[0]
     for d in DIRS:
         frames = [Image.open(f).convert("RGBA") for f in sorted(glob.glob(os.path.join(src, d, "*.png")))]
         frames = [erase(f, LOOSE.get((gun, anim, d, i), 0)) for i, f in enumerate(frames)]
@@ -365,8 +379,10 @@ if __name__ == "__main__":
         if (gun, anim, d) in BEHIND:
             frames = behind(frames, os.path.dirname(os.path.dirname(os.path.dirname(src))), anim, d)
         items = os.path.dirname(os.path.dirname(os.path.dirname(src)))
-        if (gun, anim, d) in REHAND:
+        if (gun, anim, d) in REHAND or (anim == "andando" and d == "north"):
             frames = rehand(frames, items, gun, anim, d)
+        if anim == SHOT:
+            frames = shot(body, d, gun)
         if anim == STRIKE:
             frames = strike(frames, items, body, anim, d, gun)
         if anim == AIM:

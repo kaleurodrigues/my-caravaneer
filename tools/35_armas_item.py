@@ -58,6 +58,51 @@ ITEMS["taco"] = (None, "a short wooden baseball bat held in his right hand only,
                  "ground, no longer than his arm. Warm light brown wood with a bright highlight along one side and dark shade along the other, dark "
                  "taped grip, round knob, strong contrast, dark outline. The left hand is empty. Seen from behind it still hangs from his right "
                  "hand, on the right side. Only one bat, no gloves, no strap")
+# As outras longas seguem o texto da AKM, que saiu quase sem defeito. arma -> (o que é, como é, o que pende dela)
+LONG = {
+    "cano-serrado": ("sawed-off double barrel shotgun, very short", "Short brown wooden pistol grip, two dark steel barrels side by side cut short, brown wooden fore-end", ""),
+    "izh-18": ("single barrel break-action shotgun", "Brown wooden stock and fore-end, dark steel receiver, one thick dark barrel", ""),
+    "winchester-21": ("side by side double barrel shotgun", "Polished reddish-brown wooden stock and fore-end, silver engraved receiver, two dark steel barrels", ""),
+    "remington-870": ("black pump-action shotgun", "Black stock, black ribbed pump under the barrel, dark grey steel receiver and thick barrel with light grey highlights", ""),
+    "aa-12": ("AA-12 automatic shotgun", "Bulky black body, short thick barrel, light grey highlights", "A big round drum magazine hangs clearly below the middle. "),
+    "smle": ("Lee-Enfield SMLE bolt-action rifle", "Reddish-brown wooden stock running all the way to the flat steel nose, polished steel bolt, brass details", ""),
+    "steyr-hs50": ("heavy bolt-action sniper rifle", "Black and grey steel, big scope on top, thick barrel with a large muzzle brake, folded bipod under the front", ""),
+    "m1-garand": ("M1 Garand semi-automatic rifle", "Warm brown wooden stock and handguard, dark steel receiver and barrel", ""),
+    "m21": ("M21 sniper rifle", "Brown wooden stock, dark steel barrel, black scope mounted on top", "A short straight magazine hangs below the middle. "),
+    "dragunov": ("Dragunov SVD sniper rifle", "Orange-brown wooden stock with a big hole in it, wooden handguard, black scope on top, thin dark barrel", "A short magazine hangs below the middle. "),
+    "m16": ("M16 assault rifle", "Entirely black with grey highlights, tall carry handle on top, triangular front sight, ribbed handguard", "A straight black magazine hangs clearly below the middle. "),
+    "fn-fal": ("FN FAL battle rifle", "Black stock and handguard, grey steel receiver, thin barrel", "A straight steel magazine hangs clearly below the middle. "),
+    "fn-p90": ("FN P90 submachine gun, very short and boxy", "Black smooth rounded body with a thumbhole, translucent brown magazine lying flat along the top, stubby barrel", ""),
+    "mg-42": ("MG 42 machine gun", "Dark grey steel, long barrel jacket full of round holes, brown wooden stock, folded bipod at the front", ""),
+    "m-134": ("M134 minigun carried by its handles", "Dark grey steel, a thick bundle of six barrels with clamp rings, bulky motor body at the back", ""),
+    "m1-bazooka": ("M1 bazooka rocket launcher", "One long thick olive green tube, wooden grip under it, small wire sight", ""),
+    "m32-mgl": ("M32 grenade launcher", "Black body, short fat barrel, light grey highlights", "A big revolving drum in the middle, clearly thicker than the rest. "),
+    "lanca-chamas": ("flamethrower lance, only the lance without tanks", "Thick rusty steel tube, brass valve, two dark handles, blackened flared nozzle with a tiny orange pilot flame", ""),
+    "besta-de-precisao": ("black modern hunting crossbow with a scope", "Black stock, short dark limbs no wider than his shoulders, pale string, scope on top", ""),
+}
+for id, (what, look, below) in LONG.items():
+    ITEMS[id] = ("rifle", f"a compact {what}: from butt to front end no longer than the distance between his elbows. Held nearly level in front of his belly with both "
+                 "hands: right hand on the grip beside the right hip, left hand under the front part beside the left hip. Seen from the side, the front end is raised a "
+                 f"little so it rests on the left hand. {below}Always in front of his body; seen from behind it is hidden by his body and only the ends show past his "
+                 f"arms, never slung on his back. {look}, bright highlights on the top edges, dark shade below, strong contrast, dark outline. Only the weapon, no "
+                 "gloves, no strap")
+# Pistolas e arremesso: pendem da mão direita, como o taco.
+SHORT = {
+    "besta-de-mao": ("tiny one-hand pistol crossbow", "wooden grip", "pointing down and slightly forward", "Brown wooden body, short dark steel limbs, pale string"),
+    "luger-p08": ("Luger P08 pistol", "slanted brown grip", "its thin barrel pointing down", "Dark blued steel with light grey highlights, brown wooden grip"),
+    "glock-17": ("black Glock 17 pistol", "black grip", "its square slide pointing down", "Black with clear light grey highlights on the slide"),
+    "colt-python": ("Colt Python revolver", "brown wooden grip", "its barrel pointing down", "Dark blue steel, round cylinder, ribbed barrel, brown wooden grip"),
+    "sw-500": ("huge silver S&W Model 500 revolver", "black rubber grip", "its long thick barrel pointing down", "Bright silver steel, big round cylinder, black grip"),
+    "uzi": ("Uzi submachine gun", "grip in the middle of the weapon", "its short barrel pointing down and slightly forward", "Black boxy steel body with light grey highlights, "
+            "straight magazine sticking out of the grip"),
+    "coquetel-molotov": ("glass bottle with a rag in its neck", "neck of the bottle", "the bottle hanging upright just below the fist", "Brown-green glass, amber liquid inside, dirty pale "
+                         "rag"),
+    "m67": ("round green M67 hand grenade, the size of his fist", "grenade itself", "held in the closed fist", "Olive green ball with a steel lever and a small ring"),
+}
+for id, (what, grip, how, look) in SHORT.items():
+    ITEMS[id] = (None, f"one {what} held in his right hand only, the closed right fist around the {grip}, right arm hanging relaxed beside his right leg, {how}, clearly above "
+                 f"the ground. {look}, strong contrast, dark outline. The left hand is empty. Seen from behind it is still in his right hand, on the right side. Only one "
+                 "weapon, no gloves, no holster, no strap")
 REFERENCES = {"akm": os.path.join(armas.DIR, "referencias", "akm-1.png"), "taco": os.path.join(armas.DIR, "referencias", "taco-1.png"), "besta-2": os.path.join(armas.DIR, "referencias", "besta-1.png"), "besta": os.path.join(armas.DIR, "referencias", "besta-1.png"), "mosin-nagant-3": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png"), "mosin-nagant-2": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png")}
 
 
@@ -65,12 +110,25 @@ def base(body):
     return f"/characters/{bodies[body]['character_id']}/equipment"
 
 
+def reference(gun):
+    """A referência própria, se houver; senão, o ícone original da arma, antes de clarear, com folga em volta."""
+    from PIL import Image
+    if gun not in REFERENCES and (gun in LONG or gun in SHORT):
+        path = os.path.join(armas.DIR, "referencias", gun + "-1.png")
+        if not os.path.exists(path):
+            pic, art = armas.icon(gun), Image.new("RGBA", (80, 80))
+            art.paste(pic, ((80 - pic.width) // 2, (80 - pic.height) // 2))
+            art.save(path)
+        return path
+    return REFERENCES.get(gun, os.path.join(armas.icons.PUBLIC, gun + ".png"))
+
+
 def create(body, gun):
     s = armas.load()
     made = s.setdefault("itens", {}).setdefault(body, {})
     if gun in made:
         raise SystemExit("já existe: " + json.dumps(made[gun]))
-    image = base64.b64encode(open(REFERENCES.get(gun, os.path.join(armas.icons.PUBLIC, gun + ".png")), "rb").read()).decode()
+    image = base64.b64encode(open(reference(gun), "rb").read()).decode()
     before = armas.icons.balance()
     r = call("POST", base(body) + "/items", {"slot": "hands", "name": gun, "description": ITEMS[gun][1],
                                              "reference_image": {"type": "base64", "base64": image, "format": "png"}})
