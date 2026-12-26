@@ -24,6 +24,8 @@ export interface CharacterManifest {
       animations: Record<string, AnimationInfo>;
       /** camada -> opção -> animação -> arquivo */
       layers: Partial<Record<LayerSlot, Record<string, Record<string, string>>>>;
+      /** arma -> direção -> ponta dela na mira, em pontos a partir do pé do boneco. */
+      muzzles?: Record<string, Record<string, [number, number]>>;
     }
   >;
 }
@@ -151,6 +153,19 @@ export class CharacterSprites {
     if (!has) return { anim, frozen: false };
     for (const name of [`${anim}-arma-longa`, anim]) if (has[name]) return { anim: name, frozen: false };
     return has['andando-arma-longa'] ? { anim: 'andando-arma-longa', frozen: true } : { anim, frozen: false };
+  }
+
+  /** Animação de levantar a arma e mirar, se já existe para esta arma neste corpo. */
+  aim(body: BodyType, hands: string | null): string | null {
+    const name = 'mirando-arma-longa';
+    return hands && this.hands(body)[hands]?.[name] ? name : null;
+  }
+
+  /** De onde sai o tiro, em pontos a partir do pé do boneco. */
+  muzzle(body: BodyType, hands: string, dir: Direction8): { x: number; y: number } {
+    const source = this.manifest.mirrored[dir] ?? dir;
+    const [x, y] = this.manifest.bodies[body].muzzles?.[hands]?.[source] ?? [0, -40];
+    return { x: source === dir ? x : -x, y };
   }
 
   /** A animação de quem veste `equipment`: com arma longa nas mãos, a de arma longa. */

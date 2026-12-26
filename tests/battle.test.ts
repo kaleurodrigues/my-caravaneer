@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { BattleField, HALF, OBSTACLES, TURN, TURN_AP, directionOf } from '../src/game/battle/field';
+import { BattleField, HALF, OBSTACLES, SHOOTING, SHOT, TURN, TURN_AP, directionOf, facing, shotFrame, shotKick } from '../src/game/battle/field';
 import { campToScreen } from '../src/game/camp/layout';
 import { CharacterSprites, type CharacterManifest } from '../src/game/characters/sprites';
 
@@ -85,6 +85,28 @@ describe('campo de batalha de teste', () => {
     expect(new Set(seen).size).toBe(8);
   });
 
+  it('atirar vira para o alvo, gasta os AP da arma e segura as outras ordens até acabar', () => {
+    const f = new BattleField();
+    expect([facing(3, 3), facing(5, 1), facing(0, -4), facing(-2, 2)]).toEqual(['south', 'south-east', 'north-east', 'west']);
+    expect(f.shoot({ tx: 0, ty: 0 })).toBe(false);
+    expect(f.shoot({ tx: 4, ty: -4 })).toBe(true);
+    expect([f.unit.dir, f.unit.ap]).toEqual(['east', TURN_AP - SHOOTING['mosin-nagant'].ap]);
+    expect([f.moveTo({ tx: 0, ty: 1 }), f.shoot({ tx: 1, ty: 1 }), f.endTurn()]).toEqual([false, false, false]);
+    run(f, SHOT.end + 0.1);
+    expect(f.busy).toBe(false);
+    f.unit.ap = 5;
+    expect([f.canShoot, f.shoot({ tx: 1, ty: 1 })]).toEqual([false, false]);
+    f.select(2);
+    expect([f.shooting, f.canShoot]).toEqual([null, false]);
+  });
+
+  it('o gesto do tiro sobe, segura a mira no disparo e baixa, com coice só depois de atirar', () => {
+    const frames = Array.from({ length: 28 }, (_, i) => shotFrame((i * SHOT.end) / 28, 3));
+    expect([frames[0], shotFrame(SHOT.fire, 3), shotFrame(SHOT.end, 3)]).toEqual([0, 2, 0]);
+    expect(frames.every((n) => n >= 0 && n <= 2)).toBe(true);
+    expect([shotKick(SHOT.fire - 0.01), shotKick(SHOT.fire), shotKick(SHOT.end)]).toEqual([0, 1, 0]);
+  });
+
   it('com arma longa usa as animações dela, e o que falta fica no primeiro quadro', () => {
     const manifest = JSON.parse(readFileSync('public/sprites/personagens/manifest.json', 'utf8')) as CharacterManifest;
     const s = Object.assign(Object.create(CharacterSprites.prototype) as CharacterSprites, { manifest });
@@ -94,6 +116,12 @@ describe('campo de batalha de teste', () => {
     expect(s.stance('masculino', 'parado', 'besta')).toEqual({ anim: 'parado-arma-longa', frozen: false });
     expect(s.pose('masculino', 'andando', { maos: 'mosin-nagant' })).toBe('andando-arma-longa');
     expect(s.pose('masculino', 'andando')).toBe('andando');
+    for (const gun of Object.keys(SHOOTING)) {
+      expect(s.aim('masculino', gun)).toBe('mirando-arma-longa');
+      expect(s.muzzle('masculino', gun, 'east').x).toBeGreaterThan(15);
+      expect(s.muzzle('masculino', gun, 'west').x).toBe(-s.muzzle('masculino', gun, 'east').x);
+    }
+    expect(s.aim('feminino', 'besta')).toBeNull();
     expect(s.stance('masculino', 'parado', null)).toEqual({ anim: 'parado', frozen: false });
     expect(s.stance('feminino', 'andando', 'mosin-nagant')).toEqual({ anim: 'andando', frozen: false });
   });

@@ -37,6 +37,12 @@
      "frameHeight": 88,
      "frames": 8,
      "footY": 74
+    },
+    "mirando-arma-longa": {
+     "frameWidth": 88,
+     "frameHeight": 88,
+     "frames": 3,
+     "footY": 74
     }
    },
    "layers": {
@@ -45,7 +51,8 @@
       "andando": "masculino/corpo-base-andando.png",
       "parado": "masculino/corpo-base-parado.png",
       "parado-arma-longa": "masculino/corpo-base-parado-arma-longa.png",
-      "andando-arma-longa": "masculino/corpo-base-andando-arma-longa.png"
+      "andando-arma-longa": "masculino/corpo-base-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/corpo-base-mirando-arma-longa.png"
      }
     },
     "calca": {
@@ -53,7 +60,8 @@
       "andando": "masculino/calca-inicial-andando.png",
       "parado": "masculino/calca-inicial-parado.png",
       "parado-arma-longa": "masculino/calca-inicial-parado-arma-longa.png",
-      "andando-arma-longa": "masculino/calca-inicial-andando-arma-longa.png"
+      "andando-arma-longa": "masculino/calca-inicial-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/calca-inicial-mirando-arma-longa.png"
      }
     },
     "cabelo": {
@@ -61,7 +69,8 @@
       "andando": "masculino/cabelo-curto-andando.png",
       "parado": "masculino/cabelo-curto-parado.png",
       "parado-arma-longa": "masculino/cabelo-curto-parado-arma-longa.png",
-      "andando-arma-longa": "masculino/cabelo-curto-andando-arma-longa.png"
+      "andando-arma-longa": "masculino/cabelo-curto-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/cabelo-curto-mirando-arma-longa.png"
      }
     },
     "camisa": {
@@ -69,18 +78,67 @@
       "andando": "masculino/camisa-inicial-andando.png",
       "parado": "masculino/camisa-inicial-parado.png",
       "parado-arma-longa": "masculino/camisa-inicial-parado-arma-longa.png",
-      "andando-arma-longa": "masculino/camisa-inicial-andando-arma-longa.png"
+      "andando-arma-longa": "masculino/camisa-inicial-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/camisa-inicial-mirando-arma-longa.png"
      }
     },
     "maos": {
      "mosin-nagant": {
       "parado-arma-longa": "masculino/maos-mosin-nagant-parado-arma-longa.png",
-      "andando-arma-longa": "masculino/maos-mosin-nagant-andando-arma-longa.png"
+      "andando-arma-longa": "masculino/maos-mosin-nagant-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-mosin-nagant-mirando-arma-longa.png"
      },
      "besta": {
       "andando-arma-longa": "masculino/maos-besta-andando-arma-longa.png",
-      "parado-arma-longa": "masculino/maos-besta-parado-arma-longa.png"
+      "parado-arma-longa": "masculino/maos-besta-parado-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-besta-mirando-arma-longa.png"
      }
+    }
+   },
+   "muzzles": {
+    "besta": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      20,
+      -31
+     ],
+     "east": [
+      26,
+      -47
+     ],
+     "north-east": [
+      19,
+      -52
+     ],
+     "north": [
+      0,
+      -52
+     ]
+    },
+    "mosin-nagant": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      34,
+      -27
+     ],
+     "east": [
+      36,
+      -48
+     ],
+     "north-east": [
+      27,
+      -60
+     ],
+     "north": [
+      0,
+      -68
+     ]
     }
    }
   },

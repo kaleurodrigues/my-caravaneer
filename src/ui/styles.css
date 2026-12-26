@@ -3429,3 +3429,7 @@ body,
 .equip-figure {
   pointer-events: none;
 }
+.battle-test button.on {
+  outline: 2px solid #c8412c;
+  color: #ffb3a3;
+}

@@ -24,7 +24,9 @@ export function BattleHud({ field, onLeave }: { field: BattleField; onLeave: () 
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey || (e.target instanceof HTMLElement && e.target.closest('input, select'))) return;
       const k = e.key.toLowerCase();
-      if (k === 'escape') leave.current();
+      // Esc sai da mira primeiro e, sem mira, do campo.
+      if (k === 'escape') return field.aiming ? field.setAiming(false) : leave.current();
+      if (k === 'f') field.setAiming(!field.aiming);
       if (k === 'q') field.face(-1);
       if (k === 'e') field.face(1);
       if (k === 'enter' && !(e.target instanceof HTMLElement && e.target.closest('button'))) field.endTurn();
@@ -59,6 +61,9 @@ export function BattleHud({ field, onLeave }: { field: BattleField; onLeave: () 
         </div>
         <button className="menu-button small" title="Todos recuperam os AP (Enter)" disabled={field.busy} onClick={() => field.endTurn()}>
           Encerrar turno
+        </button>
+        <button className={`menu-button small${field.aiming ? ' on' : ''}`} title="Escolher o alvo (F)" aria-pressed={field.aiming} disabled={!field.canShoot && !field.aiming} onClick={() => field.setAiming(!field.aiming)}>
+          {field.aiming ? 'Escolha o alvo' : field.shooting ? `Atirar (${field.shooting.ap} AP)` : 'Sem arma de tiro'}
         </button>
         <label>
           Boneco
@@ -104,7 +109,7 @@ export function BattleHud({ field, onLeave }: { field: BattleField; onLeave: () 
         <label className="battle-check">
           <input type="checkbox" checked={field.diagonals} onChange={(e) => field.setDiagonals(e.target.checked)} /> Permitir diagonal (8 direções)
         </label>
-        <small>Clique num boneco para escolher e no chão para andar. Arraste para mover o mapa. Teclas 1 a {field.units.length} trocam de boneco.</small>
+        <small>Clique num boneco para escolher e no chão para andar. Para atirar, use o botão ou a tecla F e clique no alvo. Arraste para mover o mapa. Teclas 1 a {field.units.length} trocam de boneco.</small>
       </div>
     </div>
   );

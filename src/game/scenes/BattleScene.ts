@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BattleField, HALF, OBSTACLES, getActiveBattle, type Tile } from '../battle/field';
+import { BattleField, HALF, OBSTACLES, SHOOTING, SHOT, getActiveBattle, shotFrame, shotKick, type Tile, type Unit } from '../battle/field';
 import { campToScreen, screenToCamp } from '../camp/layout';
 import { sharedCharacterSprites, type CharacterSprites } from '../characters/sprites';
 import { pixelShadowTexture } from './drawing';
@@ -8,6 +8,11 @@ import { DEPTH, IsoScene } from './IsoScene';
 const key = (i: number) => `batalha-${i}`;
 /** Quadros por segundo: o andar combina com a velocidade do passo; parado é a respiração do acampamento. */
 const FPS = { andando: 10, parado: 6 };
+/** Velocidade do virote, em pontos da arte por segundo, e quanto dura o risco da bala. */
+const BOLT_SPEED = 620;
+const TRACER = 0.07;
+/** Altura do peito do alvo, onde o tiro chega. */
+const CHEST = 34;
 /** Folga de areia em volta do campo, em pixels da arte. */
 const MARGIN = 160;
 
@@ -29,6 +34,8 @@ export class BattleScene extends IsoScene {
   private pointerIn = true;
   private lines!: Phaser.GameObjects.Graphics;
   private marks!: Phaser.GameObjects.Graphics;
+  /** Clarão, fumaça e projéteis, por cima dos bonecos. */
+  private effects!: Phaser.GameObjects.Graphics;
   /** Custo do caminho, ao lado do cursor. */
   private price!: Phaser.GameObjects.Text;
 
@@ -43,6 +50,7 @@ export class BattleScene extends IsoScene {
     for (const o of OBSTACLES) this.place(o.art, o.tx, o.ty);
     this.lines = this.add.graphics().setDepth(DEPTH.ground + 1);
     this.marks = this.add.graphics().setDepth(DEPTH.ground + 2);
+    this.effects = this.add.graphics().setDepth(DEPTH.fire);
     this.price = this.add
       .text(0, 0, '', { fontFamily: "'Jersey 10', monospace", fontSize: '18px', color: '#1c1410', backgroundColor: '#f4ecdc', padding: { x: 7, y: 3 } })
       .setResolution(2)
@@ -72,6 +80,8 @@ export class BattleScene extends IsoScene {
     this.lines.setVisible(this.field.grid);
     this.drawMarks();
     this.field.units.forEach((_, i) => this.drawUnit(i));
+    this.effects.clear();
+    for (const u of this.field.units) if (u.shot) this.drawShot(u);
   }
 
   private diamond({ tx, ty }: Tile, inset = 0): Phaser.Math.Vector2[] {
@@ -114,12 +124,14 @@ export class BattleScene extends IsoScene {
     if (!view || !this.sprites) return;
     const u = this.field.units[i];
     const { x, y } = campToScreen(u.x, u.y);
-    view.body.setPosition(x, y).setDepth(y);
+    const push = this.recoil(u);
+    view.body.setPosition(x + push.x, y + push.y).setDepth(y);
     view.shadow.setPosition(x + 1, y);
     const move = u.path.length ? 'andando' : 'parado';
-    const { anim, frozen } = this.sprites.stance(u.look.body, move, u.hands);
+    const aim = u.shot && this.sprites.aim(u.look.body, u.hands);
+    const { anim, frozen } = aim ? { anim: aim, frozen: false } : this.sprites.stance(u.look.body, move, u.hands);
     const info = this.sprites.animation(u.look.body, anim);
-    const frame = frozen ? 0 : Math.floor(u.time * FPS[move]) % info.frames;
+    const frame = aim ? shotFrame(u.shot!.time, info.frames) : frozen ? 0 : Math.floor(u.time * FPS[move]) % info.frames;
     const drawn = `${anim}-${u.dir}-${frame}-${u.hands}`;
     if (drawn === view.drawn) return;
     view.drawn = drawn;
@@ -131,6 +143,72 @@ export class BattleScene extends IsoScene {
     view.body.setOrigin(0.5, foot / info.frameHeight);
   }
 
+  /** Direção do tiro na tela, com tamanho 1. */
+  private aimLine(u: Unit): { x: number; y: number } {
+    const from = campToScreen(u.x, u.y);
+    const to = campToScreen(u.shot!.target.tx, u.shot!.target.ty);
+    const far = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    return { x: (to.x - from.x) / far, y: (to.y - from.y) / far };
+  }
+
+  /** Quanto o coice empurra o boneco para trás, em pontos inteiros da arte. */
+  private recoil(u: Unit): { x: number; y: number } {
+    const kick = u.shot && u.hands ? shotKick(u.shot.time) * SHOOTING[u.hands].kick : 0;
+    if (!kick) return { x: 0, y: 0 };
+    const line = this.aimLine(u);
+    return { x: -Math.round(line.x * kick), y: -Math.round(line.y * kick) };
+  }
+
+  /** O disparo por cima da cena: clarão, fumaça e risco da bala, ou o virote voando; e a poeira onde ele chega. */
+  private drawShot(u: Unit): void {
+    if (!this.sprites || !u.hands || !u.shot) return;
+    const t = u.shot.time - SHOT.fire;
+    if (t < 0) return;
+    const g = this.effects;
+    const dot = (x: number, y: number, size: number, color: number, alpha = 1) => g.fillStyle(color, alpha).fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+    const at = campToScreen(u.x, u.y);
+    const tip = this.sprites.muzzle(u.look.body, u.hands, u.dir);
+    const from = { x: at.x + tip.x, y: at.y + tip.y };
+    const to = campToScreen(u.shot.target.tx, u.shot.target.ty);
+    to.y -= this.field.units.some((o) => o !== u && BattleField.tileOf(o).tx === u.shot!.target.tx && BattleField.tileOf(o).ty === u.shot!.target.ty) ? CHEST : 2;
+    const far = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    const line = { x: (to.x - from.x) / far, y: (to.y - from.y) / far };
+    // O clarão e a fumaça saem para onde a arma aponta, mesmo com o alvo colado no boneco.
+    const aim = this.aimLine(u);
+    const side = { x: -aim.y, y: aim.x };
+    // Alvo tão perto que ficaria para trás da ponta da arma: o projétil não aparece.
+    const flies = line.x * aim.x + line.y * aim.y > 0.5;
+    const powder = SHOOTING[u.hands].effect === 'polvora';
+    const arrive = powder ? TRACER / 2 : far / BOLT_SPEED;
+    if (powder) {
+      if (t < TRACER && flies) for (let i = 8; i < far; i += 2) dot(from.x + line.x * i, from.y + line.y * i, 1, 0xfff0c0, 0.8);
+      // Clarão em estrela, que encolhe em três passos.
+      const flash = t < 0.04 ? 3 : t < 0.08 ? 2 : t < 0.11 ? 1 : 0;
+      if (flash) {
+        for (let i = 0; i < flash * 5; i++) dot(from.x + aim.x * i, from.y + aim.y * i, Math.max(1, flash * 2 - Math.floor(i / 3)), i < flash * 2 ? 0xfffbe0 : 0xffb340);
+        for (const s of [-1, 1]) for (let i = 1; i <= flash * 2; i++) dot(from.x + (side.x * s + aim.x * 0.5) * i, from.y + (side.y * s + aim.y * 0.5) * i, 2, 0xffd36a);
+      }
+      // Fumaça: bolas que se abrem, sobem e somem.
+      for (let i = 0; i < 6; i++) {
+        const age = t - 0.03 - i * 0.02;
+        if (age < 0 || age > 0.6) continue;
+        const drift = 5 + age * (26 - i * 3);
+        dot(from.x + aim.x * drift + side.x * ((i % 3) - 1) * (2 + age * 7), from.y + aim.y * drift + side.y * ((i % 3) - 1) * (2 + age * 7) - age * 14, 2 + Math.floor(age * 9), 0xd8cdb8, 0.6 * (1 - age / 0.6));
+      }
+    } else if (t < arrive && flies) {
+      const d = t * BOLT_SPEED;
+      for (let i = 0; i < 9 && d - i > 0; i++) dot(from.x + line.x * (d - i), from.y + line.y * (d - i), i === 0 ? 2 : 1, i < 2 ? 0xc9ced2 : i > 6 ? 0xb8643a : 0x6b4a32);
+    }
+    // Poeira (ou estilhaço) onde o tiro chega.
+    const hit = t - arrive;
+    if (hit < 0 || hit > 0.35) return;
+    for (let i = 0; i < 7; i++) {
+      const angle = Math.PI + (Math.PI * (i + 0.5)) / 7;
+      const r = 2 + hit * 34 * (0.7 + (i % 3) * 0.2);
+      dot(to.x + Math.cos(angle) * r, to.y + Math.sin(angle) * r * 0.8 + hit * hit * 60, i % 2 ? 2 : 3, i % 2 ? 0xb8864e : 0xf2d29b, 1 - hit / 0.35);
+    }
+  }
+
   /** Casa sob o cursor, o caminho até ela e o boneco escolhido. */
   private drawMarks(): void {
     const g = this.marks.clear();
@@ -139,6 +217,7 @@ export class BattleScene extends IsoScene {
     const at = campToScreen(unit.x, unit.y);
     g.lineStyle(2, 0xf2c14e, 0.95).strokeEllipse(at.x, at.y, 40, 20);
     this.price.setVisible(false);
+    if (this.field.busy && !unit.path.length) return;
     if (this.field.busy) {
       // Andando: o caminho fica pintado até o último quadrado, a partir do que ele está pisando.
       const from = { tx: unit.path[0].tx - Math.sign(Math.round((unit.path[0].tx - unit.x) * 1000)), ty: unit.path[0].ty - Math.sign(Math.round((unit.path[0].ty - unit.y) * 1000)) };
@@ -147,6 +226,7 @@ export class BattleScene extends IsoScene {
     const p = this.input.activePointer;
     const t = this.tileAt(p);
     if (!this.pointerIn || !this.field.inside(t) || p.isDown) return;
+    if (this.field.aiming) return this.drawTarget(g, unit, this.targetAt(p), p);
     const route = this.field.route(unit, t);
     if (!route) {
       if (!this.field.free(t, unit)) fill(t, 0xc8412c, 0.3);
@@ -154,12 +234,29 @@ export class BattleScene extends IsoScene {
     }
     const ok = this.field.affords(unit, route);
     this.drawPath(g, BattleField.tileOf(unit), route, ok ? 0xffffff : 0xc8412c);
+    this.showPrice(p, ok ? `${this.field.cost(route)} AP` : `${this.field.cost(route)} AP (tem ${unit.ap})`, ok);
+  }
+
+  /** Mirando: o alvo em vermelho, a linha até ele e o custo do tiro. */
+  private drawTarget(g: Phaser.GameObjects.Graphics, unit: Unit, t: Tile, p: Phaser.Input.Pointer): void {
+    const me = BattleField.tileOf(unit);
+    if (me.tx === t.tx && me.ty === t.ty) return;
+    const [from, to] = [campToScreen(me.tx, me.ty), campToScreen(t.tx, t.ty)];
+    const far = Math.hypot(to.x - from.x, to.y - from.y);
+    g.fillStyle(0xc8412c, 0.8);
+    for (let i = 20; i < far - 12; i += 10) g.fillRect(Math.round(from.x + ((to.x - from.x) * i) / far) - 1, Math.round(from.y + ((to.y - from.y) * i) / far) - 1, 3, 2);
+    g.fillStyle(0xc8412c, 0.35).fillPoints(this.diamond(t, 2), true);
+    g.lineStyle(2, 0xc8412c, 0.95).strokePoints(this.diamond(t, 6), true);
+    this.showPrice(p, `Atirar: ${this.field.shooting!.ap} AP`, true);
+  }
+
+  private showPrice(p: Phaser.Input.Pointer, text: string, ok: boolean): void {
     const cam = this.cameras.main;
-    const at2 = cam.getWorldPoint(p.x, p.y);
+    const at = cam.getWorldPoint(p.x, p.y);
     const scale = (window.devicePixelRatio || 1) / cam.zoom;
     this.price
-      .setText(ok ? `${this.field.cost(route)} AP` : `${this.field.cost(route)} AP (tem ${unit.ap})`)
-      .setPosition(at2.x + 18 * scale, at2.y + 4 * scale)
+      .setText(text)
+      .setPosition(at.x + 18 * scale, at.y + 4 * scale)
       .setScale(scale)
       .setColor(ok ? '#1c1410' : '#a3271a')
       .setVisible(true);
@@ -171,14 +268,29 @@ export class BattleScene extends IsoScene {
     return { tx: Math.round(tx), ty: Math.round(ty) };
   }
 
-  private click(p: Phaser.Input.Pointer): void {
+  /** Outro boneco sob o cursor, do pé à cabeça; entre dois, o que está na frente. */
+  private otherAt(p: Phaser.Input.Pointer): number | null {
     const at = this.cameras.main.getWorldPoint(p.x, p.y);
-    // O boneco vale do pé à cabeça; entre dois, o que está na frente.
     const hit = this.field.units
       .map((u, i) => ({ i, ...campToScreen(u.x, u.y) }))
-      .filter(({ x, y }) => Math.abs(at.x - x) < 14 && at.y < y + 6 && at.y > y - 60)
+      .filter(({ i, x, y }) => i !== this.field.selected && Math.abs(at.x - x) < 14 && at.y < y + 6 && at.y > y - 60)
       .sort((a, b) => b.y - a.y)[0];
-    if (hit && hit.i !== this.field.selected) return this.field.select(hit.i);
+    return hit?.i ?? null;
+  }
+
+  /** Alvo do tiro: a casa do boneco sob o cursor, e não a que fica atrás da cabeça dele. */
+  private targetAt(p: Phaser.Input.Pointer): Tile {
+    const other = this.otherAt(p);
+    return other === null ? this.tileAt(p) : BattleField.tileOf(this.field.units[other]);
+  }
+
+  private click(p: Phaser.Input.Pointer): void {
+    if (this.field.aiming) {
+      this.field.shoot(this.targetAt(p));
+      return;
+    }
+    const other = this.otherAt(p);
+    if (other !== null) return this.field.select(other);
     this.field.moveTo(this.tileAt(p));
   }
 }

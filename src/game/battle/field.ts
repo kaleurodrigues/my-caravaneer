@@ -4,7 +4,7 @@ import type { Direction8 } from '../characters/sprites';
 /**
  * Campo de batalha de teste (menu Dev): bonecos que andam por turnos, de quadrado em quadrado, num mapa
  * isométrico, como no Caravaneer. Cada quadrado custa pontos de ação (AP), que voltam ao encerrar o turno.
- * Nenhuma regra aqui depende da tela. Inimigos e ataques ainda não existem.
+ * Nenhuma regra aqui depende da tela. O tiro é só o gesto: ainda não há inimigos, acerto nem dano.
  */
 
 /** Casas de cada lado do centro: o campo tem 2 × HALF + 1 casas em cada direção. */
@@ -16,6 +16,34 @@ export const WALK_SPEED = 1.4;
 export const TURN_AP = 20;
 /** AP para andar um quadrado. */
 export const STEP_AP = 1;
+
+/** Como cada arma dispara: o custo em AP e o que sai dela. */
+export interface Shooting {
+  ap: number;
+  /** Tiro de pólvora (clarão, fumaça e risco da bala) ou virote que se vê voando. */
+  effect: 'polvora' | 'virote';
+  /** Quantos pontos da arte o coice empurra o boneco. */
+  kick: number;
+}
+export const SHOOTING: Record<string, Shooting> = {
+  'mosin-nagant': { ap: 6, effect: 'polvora', kick: 3 },
+  besta: { ap: 6, effect: 'virote', kick: 1 },
+};
+
+/** Tempos do disparo, em segundos: levantar a arma, firmar a mira, atirar, segurar e baixar. */
+export const SHOT = { raise: 0.3, fire: 0.6, lower: 1.15, end: 1.4, kick: 0.28 };
+/** Quadro da mira num instante do disparo: sobe pelos `frames` quadros, segura no último e volta. */
+export function shotFrame(time: number, frames: number): number {
+  const step = SHOT.raise / frames;
+  const up = Math.floor(time / step + 1e-6);
+  const down = frames - 1 - Math.floor((time - SHOT.lower) / ((SHOT.end - SHOT.lower) / frames) + 1e-6);
+  return Math.max(0, Math.min(frames - 1, up, time < SHOT.lower ? frames - 1 : down));
+}
+/** Força do coice num instante do disparo: 1 na hora do tiro, voltando a 0. */
+export const shotKick = (time: number): number => {
+  const t = (time - SHOT.fire) / SHOT.kick;
+  return t < 0 || t >= 1 ? 0 : (1 - t) ** 2;
+};
 
 export interface Tile {
   tx: number;
@@ -51,6 +79,12 @@ const STEP: Record<Direction8, readonly [number, number]> = {
 };
 export const directionOf = (dx: number, dy: number): Direction8 | undefined => TURN.find((d) => STEP[d][0] === Math.sign(dx) && STEP[d][1] === Math.sign(dy));
 
+/** A direção mais próxima para olhar uma casa a (dx, dy) de distância. */
+export function facing(dx: number, dy: number): Direction8 {
+  const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+  return directionOf(Math.round(Math.cos(angle)), Math.round(Math.sin(angle)))!;
+}
+
 export interface Unit {
   name: string;
   look: Appearance;
@@ -66,6 +100,8 @@ export interface Unit {
   path: Tile[];
   /** Tempo da animação atual, em segundos. */
   time: number;
+  /** Disparo em andamento. */
+  shot?: { target: Tile; time: number };
 }
 
 const look = (body: Appearance['body'], hair: string, skin: number, tone: number, shirt: number, pants: number): Appearance => ({
@@ -98,6 +134,8 @@ export class BattleField {
   freeAp = false;
   /** Só para testar: andar também na diagonal do quadrado, para ver as 8 direções. */
   diagonals = false;
+  /** O próximo clique atira em vez de andar. */
+  aiming = false;
   private listeners = new Set<() => void>();
 
   get unit(): Unit {
@@ -119,9 +157,9 @@ export class BattleField {
     return !this.units.some((u) => u !== mover && (same(BattleField.tileOf(u), t) || (u.path.length > 0 && same(u.path[u.path.length - 1], t))));
   }
 
-  /** Se algum boneco ainda está andando: até ele parar, não se dá outra ordem. */
+  /** Se algum boneco ainda está andando ou atirando: até ele parar, não se dá outra ordem. */
   get busy(): boolean {
-    return this.units.some((u) => u.path.length > 0);
+    return this.units.some((u) => u.path.length > 0 || u.shot);
   }
 
   /** Quanto custa um caminho, em AP. */
@@ -170,6 +208,7 @@ export class BattleField {
   select(i: number): void {
     if (!this.units[i] || this.busy) return;
     this.selected = i;
+    this.aiming = false;
     this.notify();
   }
 
@@ -182,6 +221,39 @@ export class BattleField {
     u.time = 0;
     this.notify();
     return true;
+  }
+
+  /** O disparo do boneco escolhido, se a arma dele atira. */
+  get shooting(): Shooting | null {
+    return (this.unit.hands && SHOOTING[this.unit.hands]) || null;
+  }
+
+  /** Se dá para atirar agora: parado, com arma e com AP. */
+  get canShoot(): boolean {
+    return !this.busy && !!this.shooting && (this.freeAp || this.unit.ap >= this.shooting.ap);
+  }
+
+  setAiming(on: boolean): void {
+    this.aiming = on && this.canShoot;
+    this.notify();
+  }
+
+  /** Atira para uma casa: vira para ela e gasta os AP da arma. */
+  shoot(target: Tile): boolean {
+    const u = this.unit;
+    const from = BattleField.tileOf(u);
+    if (!this.canShoot || !this.inside(target) || same(from, target)) return false;
+    if (!this.freeAp) u.ap -= this.shooting!.ap;
+    u.dir = facing(target.tx - from.tx, target.ty - from.ty);
+    u.shot = { target, time: 0 };
+    this.aiming = this.canShootAgain();
+    this.notify();
+    return true;
+  }
+
+  /** Continua mirando depois do tiro só enquanto houver AP para outro. */
+  private canShootAgain(): boolean {
+    return this.freeAp || this.unit.ap >= this.shooting!.ap;
   }
 
   /** Passa para o próximo turno: todos recuperam os AP. */
@@ -206,13 +278,15 @@ export class BattleField {
   /** Vira o boneco parado: +1 no sentido horário. */
   face(step: 1 | -1): void {
     const u = this.unit;
-    if (u.path.length) return;
+    if (this.busy) return;
     u.dir = TURN[(TURN.indexOf(u.dir) + step + TURN.length) % TURN.length];
     this.notify();
   }
 
   setHands(hands: string | null): void {
+    if (this.busy) return;
     this.unit.hands = hands;
+    this.aiming = false;
     this.notify();
   }
 
@@ -230,6 +304,14 @@ export class BattleField {
     let changed = false;
     for (const u of this.units) {
       u.time += seconds * (u.path.length ? this.speed : 1);
+      if (u.shot) {
+        u.shot.time += seconds * this.speed;
+        if (u.shot.time >= SHOT.end) {
+          u.shot = undefined;
+          u.time = 0;
+          changed = true;
+        }
+      }
       let left = seconds * WALK_SPEED * this.speed;
       while (left > 0 && u.path.length) {
         const { tx, ty } = u.path[0];

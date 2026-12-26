@@ -16,19 +16,22 @@ OUT = os.path.join(ROOT, "public", "sprites", "personagens")
 DIRS = ["south", "south-east", "east", "north-east", "north"]
 FRAME, COLS = 88, 8
 BODY = "masculino"
-ANIMS = ["parado-arma-longa", "andando-arma-longa"]
+ANIMS = ["parado-arma-longa", "andando-arma-longa", "mirando-arma-longa"]
+# Quadros usados: na mira, só o começo do gesto e a pose pronta (no meio, a mão direita passa pela orelha no sudeste).
+PICK = {"mirando-arma-longa": [0, 6, 7]}
 CLOTHES = {"bare": ("corpo", "base"), "items/bottoms-calca-inicial": ("calca", "inicial"), "items/top-camisa-inicial": ("camisa", "inicial"),
            "items/hair-cabelo-curto": ("cabelo", "curto")}
 # arma no PixelLab -> id do item no jogo
 GUNS = {"mosin-nagant-3": "mosin-nagant", "besta-2": "besta"}
 
 
-def sheet(folders):
-    img = Image.new("RGBA", (FRAME * COLS, FRAME * len(DIRS)))
+def sheet(folders, anim):
+    pick = PICK.get(anim, list(range(COLS)))
+    img = Image.new("RGBA", (FRAME * len(pick), FRAME * len(DIRS)))
     for y, d in enumerate(DIRS):
         frames = sorted(glob.glob(os.path.join(folders, d, "*.png")))
         assert len(frames) == COLS, (folders, d, len(frames))
-        for x, f in enumerate(frames):
+        for x, f in enumerate(frames[i] for i in pick):
             im = Image.open(f).convert("RGBA")
             m = (im.width - FRAME) // 2
             cut = im.crop((m, m, m + FRAME, m + FRAME))
@@ -48,12 +51,24 @@ for anim in ANIMS:
         if os.path.isdir(folder):
             sources.append((folder, "maos", item))
     for folder, layer, option in sources:
-        img, name = sheet(folder), f"{layer}-{option}-{anim}.png"
+        img, name = sheet(folder, anim), f"{layer}-{option}-{anim}.png"
         img.save(os.path.join(OUT, BODY, name))
         entry["layers"].setdefault(layer, {}).setdefault(option, {})[anim] = f"{BODY}/{name}"
         if layer == "corpo":
             # O andar usa o chão do parado: os dois têm o mesmo centro, e assim o boneco não pula ao começar a andar.
             foot = entry["animations"].get(ANIMS[0], {}).get("footY") if anim != ANIMS[0] else img.crop((0, 0, FRAME, FRAME)).getchannel("A").point(lambda a: 255 if a > 128 else 0).getbbox()[3]
-            entry["animations"][anim] = {"frameWidth": FRAME, "frameHeight": FRAME, "frames": COLS, "footY": foot}
+            entry["animations"][anim] = {"frameWidth": FRAME, "frameHeight": FRAME, "frames": len(PICK.get(anim, range(COLS))), "footY": foot}
+        if layer == "maos" and anim == "mirando-arma-longa":
+            # De onde sai o tiro: a ponta da arma na pose pronta, em pontos a partir do pé do boneco.
+            foot, last = entry["animations"][ANIMS[0]]["footY"], len(PICK[anim]) - 1
+            tips = {}
+            for y, d in enumerate(DIRS):
+                cell = img.crop((last * FRAME, y * FRAME, (last + 1) * FRAME, (y + 1) * FRAME)).getchannel("A")
+                px = [(i % FRAME, i // FRAME) for i, a in enumerate(cell.tobytes()) if a > 127]
+                far = {"south": lambda p: p[1], "north": lambda p: -p[1]}.get(d, lambda p: p[0])
+                edge = [p for p in px if far(p) >= far(max(px, key=far)) - 1]
+                tips[d] = [round(sum(p[0] for p in edge) / len(edge)) - FRAME // 2, round(sum(p[1] for p in edge) / len(edge)) - foot]
+            tips["north"][0] = tips["south"][0] = 0 if option == "besta" else tips["north"][0]
+            entry.setdefault("muzzles", {})[option] = tips
         print(name)
 json.dump(manifest, open(path, "w"), indent=1, ensure_ascii=False)

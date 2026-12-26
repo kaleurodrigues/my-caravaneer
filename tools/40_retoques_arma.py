@@ -90,6 +90,45 @@ def from_anim(body, gun, anim, d, items):
     print("  arma do quadro", good, "do andar; deslocamentos", moves)
     return behind(out, items, anim, d) if d.startswith("north") else out
 
+AIM = "mirando-arma-longa"
+
+
+def straight_barrel(body, d):
+    """O cano visto de frente ou de costas: o que muda entre a pose de mira com o rifle de referência e a mesma pose sem ele."""
+    armed, bare = (Image.open(os.path.join(ROOT, "assets", "armas", "poses", body, p, d + ".png")).convert("RGBA") for p in ("mira-com-rifle", "mira-vazia"))
+    out, off = Image.new("RGBA", (128, 128)), (128 - armed.width) // 2
+    # De costas, só o que passa acima da cabeça; de frente, a coluna do cano, do queixo ao cinto.
+    box = (40, 0, 60, 21) if d == "north" else (44, 34, 53, 58)
+    for y in range(box[1], box[3]):
+        for x in range(box[0], box[2]):
+            a, b = armed.getpixel((x, y)), bare.getpixel((x, y))
+            grey = max(a[:3]) - min(a[:3]) < 34 and max(a[:3]) < 150
+            if a[3] > 127 and a != b and (d == "north" or grey):
+                out.putpixel((x + off, y + off), a)
+    return out
+
+
+def aim(frames, body, gun, d):
+    """Acertos da mira. Só os quadros 6 e 7 são a mira pronta; o jogo usa 0, 6 e 7 (tools/43)."""
+    frames = list(frames)
+    if gun.startswith("mosin") and d in ("south", "north"):
+        frames[6] = frames[7] = straight_barrel(body, d)
+    if gun.startswith("mosin") and d == "south-east":
+        # A ponta do 6 saiu cortada, e o que vazou caiu à esquerda.
+        frames[7] = split_loose(frames[7], 48)[0]
+        frames[6] = frames[7]
+    if gun.startswith("besta") and d == "north":
+        # O arco aparece só de um lado da cabeça: espelha no eixo dela.
+        for i in (6, 7):
+            img, src = frames[i].copy(), frames[i]
+            for y in range(src.height):
+                for x in range(64):
+                    p = src.getpixel((x, y))
+                    if p[3] > 127:
+                        img.putpixel((127 - x - 1, y), p)
+            frames[i] = img
+    return frames
+
 
 def behind(frames, items, anim, d):
     """Esconde a arma atrás do corpo e da roupa, quadro a quadro."""
@@ -194,6 +233,10 @@ if __name__ == "__main__":
             frames[i] = complete(frames[i], frames[whole], extra)
         if (gun, anim, d) in BEHIND:
             frames = behind(frames, os.path.dirname(os.path.dirname(os.path.dirname(src))), anim, d)
+        if anim == AIM:
+            frames = aim(frames, body, gun, d)
+            if d == "north":
+                frames = behind(frames, os.path.dirname(os.path.dirname(os.path.dirname(src))), anim, d)
         out = os.path.join(ROOT, "assets", "armas", "itens", body, gun, anim, d)
         os.makedirs(out, exist_ok=True)
         for i, f in enumerate(frames):
