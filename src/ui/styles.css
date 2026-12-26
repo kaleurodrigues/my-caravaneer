@@ -3299,6 +3299,27 @@ body,
     width: 72px !important;
   }
 }
+/* Itens com muitas linhas, como as facas: em telas baixas o desenho volta ao tamanho natural para a janela caber. */
+@media (max-height: 740px) {
+  .equip-screen.market-screen .market-tip.long .market-art:has(img) {
+    width: 80px;
+    height: 80px;
+  }
+  .equip-screen.market-screen .market-tip.long .market-art img {
+    width: 72px;
+    height: 72px;
+  }
+}
+@media (max-height: 620px) {
+  .equip-screen.market-screen .market-tip.long .market-art:has(img) {
+    width: 40px;
+    height: 40px;
+  }
+  .equip-screen.market-screen .market-tip.long .market-art img {
+    width: 36px !important;
+    height: 36px;
+  }
+}
 /* Lucro ou prejuízo da venda, nos detalhes do item: a linha inteira na cor. */
 .market-screen .market-tip .market-gain,
 .market-screen .market-tip .market-gain .num {

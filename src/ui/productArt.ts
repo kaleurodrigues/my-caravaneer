@@ -6,9 +6,9 @@ export const isSmallArt = (id: string): boolean => {
   return !!item && wearable(item);
 };
 
-/** Desenho de um produto da carga ou da loja; sem nada, para armas e armaduras que ainda não têm arte. */
+/** Desenho de um produto da carga ou da loja; sem nada, para as armaduras, que ainda não têm arte. */
 export function productArt(id: string): string | undefined {
   const item = itemById(id);
-  if (item?.slot && !item.worn) return undefined;
+  if (item?.kind === 'armadura' && !item.worn) return undefined;
   return `${import.meta.env.BASE_URL}sprites/itens/${id}.png`;
 }

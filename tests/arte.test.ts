@@ -5,8 +5,8 @@ import { TRANSPORT_SHEETS, headingOf, leadTransport, transportFrame } from '../s
 import { TRANSPORT_IDS } from '../src/game/items/transports';
 
 describe('arte dos itens', () => {
-  it('todo produto que não é arma nem armadura tem ícone', () => {
-    const missing = PRODUCTS.map((p) => p.id).filter((id) => !(itemById(id)?.slot && !itemById(id)?.worn) && !existsSync(`public/sprites/itens/${id}.png`));
+  it('todo produto tem ícone, menos as armaduras', () => {
+    const missing = PRODUCTS.map((p) => p.id).filter((id) => !(itemById(id)?.kind === 'armadura' && !itemById(id)?.worn) && !existsSync(`public/sprites/itens/${id}.png`));
     expect(missing).toEqual([]);
   });
 

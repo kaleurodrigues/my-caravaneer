@@ -1,0 +1,115 @@
+"""Poses do corpo com as mãos prontas para segurar armas (PixelLab, custa gerações: só com o ok de kaleu, um job por vez).
+
+Uso: python3 tools/31_poses.py pose <corpo> <pose> [semente]           10 gerações
+     python3 tools/31_poses.py animar <corpo> <pose> <gesto> <direções>  1 por direção, por exemplo east,south
+     python3 tools/31_poses.py vestir <corpo> <pose> <gesto> [limite]    sem o limite, só mostra o custo
+As poses são estados do personagem; servem de primeiro quadro das animações. Ids em tools/armas.json.
+"""
+import base64
+import importlib
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pixellab import call, download, wait_job  # noqa: E402
+
+armas = importlib.import_module("30_armas")
+bodies = json.load(open(os.path.join(armas.HERE, "personagens.json")))
+POSES = {
+    "longa": ("Same person, same size and same place, only the arms change: both arms bent in front of the belly with closed empty fists, "
+              "the right fist close to the right hip, the left fist further forward at the same height, like someone gripping a "
+              "horizontal bar. The hands are empty."),
+}
+
+
+def pose(body, name, seed):
+    before = armas.icons.balance()
+    r = call("POST", "/create-character-state", {"character_id": bodies[body]["character_id"], "edit_description": POSES[name],
+                                                 "state_name": f"pose-{name}-{seed}", "seed": seed, "use_color_palette_from_reference": True})
+    print(json.dumps(r)[:400], flush=True)
+    done = wait_job(r.get("background_job_id") or r["job_id"], every=5, limit=1200)
+    id = r.get("character_id") or r.get("new_character_id") or (done.get("last_response") or {}).get("character_id")
+    state = armas.load()
+    state.setdefault("poses", {})[f"{body}/{name}"] = {"character_id": id, "seed": seed}
+    armas.save(state)
+    if done["status"] != "completed":
+        raise SystemExit(json.dumps(done)[:900])
+    for d, url in (call("GET", f"/characters/{id}").get("rotation_urls") or {}).items():
+        if url:
+            download(url, os.path.join(armas.DIR, "poses", body, name, d + ".png"))
+    print(body, name, "saldo", before, "->", armas.icons.balance(), flush=True)
+
+
+# Cada gesto começa na pose; o corpo anima no personagem de sempre, para a roupa dele poder ser vestida.
+HOLD = "both arms stay bent and both closed fists stay at the same height in front of the body the whole time, as if gripping a bar"
+ACTIONS = {
+    "parado": f"standing still and breathing slowly, only the chest and shoulders move a little, feet planted, {HOLD}",
+    "andando": f"walking forward at a steady pace in place, legs stepping one after the other, {HOLD}, arms do not swing",
+    "atirando": f"feet planted, bracing, then one short sharp recoil: fists and shoulders jolt backwards and return to the start, {HOLD}",
+}
+
+
+def animate(body, name, action, directions):
+    state = armas.load()
+    entry = state["poses"][f"{body}/{name}"].setdefault("animations", {}).setdefault(action, {"done": []})
+    character = bodies[body]["character_id"]
+    for d in directions:
+        if d in entry["done"]:
+            continue
+        image = base64.b64encode(open(os.path.join(armas.DIR, "poses", body, name, d + ".png"), "rb").read()).decode()
+        frame = {"type": "base64", "base64": image, "format": "png"}
+        req = {"character_id": character, "mode": "pixminimax", "action_description": ACTIONS[action], "animation_name": f"{action}-{name}",
+               "frame_count": 8, "directions": [d], "custom_start_frame": frame, "keep_first_frame": False}
+        if action != "andando":
+            req["end_frame"] = frame
+        if entry.get("id"):
+            req["animation_group_id"] = entry["id"]
+        before = armas.icons.balance()
+        r = call("POST", "/characters/animations", req)
+        entry["id"] = r["animation_group_id"]
+        armas.save(state)
+        done = [wait_job(j, every=5, limit=1200) for j in r["background_job_ids"]][-1]
+        if done["status"] != "completed":
+            raise SystemExit(f"{action} {d}: " + json.dumps(done)[:900])
+        entry["done"].append(d)
+        armas.save(state)
+        print(action, d, "saldo", before, "->", armas.icons.balance(), flush=True)
+    for a in call("GET", f"/characters/{character}").get("animations") or []:
+        if a["display_name"] == f"{action}-{name}":
+            for group in a["directions"]:
+                for i, url in enumerate(group["frames"]):
+                    download(url, os.path.join(armas.DIR, "poses", body, name, action, group["direction"], f"{i}.png"))
+
+
+def dress(body, name, action, limit):
+    """Veste a roupa toda de uma vez na animação, se couber no limite de gerações dado."""
+    state = armas.load()
+    entry = state["poses"][f"{body}/{name}"]["animations"][action]
+    b = bodies[body]
+    clothes = [i for i in b["items"] if i.split("-")[0] in ("calca", "camisa", "cabelo")]
+    path = f"/characters/{b['character_id']}/equipment/animations/{entry['id']}"
+    req = {"item_ids": [b["items"][i]["item_id"] for i in clothes]}
+    cost = call("POST", path, {**req, "estimate": True})
+    print(action, clothes, "custo", cost, flush=True)
+    if limit <= 0:
+        return
+    if cost["generations"] > limit:
+        raise SystemExit("passa do limite")
+    before = armas.icons.balance()
+    r = call("POST", path, req)
+    done = wait_job(r.get("background_job_id") or r["job_id"], every=5, limit=3000)
+    if done["status"] != "completed":
+        raise SystemExit(json.dumps(done)[:900])
+    entry["dressed"] = clothes
+    armas.save(state)
+    print(action, "vestido, saldo", before, "->", armas.icons.balance(), flush=True)
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "pose":
+        pose(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 1)
+    elif sys.argv[1] == "animar":
+        animate(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5].split(","))
+    elif sys.argv[1] == "vestir":
+        dress(sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5]) if len(sys.argv) > 5 else 0)

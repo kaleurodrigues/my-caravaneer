@@ -348,7 +348,7 @@ export function MarketScreen({ session, market, shop, placeName, onClose }: Prop
         </div>
 
         {seen && look && !asked && (
-          <div className="hud-plate market-tip" role="tooltip">
+          <div className={`hud-plate market-tip${facts(seen.product).length > 6 ? ' long' : ''}`} role="tooltip">
             <Art product={seen.product} />
             <strong className="cargo-name">{seen.product.name}</strong>
             {ROLE[seen.role] && <span className={seen.role === 'makes' ? 'market-cheap' : 'market-dear'}>{ROLE[seen.role]}</span>}
