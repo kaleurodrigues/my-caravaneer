@@ -63,6 +63,70 @@
   "masculino/golpe-erguido-com-machadinha": {
    "character_id": "ace2b578-e4e6-476a-beb5-197544884456",
    "seed": 1
+  },
+  "masculino/golpe-acerto-com-faca-grande": {
+   "character_id": "299ecb0b-dc75-4662-bc38-f4c35e7261fd",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-faca-grande": {
+   "character_id": "ba1fe01b-9e80-4829-ae1e-c10b7592582d",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-cutelo": {
+   "character_id": "aae2fa57-158c-464f-a628-5500f2a3a03d",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-cutelo": {
+   "character_id": "f5dfe4f4-6018-45d4-8dfc-78f1766c6e71",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-facao": {
+   "character_id": "49e17349-1818-4d9f-9a3c-f42f0f481d33",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-facao": {
+   "character_id": "5f0af5be-9718-497f-b44d-14b7a5979abb",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-faca-pequena": {
+   "character_id": "8bbf74e2-f437-4e54-ba9d-248d44d8dfcd",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-faca-pequena": {
+   "character_id": "0b6df564-70c1-45f4-aa97-d77a91096f16",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-maca-osso": {
+   "character_id": "25d2dd25-61f8-4ffe-8de2-e39df2ea12bb",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-maca-osso": {
+   "character_id": "c4969fca-76d6-44cf-99d3-72436b0aeac6",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-pe-de-cabra": {
+   "character_id": "18f9bd5f-510f-47dd-bf7f-69f25608a16d",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-pe-de-cabra": {
+   "character_id": "f386b091-e024-4200-9002-883a3e69d36f",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-martelo": {
+   "character_id": "33289ac5-0017-4708-9f80-3858f99ef09d",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-martelo": {
+   "character_id": "13ab5f83-9d91-4632-b947-96c11e0649b3",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-marreta": {
+   "character_id": "430dd506-ccbe-40a4-ac41-68235d433c2f",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-marreta": {
+   "character_id": "6c5c826a-023c-4205-bc27-387bf66f1f67",
+   "seed": 1
   }
  },
  "itens": {
