@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BattleField, HALF, OBSTACLES, SHOOTING, blowFrame, getActiveBattle, shotFrame, shotKick, timesOf, type Tile, type Unit } from '../battle/field';
+import { BURST_GAP, BattleField, HALF, OBSTACLES, SHOOTING, blowFrame, getActiveBattle, shotFrame, shotKick, timesOf, type Tile, type Unit } from '../battle/field';
 import { campToScreen, screenToCamp } from '../camp/layout';
 import { sharedCharacterSprites, type CharacterSprites } from '../characters/sprites';
 import { pixelShadowTexture } from './drawing';
@@ -8,13 +8,25 @@ import { DEPTH, IsoScene } from './IsoScene';
 const key = (i: number) => `batalha-${i}`;
 /** Quadros por segundo: o andar combina com a velocidade do passo; parado é a respiração do acampamento. */
 const FPS = { andando: 10, parado: 6 };
+/** Lado do desenho de cada boneco e onde ficam os pés nele: cabe o maior quadro, o do golpe. */
+const CANVAS = 128;
+const FOOT = 104;
 /** Velocidade do virote, em pontos da arte por segundo, e quanto dura o risco da bala. */
 const BOLT_SPEED = 620;
 const TRACER = 0.07;
+/** O mesmo para o jato de fogo e para o que explode. */
+const FLAME_SPEED = 340;
+const SHELL_SPEED = 460;
 /** Altura do peito do alvo, onde o tiro chega. */
 const CHEST = 34;
 /** Folga de areia em volta do campo, em pixels da arte. */
 const MARGIN = 160;
+
+interface Point {
+  x: number;
+  y: number;
+}
+type Dot = (x: number, y: number, size: number, color: number, alpha?: number) => void;
 
 interface UnitView {
   body: Phaser.GameObjects.Image;
@@ -111,10 +123,9 @@ export class BattleScene extends IsoScene {
     const sprites = await sharedCharacterSprites().catch(() => null);
     if (!sprites || !this.sys.isActive()) return;
     this.sprites = sprites;
-    this.units = this.field.units.map((u, i) => {
-      const { frameWidth, frameHeight } = sprites.animation(u.look.body, 'parado');
+    this.units = this.field.units.map((_, i) => {
       if (this.textures.exists(key(i))) this.textures.remove(key(i));
-      this.textures.createCanvas(key(i), frameWidth, frameHeight);
+      this.textures.createCanvas(key(i), CANVAS, CANVAS);
       return { body: this.add.image(0, 0, key(i)), shadow: this.add.image(0, 0, pixelShadowTexture(this, 26, 10)).setDepth(DEPTH.shadow), drawn: '' };
     });
   }
@@ -132,15 +143,14 @@ export class BattleScene extends IsoScene {
     const { anim, frozen } = aim ? { anim: aim, frozen: false } : this.sprites.stance(u.look.body, move, u.hands);
     const info = this.sprites.animation(u.look.body, anim);
     const frame = aim ? (aim === 'golpe-uma-mao' ? blowFrame(u.shot!.time) : shotFrame(u.shot!.time, info.frames)) : frozen ? 0 : Math.floor(u.time * FPS[move]) % info.frames;
-    const drawn = `${anim}-${u.dir}-${frame}-${u.hands}`;
+    const drawn = `${anim}-${u.dir}-${frame}-${u.hands}-${this.sprites.revision}`;
     if (drawn === view.drawn) return;
     view.drawn = drawn;
-    const foot = info.footY ?? info.frameHeight;
     const tex = this.textures.get(key(i)) as Phaser.Textures.CanvasTexture;
-    tex.context.clearRect(0, 0, info.frameWidth, info.frameHeight);
-    this.sprites.draw(tex.context, u.look, anim, u.dir, frame, info.frameWidth / 2, foot, 1, undefined, u.hands);
+    tex.context.clearRect(0, 0, CANVAS, CANVAS);
+    this.sprites.draw(tex.context, u.look, anim, u.dir, frame, CANVAS / 2, FOOT, 1, undefined, u.hands);
     tex.refresh();
-    view.body.setOrigin(0.5, foot / info.frameHeight);
+    view.body.setOrigin(0.5, FOOT / CANVAS);
   }
 
   /** Direção do tiro na tela, com tamanho 1. */
@@ -162,13 +172,13 @@ export class BattleScene extends IsoScene {
   /** O disparo por cima da cena: clarão, fumaça e risco da bala, ou o virote voando; e a poeira onde ele chega. */
   private drawShot(u: Unit): void {
     if (!this.sprites || !u.hands || !u.shot) return;
-    const { effect } = SHOOTING[u.hands];
+    const { effect, burst = 1, thrown } = SHOOTING[u.hands];
     const t = u.shot.time - timesOf(SHOOTING[u.hands]).fire;
     if (t < 0) return;
     const g = this.effects;
     const dot = (x: number, y: number, size: number, color: number, alpha = 1) => g.fillStyle(color, alpha).fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
     const at = campToScreen(u.x, u.y);
-    const tip = this.sprites.muzzle(u.look.body, u.hands, u.dir);
+    const tip = this.sprites.muzzle(u.look.body, u.hands, u.dir, thrown);
     const from = { x: at.x + tip.x, y: at.y + tip.y };
     const to = campToScreen(u.shot.target.tx, u.shot.target.ty);
     to.y -= this.field.units.some((o) => o !== u && BattleField.tileOf(o).tx === u.shot!.target.tx && BattleField.tileOf(o).ty === u.shot!.target.ty) ? CHEST : 2;
@@ -180,11 +190,16 @@ export class BattleScene extends IsoScene {
     // Alvo tão perto que ficaria para trás da ponta da arma: o projétil não aparece.
     const flies = line.x * aim.x + line.y * aim.y > 0.5;
     const powder = effect === 'polvora';
-    const arrive = powder ? TRACER / 2 : effect === 'golpe' ? 0.03 : far / BOLT_SPEED;
+    const arrive = powder ? TRACER / 2 : effect === 'golpe' ? 0.03 : effect === 'fogo' ? far / FLAME_SPEED : effect === 'explosivo' ? far / SHELL_SPEED : far / BOLT_SPEED;
+    if (effect === 'explosivo') return this.drawBlast(dot, from, to, t, arrive, far, !!thrown);
+    if (effect === 'fogo') return this.drawFlames(dot, from, line, side, t, far);
     if (powder) {
-      if (t < TRACER && flies) for (let i = 8; i < far; i += 2) dot(from.x + line.x * i, from.y + line.y * i, 1, 0xfff0c0, 0.8);
+      // Rajada: o clarão e o risco se repetem; a fumaça é uma só.
+      const shot = Math.min(burst - 1, Math.floor(t / BURST_GAP));
+      const s0 = t - shot * BURST_GAP;
+      if (s0 < TRACER && flies) for (let i = 8; i < far; i += 2) dot(from.x + line.x * i, from.y + line.y * i, 1, 0xfff0c0, 0.8);
       // Clarão em estrela, que encolhe em três passos.
-      const flash = t < 0.04 ? 3 : t < 0.08 ? 2 : t < 0.11 ? 1 : 0;
+      const flash = s0 < 0.04 ? 3 : s0 < 0.08 ? 2 : s0 < 0.11 ? 1 : 0;
       if (flash) {
         for (let i = 0; i < flash * 5; i++) dot(from.x + aim.x * i, from.y + aim.y * i, Math.max(1, flash * 2 - Math.floor(i / 3)), i < flash * 2 ? 0xfffbe0 : 0xffb340);
         for (const s of [-1, 1]) for (let i = 1; i <= flash * 2; i++) dot(from.x + (side.x * s + aim.x * 0.5) * i, from.y + (side.y * s + aim.y * 0.5) * i, 2, 0xffd36a);
@@ -221,6 +236,57 @@ export class BattleScene extends IsoScene {
       const angle = Math.PI + (Math.PI * (i + 0.5)) / 7;
       const r = 2 + hit * 34 * (0.7 + (i % 3) * 0.2);
       dot(to.x + Math.cos(angle) * r, to.y + Math.sin(angle) * r * 0.8 + hit * hit * 60, i % 2 ? 2 : 3, i % 2 ? 0xb8864e : 0xf2d29b, 1 - hit / 0.35);
+    }
+  }
+
+  /** Granada, foguete ou garrafa: o projétil voa (em arco, se jogado com a mão) e explode no alvo. */
+  private drawBlast(dot: Dot, from: Point, to: Point, t: number, arrive: number, far: number, thrown: boolean): void {
+    if (t < arrive) {
+      const k = t / arrive;
+      const lift = Math.sin(k * Math.PI) * (thrown ? 26 + far * 0.12 : 6);
+      const at = (q: number) => ({ x: from.x + (to.x - from.x) * q, y: from.y + (to.y - from.y) * q });
+      const p = at(k);
+      dot(p.x, p.y - lift, 4, 0x2f3b26);
+      dot(p.x - 1, p.y - lift - 1, 2, 0x8d9a6a);
+      // Rastro de fumaça do foguete.
+      if (!thrown) for (let i = 1; i < 9; i++) if (k - i * 0.03 > 0) dot(at(k - i * 0.03).x, at(k - i * 0.03).y - lift + (i % 2), 2 + (i >> 2), 0xd8cdb8, 0.6 - i * 0.06);
+      return;
+    }
+    const age = t - arrive;
+    if (age > 0.75) return;
+    // Bolas de fogo que abrem e viram fumaça: as de fora escurecem primeiro, e o miolo fica claro por último.
+    const ball = (x: number, y: number, r: number, color: number, alpha: number) => {
+      for (let h = -r; h <= r; h += 2) {
+        const w = Math.round(Math.sqrt(Math.max(0, r * r - h * h)));
+        if (w > 0) this.effects.fillStyle(color, alpha).fillRect(Math.round(x) - w, Math.round(y + h), w * 2, 2);
+      }
+    };
+    const grow = 1 - (1 - Math.min(1, age * 3.5)) ** 2;
+    for (let i = 33; i >= 0; i--) {
+      const out = Math.sqrt(i / 34);
+      const angle = i * 2.4;
+      const old = age / 0.75 + out * 0.35;
+      const color = old < 0.22 ? 0xfffbe0 : old < 0.45 ? 0xffc14a : old < 0.7 ? 0xe8702a : old < 0.9 ? 0x8a4a2a : 0x5a4d42;
+      const r = (9 - out * 3) * (0.5 + grow * 0.6);
+      ball(to.x + Math.cos(angle) * out * 26 * grow, to.y - 9 - age * 26 + Math.sin(angle) * out * 17 * grow, r, color, old > 0.9 ? Math.max(0, 0.8 - (age - 0.4) * 2.2) : 1);
+    }
+    for (let i = 0; i < 10; i++) {
+      const angle = Math.PI + (Math.PI * (i + 0.5)) / 10;
+      const r = age * (70 + (i % 3) * 25);
+      dot(to.x + Math.cos(angle) * r, to.y + Math.sin(angle) * r * 0.9 + age * age * 160, 2, 0x5e3a22, 1 - age / 0.75);
+    }
+  }
+
+  /** Jato do lança-chamas: labaredas que saem da ponta, abrem e sobem. */
+  private drawFlames(dot: Dot, from: Point, line: Point, side: Point, t: number, far: number): void {
+    for (let i = 0; i < 90; i++) {
+      const age = t - i * 0.0055;
+      if (age < 0) continue;
+      const d = age * FLAME_SPEED;
+      if (d > far) continue;
+      const k = d / far;
+      const sway = Math.sin(i * 1.7 + t * 30) * k * 9;
+      dot(from.x + line.x * d + side.x * sway, from.y + line.y * d + side.y * sway - k * k * 8, 2 + Math.floor(k * 7), k < 0.25 ? 0xfff0a8 : k < 0.6 ? 0xffa632 : 0xd8501c, 0.9 - k * 0.4);
     }
   }
 

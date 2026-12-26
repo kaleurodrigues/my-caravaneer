@@ -1,7 +1,7 @@
 import type { Item } from './items';
 
 /**
- * Itens do Caravaneer 2, quase todos ainda sem desenho no boneco (https://caravaneer2.fandom.com/wiki/Weapons e as páginas de
+ * Itens do Caravaneer 2, as armaduras ainda sem desenho no boneco (https://caravaneer2.fandom.com/wiki/Weapons e as páginas de
  * munição, armadura, acessórios, recipientes, aparelhos, primeiros socorros, ferramentas e diversos).
  * Pesos e números de combate são os de lá. O preço das armas é um décimo do de lá e o dos acessórios e
  * geradores, um centésimo; o resto a wiki não traz, e é nosso: tudo ponto de partida do balanceamento.
@@ -40,12 +40,16 @@ const MELEE_TEXT: Record<string, string> = {
   'Soco-inglês': 'Para a luta desarmada.',
   Espada: 'Espada.',
 };
+/** O desenho da arma nas mãos (tools/43). Falta fazer o da mulher. */
+const inHands = (option: string): Item['worn'] => ({ layer: 'maos', option, bodies: ['masculino'] });
+
 /** Arma branca: tipo, peso, dano, quanto anula da armadura, chance de ferida aberta e o preço no original. */
 const melee = (id: string, name: string, type: string, weight: number, damage: number, pierce: number, wound: number, price: number, tool: Stats = {}, more: Partial<Item> = {}): Item => ({
   id,
   name,
   kind: 'arma-branca',
   slot: 'maos',
+  worn: inHands(id),
   weight,
   price: tenth(price),
   description: MELEE_TEXT[type],
@@ -59,6 +63,7 @@ const gun = (id: string, name: string, type: string, ammo: Caliber, capacity: nu
   name,
   kind: 'arma-distancia',
   slot: 'maos',
+  worn: inHands(id),
   weight,
   price,
   ammo,
@@ -103,14 +108,11 @@ const armor = (id: string, name: string, slot: 'tronco' | 'cabeca', weight: numb
 
 const plain = (kind: Item['kind'], id: string, name: string, weight: number, price: number, level: number, description: string, stats: Stats = {}): Item => ({ id, name, kind, weight, price, level, description, stats });
 
-/** Arma que já tem o desenho nas mãos (tools/43). Falta fazer o da mulher. */
-const inHands = (option: string): Item['worn'] => ({ layer: 'maos', option, bodies: ['masculino'] });
-
 const MELEE: Item[] = [
   melee('cano', 'Cano', 'Porrete', 1.2, 9, 5, 2, 25),
   melee('pe-de-cabra', 'Pé de cabra', 'Porrete', 2.5, 11, 8, 3, 36),
   melee('martelo', 'Martelo', 'Porrete', 2, 11, 10, 3, 49, { Mecânica: 15 }),
-  melee('taco', 'Taco de beisebol', 'Porrete', 1.3, 13, 15, 3, 81, {}, { worn: inHands('taco') }),
+  melee('taco', 'Taco de beisebol', 'Porrete', 1.3, 13, 15, 3, 81),
   melee('maca-osso', 'Maça de osso', 'Porrete', 2.5, 17, 25, 10, 361),
   melee('maca-medieval', 'Maça medieval', 'Porrete', 2.3, 15, 20, 5, 262),
   melee('maca-espinhos', 'Maça de espinhos', 'Porrete', 2.6, 20, 15, 20, 576),
@@ -132,7 +134,7 @@ const MELEE: Item[] = [
 
 const RANGED: Item[] = [
   gun('besta-de-mao', 'Besta de mão', 'Besta', 'virote', 1, 5, 60, 1.5, 90),
-  gun('besta', 'Besta', 'Besta', 'virote', 1, 7, 75, 3, 230, { worn: inHands('besta') }),
+  gun('besta', 'Besta', 'Besta', 'virote', 1, 7, 75, 3, 230),
   gun('besta-de-precisao', 'Besta de precisão', 'Besta', 'virote', 1, 9, 150, 3, 800, { rare: true }),
   gun('luger-p08', 'Luger P08', 'Pistola semiautomática', '9mm', 8, 5, 100, 0.871, 350),
   gun('glock-17', 'Glock 17', 'Pistola semiautomática', '9mm', 17, 6, 105, 0.625, 550),
@@ -143,7 +145,7 @@ const RANGED: Item[] = [
   gun('winchester-21', 'Winchester Model 21', 'Espingarda de dois canos', '12', 2, 4, 100, 2.863, 1200),
   gun('remington-870', 'Remington 870', 'Espingarda de repetição', '12', 5, 4, 95, 3.3, 2500),
   gun('aa-12', 'AA-12', 'Espingarda automática', '12', 20, 4, 100, 5.2, 9000, { rare: true }),
-  gun('mosin-nagant', 'Mosin-Nagant', 'Rifle de ferrolho', '7.62x54r', 5, 11, 105, 4, 750, { worn: inHands('mosin-nagant') }),
+  gun('mosin-nagant', 'Mosin-Nagant', 'Rifle de ferrolho', '7.62x54r', 5, 11, 105, 4, 750),
   gun('smle', 'SMLE', 'Rifle de ferrolho', '303', 10, 11, 104, 4, 850),
   gun('steyr-hs50', 'Steyr HS .50', 'Rifle de ferrolho', '50', 1, 11, 101, 12.4, 20000, { rare: true }),
   gun('m1-garand', 'M1 Garand', 'Rifle semiautomático', '30-06', 8, 10, 103, 4.31, 1000),
@@ -164,12 +166,13 @@ const RANGED: Item[] = [
     name: 'Coquetel molotov',
     kind: 'explosivo',
     slot: 'maos',
+    worn: inHands('coquetel-molotov'),
     weight: 0.8,
     price: 50,
     description: 'Garrafa incendiária de arremesso.',
     stats: { 'Força da explosão': 25, 'Efeito contra pessoas': 0, Espera: 'explode ao bater' },
   },
-  { id: 'm67', name: 'Granada M67', kind: 'explosivo', slot: 'maos', weight: 0.4, price: 1400, description: 'Granada de mão.', stats: { 'Força da explosão': 35, 'Efeito contra pessoas': 15, Espera: 3 } },
+  { id: 'm67', name: 'Granada M67', kind: 'explosivo', slot: 'maos', worn: inHands('m67'), weight: 0.4, price: 1400, description: 'Granada de mão.', stats: { 'Força da explosão': 35, 'Efeito contra pessoas': 15, Espera: 3 } },
 ];
 
 const AMMO: Item[] = [

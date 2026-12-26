@@ -74,6 +74,10 @@ export function sharedCharacterSprites(): Promise<CharacterSprites> {
 export class CharacterSprites {
   private images = new Map<string, HTMLImageElement>();
   private painted = new Map<string, HTMLCanvasElement>();
+  /** Folhas de arma pedidas e ainda a caminho. */
+  private waiting = new Set<string>();
+  /** Sobe a cada folha de arma que chega, para quem guarda o desenho saber que precisa refazer. */
+  revision = 0;
 
   private constructor(
     readonly manifest: CharacterManifest,
@@ -86,7 +90,9 @@ export class CharacterSprites {
     const sprites = new CharacterSprites((await res.json()) as CharacterManifest, base);
     const files = new Set<string>();
     for (const body of Object.values(sprites.manifest.bodies))
-      for (const options of Object.values(body.layers))
+      for (const [slot, options] of Object.entries(body.layers))
+        // São muitas armas e cada um usa uma: a folha só vem quando a arma aparece.
+        if (slot !== 'maos')
         for (const anims of Object.values(options ?? {})) for (const f of Object.values(anims)) files.add(f);
     await Promise.all([...files].map((f) => sprites.loadImage(f)));
     return sprites;
@@ -104,6 +110,15 @@ export class CharacterSprites {
     });
   }
 
+  private fetchLater(file: string): void {
+    if (this.waiting.has(file)) return;
+    this.waiting.add(file);
+    this.loadImage(file).then(
+      () => this.revision++,
+      () => {}, // sem a folha, o boneco aparece sem a arma
+    );
+  }
+
   catalog(body: BodyType): BodyCatalog {
     const layers = this.manifest.bodies[body]?.layers ?? {};
     return { hair: Object.keys(layers.cabelo ?? {}), beard: Object.keys(layers.barba ?? {}) };
@@ -119,7 +134,11 @@ export class CharacterSprites {
     const key = `${file}|${color}`;
     let canvas = this.painted.get(key);
     if (!canvas) {
-      const img = this.images.get(file)!;
+      const img = this.images.get(file);
+      if (!img) {
+        this.fetchLater(file);
+        return null;
+      }
       canvas = document.createElement('canvas');
       canvas.width = img.width;
       canvas.height = img.height;
@@ -160,7 +179,7 @@ export class CharacterSprites {
   /** Animação de atacar com esta arma, se já existe neste corpo: levantar e mirar, ou golpear. */
   aim(body: BodyType, hands: string | null): string | null {
     const has = hands ? this.hands(body)[hands] : undefined;
-    return ['mirando-arma-longa', 'golpe-uma-mao'].find((name) => has?.[name]) ?? null;
+    return ['mirando-arma-longa', 'atirando-pistola', 'golpe-uma-mao'].find((name) => has?.[name]) ?? null;
   }
 
   /** De onde sai o tiro (ou onde está a ponta da arma branca; com `raised`, ainda erguida), em pontos a partir do pé do boneco. */

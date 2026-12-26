@@ -363,7 +363,7 @@ export class WorldScene extends Phaser.Scene {
     const anim = w.sprites.pose(look.body, walking ? 'andando' : 'parado', equipment);
     const info = w.sprites.animation(look.body, anim);
     const frame = walking ? Math.floor(w.time * WALKER_FPS) % info.frames : 0;
-    const drawn = `${anim}-${w.dir}-${frame}-${Object.values(equipment).join()}`;
+    const drawn = `${anim}-${w.dir}-${frame}-${Object.values(equipment).join()}-${w.sprites.revision}`;
     if (drawn === w.drawn) return;
     const first = !w.drawn;
     w.drawn = drawn;

@@ -15,7 +15,10 @@ afterEach(cleanup);
 describe('equipamento', () => {
   it('todo item de vestir tem ícone, campo válido e desenho nos dois corpos', () => {
     const { bodies } = JSON.parse(readFileSync('public/sprites/personagens/manifest.json', 'utf8'));
-    expect(ITEMS.filter(wearable).map((i) => i.id)).toEqual(['camisa-lona', 'calca-lona', 'taco', 'besta', 'mosin-nagant']);
+    // As duas roupas e todas as 51 armas; as armaduras ainda não têm desenho.
+    const weapons = ITEMS.filter((i) => ['arma-branca', 'arma-distancia', 'explosivo'].includes(i.kind));
+    expect(weapons).toHaveLength(51);
+    expect(ITEMS.filter(wearable).map((i) => i.id).sort()).toEqual(['camisa-lona', 'calca-lona', ...weapons.map((i) => i.id)].sort());
     for (const i of ITEMS.filter(wearable)) {
       for (const b of i.worn.bodies ?? ['masculino', 'feminino']) {
         const art = bodies[b].layers[i.worn.layer][i.worn.option];
@@ -47,10 +50,9 @@ describe('equipamento', () => {
     // Vão para a carga e pesam, mas o boneco só veste o que tem desenho.
     const cargo = { katana: 1, 'capacete-militar': 1, '9mm-fmj': 30 };
     const worn = { ...START_EQUIPMENT };
-    expect(equipItem(cargo, worn, 'katana')).toBe(false);
     expect(equipItem(cargo, worn, 'capacete-militar')).toBe(false);
     expect(worn).toEqual(START_EQUIPMENT);
-    expect(cargoList(cargo).map((c) => c.item.id)).toEqual(['capacete-militar', 'katana', '9mm-fmj']);
+    expect(cargoList(cargo).map((c) => c.item.id)).toEqual(['katana', 'capacete-militar', '9mm-fmj']);
   });
 
   it('as lojas de armas só listam itens de arma que existem, e o que é raro não está em nenhuma', () => {
@@ -90,14 +92,19 @@ describe('equipamento', () => {
     expect(cargo).toEqual({ 'camisa-lona': 1 });
   });
 
-  it('toda peça vestível tem andando e parado do PixelLab, menos as marcadas como paradas', () => {
+  it('toda peça vestível tem andando e parado, menos as marcadas como paradas', () => {
     const { bodies, still } = JSON.parse(readFileSync('public/sprites/personagens/manifest.json', 'utf8'));
     for (const body of ['masculino', 'feminino'])
       for (const { worn } of ITEMS)
         // Além destas, a peça pode ter as animações de arma longa.
         if (worn && (!worn.bodies || worn.bodies.includes(body as 'masculino'))) {
           const need = still.includes(`${body}/${worn.option}`) ? ['parado'] : ['andando', 'parado'];
-          expect(Object.keys(bodies[body].layers[worn.layer][worn.option])).toEqual(expect.arrayContaining(worn.layer === 'maos' && worn.option !== 'taco' ? need.map((a) => `${a}-arma-longa`) : need));
+          const has = Object.entries(bodies[body].layers[worn.layer][worn.option] as Record<string, string>);
+          const names = has.map(([a]) => a);
+          // Arma: o par normal ou o de arma longa, e um jeito de atacar. Roupa: o par normal.
+          expect([need, need.map((a) => `${a}-arma-longa`)].some((pair) => pair.every((a) => names.includes(a))), worn.option).toBe(true);
+          if (worn.layer === 'maos') expect(names.some((a) => /^(mirando|golpe|atirando)/.test(a)), worn.option).toBe(true);
+          for (const [, file] of has) expect(existsSync(`public/sprites/personagens/${file}`), file).toBe(true);
         }
   });
 

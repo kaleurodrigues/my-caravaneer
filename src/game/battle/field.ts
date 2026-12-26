@@ -17,27 +17,51 @@ export const TURN_AP = 20;
 /** AP para andar um quadrado. */
 export const STEP_AP = 1;
 
-/** Como cada arma ataca: o custo em AP e o que sai dela. */
+/** Como cada arma ataca: o custo em AP e o que sai dela. Os números são do teste, à espera das regras do combate. */
 export interface Shooting {
   ap: number;
-  /** Tiro de pólvora (clarão, fumaça e risco da bala), virote que se vê voando ou golpe de arma branca. */
-  effect: 'polvora' | 'virote' | 'golpe';
-  /** Até quantas casas alcança; sem ele, o campo todo. */
-  reach?: number;
+  /** Tiro de pólvora, virote que se vê voando, golpe, jato de fogo ou projétil que explode no alvo. */
+  effect: 'polvora' | 'virote' | 'golpe' | 'fogo' | 'explosivo';
   /** Quantos pontos da arte o coice empurra o boneco para trás; negativo, ele avança no golpe. */
   kick: number;
+  /** Até quantas casas alcança; sem ele, o campo todo. */
+  reach?: number;
+  /** Quantos tiros saem de uma vez. */
+  burst?: number;
+  /** Jogada com a mão: usa o gesto do golpe. */
+  thrown?: boolean;
 }
+const powder = (ap: number, kick: number, burst?: number): Shooting => ({ ap, effect: 'polvora', kick, burst });
+const bolt = (ap: number): Shooting => ({ ap, effect: 'virote', kick: 1 });
+const hit = (ap: number): Shooting => ({ ap, effect: 'golpe', reach: 1, kick: -5 });
+const thrown = (ap: number): Shooting => ({ ap, effect: 'explosivo', kick: -4, thrown: true });
 export const SHOOTING: Record<string, Shooting> = {
-  'mosin-nagant': { ap: 6, effect: 'polvora', kick: 3 },
-  besta: { ap: 6, effect: 'virote', kick: 1 },
-  taco: { ap: 4, effect: 'golpe', reach: 1, kick: -5 },
+  ...{ 'faca-pequena': hit(3), 'faca-grande': hit(3), 'soco-ingles': hit(3) },
+  ...{ cano: hit(4), 'pe-de-cabra': hit(4), martelo: hit(4), taco: hit(4), 'maca-osso': hit(4), 'maca-medieval': hit(4), 'maca-espinhos': hit(4) },
+  ...{ cutelo: hit(4), facao: hit(4), machadinha: hit(4), 'machadinha-ritual': hit(4), cimitarra: hit(4), dao: hit(4), 'espada-longa': hit(4), katana: hit(4) },
+  ...{ 'porrete-grande': hit(6), marreta: hit(6), 'machado-bombeiro': hit(6) },
+  ...{ 'besta-de-mao': bolt(5), besta: bolt(6), 'besta-de-precisao': bolt(7) },
+  ...{ 'luger-p08': powder(5, 2), 'glock-17': powder(5, 2), 'colt-python': powder(5, 3), 'sw-500': powder(6, 4) },
+  ...{ 'cano-serrado': powder(5, 5), 'izh-18': powder(6, 4), 'winchester-21': powder(6, 4), 'remington-870': powder(6, 4), 'aa-12': powder(7, 3, 3) },
+  ...{ 'mosin-nagant': powder(6, 3), smle: powder(6, 3), 'm1-garand': powder(6, 3), m21: powder(7, 3), dragunov: powder(7, 3), 'steyr-hs50': powder(9, 6) },
+  ...{ akm: powder(7, 2, 3), m16: powder(7, 2, 3), 'fn-fal': powder(7, 2, 3), uzi: powder(6, 1, 4), 'fn-p90': powder(6, 1, 5) },
+  ...{ 'mg-42': powder(9, 2, 6), 'm-134': powder(10, 2, 6) },
+  'lanca-chamas': { ap: 7, effect: 'fogo', kick: 1, reach: 4 },
+  'm32-mgl': { ap: 8, effect: 'explosivo', kick: 3 },
+  'm1-bazooka': { ap: 9, effect: 'explosivo', kick: 4 },
+  ...{ 'coquetel-molotov': thrown(5), m67: thrown(5) },
 };
+/** Intervalo entre os tiros de uma rajada, em segundos. */
+export const BURST_GAP = 0.08;
 
 /** Tempos do disparo, em segundos: levantar a arma, firmar a mira, atirar, segurar e baixar. */
 export const SHOT = { raise: 0.3, fire: 0.6, lower: 1.15, end: 1.4, kick: 0.28 };
 /** Tempos do golpe de arma branca: a arma já começa erguida e desce de uma vez. */
 export const BLOW: typeof SHOT = { raise: 0, fire: 0.32, lower: 0.62, end: 0.75, kick: 0.24 };
-export const timesOf = (s: Shooting) => (s.effect === 'golpe' ? BLOW : SHOT);
+/** O que explode demora mais: o projétil voa, e a explosão se abre. */
+const LONG = { ...SHOT, end: 2.3 };
+const THROW = { ...BLOW, end: 2.1 };
+export const timesOf = (s: Shooting) => (s.effect === 'golpe' ? BLOW : s.thrown ? THROW : s.effect === 'explosivo' ? LONG : SHOT);
 /** Quadro do golpe: erguido até a hora do acerto, e o acerto dali em diante. */
 export const blowFrame = (time: number): number => (time < BLOW.fire ? 0 : 1);
 /** Quadro da mira num instante do disparo: sobe pelos `frames` quadros, segura no último e volta. */

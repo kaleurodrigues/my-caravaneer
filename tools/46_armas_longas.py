@@ -28,6 +28,8 @@ GUNS = {
 WIDE = {"m1-bazooka", "m32-mgl", "m-134", "besta-de-precisao", "fn-p90", "lanca-chamas", "mg-42", "aa-12"}
 # Referências próprias (tools/37), onde o ícone da loja não serve na mão, e quanto girar para ficarem na diagonal.
 OWN = {"uzi": 23, "lanca-chamas": 6}
+# O arco visto de cima, no ícone, fica alto demais de lado: quanto da largura fica.
+THIN = {"besta-de-precisao": 0.62}
 ANIMS = {"parado-arma-longa": range(8), "andando-arma-longa": range(8), "mirando-arma-longa": (0, 6, 7)}
 
 
@@ -117,7 +119,7 @@ def frame(gun, anim, d, i):
     grip = tuple(b + (m - b) * 0.31 for b, m in zip(butt, muzzle))
     if aim_ne:  # a coronha está atrás do rosto: o que se vê da Mosin começa depois do punho
         grip = tuple(b - (m - b) * 0.18 for b, m in zip(butt, muzzle))
-    img = put(gun, grip, angle, shown, math.cos(math.radians(angle)) < -0.05)
+    img = put(gun, grip, angle, shown, math.cos(math.radians(angle)) < -0.05, THIN.get(gun, 1.0))
     if aim_ne:  # o começo da coronha fica entre o rosto e o ombro
         img.paste((0, 0, 0, 0), (0, 0, round(64 + butt[0] - 3), 128))
     return hide(img, guide, anim, d, i)

@@ -45,6 +45,12 @@
      "footY": 74
     },
     "golpe-uma-mao": {
+     "frameWidth": 112,
+     "frameHeight": 112,
+     "frames": 2,
+     "footY": 86
+    },
+    "atirando-pistola": {
      "frameWidth": 88,
      "frameHeight": 88,
      "frames": 2,
@@ -59,7 +65,8 @@
       "parado-arma-longa": "masculino/corpo-base-parado-arma-longa.png",
       "andando-arma-longa": "masculino/corpo-base-andando-arma-longa.png",
       "mirando-arma-longa": "masculino/corpo-base-mirando-arma-longa.png",
-      "golpe-uma-mao": "masculino/corpo-base-golpe-uma-mao.png"
+      "golpe-uma-mao": "masculino/corpo-base-golpe-uma-mao.png",
+      "atirando-pistola": "masculino/corpo-base-atirando-pistola.png"
      }
     },
     "calca": {
@@ -69,7 +76,8 @@
       "parado-arma-longa": "masculino/calca-inicial-parado-arma-longa.png",
       "andando-arma-longa": "masculino/calca-inicial-andando-arma-longa.png",
       "mirando-arma-longa": "masculino/calca-inicial-mirando-arma-longa.png",
-      "golpe-uma-mao": "masculino/calca-inicial-golpe-uma-mao.png"
+      "golpe-uma-mao": "masculino/calca-inicial-golpe-uma-mao.png",
+      "atirando-pistola": "masculino/calca-inicial-atirando-pistola.png"
      }
     },
     "cabelo": {
@@ -79,7 +87,8 @@
       "parado-arma-longa": "masculino/cabelo-curto-parado-arma-longa.png",
       "andando-arma-longa": "masculino/cabelo-curto-andando-arma-longa.png",
       "mirando-arma-longa": "masculino/cabelo-curto-mirando-arma-longa.png",
-      "golpe-uma-mao": "masculino/cabelo-curto-golpe-uma-mao.png"
+      "golpe-uma-mao": "masculino/cabelo-curto-golpe-uma-mao.png",
+      "atirando-pistola": "masculino/cabelo-curto-atirando-pistola.png"
      }
     },
     "camisa": {
@@ -89,7 +98,8 @@
       "parado-arma-longa": "masculino/camisa-inicial-parado-arma-longa.png",
       "andando-arma-longa": "masculino/camisa-inicial-andando-arma-longa.png",
       "mirando-arma-longa": "masculino/camisa-inicial-mirando-arma-longa.png",
-      "golpe-uma-mao": "masculino/camisa-inicial-golpe-uma-mao.png"
+      "golpe-uma-mao": "masculino/camisa-inicial-golpe-uma-mao.png",
+      "atirando-pistola": "masculino/camisa-inicial-atirando-pistola.png"
      }
     },
     "maos": {
@@ -107,6 +117,246 @@
       "golpe-uma-mao": "masculino/maos-taco-golpe-uma-mao.png",
       "parado": "masculino/maos-taco-parado.png",
       "andando": "masculino/maos-taco-andando.png"
+     },
+     "aa-12": {
+      "parado-arma-longa": "masculino/maos-aa-12-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-aa-12-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-aa-12-mirando-arma-longa.png"
+     },
+     "akm": {
+      "parado-arma-longa": "masculino/maos-akm-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-akm-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-akm-mirando-arma-longa.png"
+     },
+     "besta-de-precisao": {
+      "parado-arma-longa": "masculino/maos-besta-de-precisao-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-besta-de-precisao-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-besta-de-precisao-mirando-arma-longa.png"
+     },
+     "cano-serrado": {
+      "parado-arma-longa": "masculino/maos-cano-serrado-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-cano-serrado-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-cano-serrado-mirando-arma-longa.png"
+     },
+     "dragunov": {
+      "parado-arma-longa": "masculino/maos-dragunov-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-dragunov-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-dragunov-mirando-arma-longa.png"
+     },
+     "fn-fal": {
+      "parado-arma-longa": "masculino/maos-fn-fal-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-fn-fal-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-fn-fal-mirando-arma-longa.png"
+     },
+     "fn-p90": {
+      "parado-arma-longa": "masculino/maos-fn-p90-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-fn-p90-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-fn-p90-mirando-arma-longa.png"
+     },
+     "izh-18": {
+      "parado-arma-longa": "masculino/maos-izh-18-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-izh-18-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-izh-18-mirando-arma-longa.png"
+     },
+     "lanca-chamas": {
+      "parado-arma-longa": "masculino/maos-lanca-chamas-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-lanca-chamas-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-lanca-chamas-mirando-arma-longa.png"
+     },
+     "m-134": {
+      "parado-arma-longa": "masculino/maos-m-134-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-m-134-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-m-134-mirando-arma-longa.png"
+     },
+     "m1-bazooka": {
+      "parado-arma-longa": "masculino/maos-m1-bazooka-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-m1-bazooka-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-m1-bazooka-mirando-arma-longa.png"
+     },
+     "m1-garand": {
+      "parado-arma-longa": "masculino/maos-m1-garand-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-m1-garand-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-m1-garand-mirando-arma-longa.png"
+     },
+     "m16": {
+      "parado-arma-longa": "masculino/maos-m16-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-m16-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-m16-mirando-arma-longa.png"
+     },
+     "m21": {
+      "parado-arma-longa": "masculino/maos-m21-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-m21-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-m21-mirando-arma-longa.png"
+     },
+     "m32-mgl": {
+      "parado-arma-longa": "masculino/maos-m32-mgl-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-m32-mgl-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-m32-mgl-mirando-arma-longa.png"
+     },
+     "mg-42": {
+      "parado-arma-longa": "masculino/maos-mg-42-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-mg-42-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-mg-42-mirando-arma-longa.png"
+     },
+     "remington-870": {
+      "parado-arma-longa": "masculino/maos-remington-870-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-remington-870-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-remington-870-mirando-arma-longa.png"
+     },
+     "smle": {
+      "parado-arma-longa": "masculino/maos-smle-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-smle-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-smle-mirando-arma-longa.png"
+     },
+     "steyr-hs50": {
+      "parado-arma-longa": "masculino/maos-steyr-hs50-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-steyr-hs50-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-steyr-hs50-mirando-arma-longa.png"
+     },
+     "uzi": {
+      "parado-arma-longa": "masculino/maos-uzi-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-uzi-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-uzi-mirando-arma-longa.png"
+     },
+     "winchester-21": {
+      "parado-arma-longa": "masculino/maos-winchester-21-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-winchester-21-andando-arma-longa.png",
+      "mirando-arma-longa": "masculino/maos-winchester-21-mirando-arma-longa.png"
+     },
+     "cano": {
+      "golpe-uma-mao": "masculino/maos-cano-golpe-uma-mao.png",
+      "parado": "masculino/maos-cano-parado.png",
+      "andando": "masculino/maos-cano-andando.png"
+     },
+     "cimitarra": {
+      "golpe-uma-mao": "masculino/maos-cimitarra-golpe-uma-mao.png",
+      "parado": "masculino/maos-cimitarra-parado.png",
+      "andando": "masculino/maos-cimitarra-andando.png"
+     },
+     "coquetel-molotov": {
+      "golpe-uma-mao": "masculino/maos-coquetel-molotov-golpe-uma-mao.png",
+      "parado": "masculino/maos-coquetel-molotov-parado.png",
+      "andando": "masculino/maos-coquetel-molotov-andando.png"
+     },
+     "cutelo": {
+      "golpe-uma-mao": "masculino/maos-cutelo-golpe-uma-mao.png",
+      "parado": "masculino/maos-cutelo-parado.png",
+      "andando": "masculino/maos-cutelo-andando.png"
+     },
+     "dao": {
+      "golpe-uma-mao": "masculino/maos-dao-golpe-uma-mao.png",
+      "parado": "masculino/maos-dao-parado.png",
+      "andando": "masculino/maos-dao-andando.png"
+     },
+     "espada-longa": {
+      "golpe-uma-mao": "masculino/maos-espada-longa-golpe-uma-mao.png",
+      "parado": "masculino/maos-espada-longa-parado.png",
+      "andando": "masculino/maos-espada-longa-andando.png"
+     },
+     "faca-grande": {
+      "golpe-uma-mao": "masculino/maos-faca-grande-golpe-uma-mao.png",
+      "parado": "masculino/maos-faca-grande-parado.png",
+      "andando": "masculino/maos-faca-grande-andando.png"
+     },
+     "faca-pequena": {
+      "golpe-uma-mao": "masculino/maos-faca-pequena-golpe-uma-mao.png",
+      "parado": "masculino/maos-faca-pequena-parado.png",
+      "andando": "masculino/maos-faca-pequena-andando.png"
+     },
+     "facao": {
+      "golpe-uma-mao": "masculino/maos-facao-golpe-uma-mao.png",
+      "parado": "masculino/maos-facao-parado.png",
+      "andando": "masculino/maos-facao-andando.png"
+     },
+     "katana": {
+      "golpe-uma-mao": "masculino/maos-katana-golpe-uma-mao.png",
+      "parado": "masculino/maos-katana-parado.png",
+      "andando": "masculino/maos-katana-andando.png"
+     },
+     "m67": {
+      "golpe-uma-mao": "masculino/maos-m67-golpe-uma-mao.png",
+      "parado": "masculino/maos-m67-parado.png",
+      "andando": "masculino/maos-m67-andando.png"
+     },
+     "maca-espinhos": {
+      "golpe-uma-mao": "masculino/maos-maca-espinhos-golpe-uma-mao.png",
+      "parado": "masculino/maos-maca-espinhos-parado.png",
+      "andando": "masculino/maos-maca-espinhos-andando.png"
+     },
+     "maca-medieval": {
+      "golpe-uma-mao": "masculino/maos-maca-medieval-golpe-uma-mao.png",
+      "parado": "masculino/maos-maca-medieval-parado.png",
+      "andando": "masculino/maos-maca-medieval-andando.png"
+     },
+     "maca-osso": {
+      "golpe-uma-mao": "masculino/maos-maca-osso-golpe-uma-mao.png",
+      "parado": "masculino/maos-maca-osso-parado.png",
+      "andando": "masculino/maos-maca-osso-andando.png"
+     },
+     "machadinha": {
+      "golpe-uma-mao": "masculino/maos-machadinha-golpe-uma-mao.png",
+      "parado": "masculino/maos-machadinha-parado.png",
+      "andando": "masculino/maos-machadinha-andando.png"
+     },
+     "machadinha-ritual": {
+      "golpe-uma-mao": "masculino/maos-machadinha-ritual-golpe-uma-mao.png",
+      "parado": "masculino/maos-machadinha-ritual-parado.png",
+      "andando": "masculino/maos-machadinha-ritual-andando.png"
+     },
+     "machado-bombeiro": {
+      "golpe-uma-mao": "masculino/maos-machado-bombeiro-golpe-uma-mao.png",
+      "parado": "masculino/maos-machado-bombeiro-parado.png",
+      "andando": "masculino/maos-machado-bombeiro-andando.png"
+     },
+     "marreta": {
+      "golpe-uma-mao": "masculino/maos-marreta-golpe-uma-mao.png",
+      "parado": "masculino/maos-marreta-parado.png",
+      "andando": "masculino/maos-marreta-andando.png"
+     },
+     "martelo": {
+      "golpe-uma-mao": "masculino/maos-martelo-golpe-uma-mao.png",
+      "parado": "masculino/maos-martelo-parado.png",
+      "andando": "masculino/maos-martelo-andando.png"
+     },
+     "pe-de-cabra": {
+      "golpe-uma-mao": "masculino/maos-pe-de-cabra-golpe-uma-mao.png",
+      "parado": "masculino/maos-pe-de-cabra-parado.png",
+      "andando": "masculino/maos-pe-de-cabra-andando.png"
+     },
+     "porrete-grande": {
+      "golpe-uma-mao": "masculino/maos-porrete-grande-golpe-uma-mao.png",
+      "parado": "masculino/maos-porrete-grande-parado.png",
+      "andando": "masculino/maos-porrete-grande-andando.png"
+     },
+     "soco-ingles": {
+      "golpe-uma-mao": "masculino/maos-soco-ingles-golpe-uma-mao.png",
+      "parado": "masculino/maos-soco-ingles-parado.png",
+      "andando": "masculino/maos-soco-ingles-andando.png"
+     },
+     "besta-de-mao": {
+      "atirando-pistola": "masculino/maos-besta-de-mao-atirando-pistola.png",
+      "parado": "masculino/maos-besta-de-mao-parado.png",
+      "andando": "masculino/maos-besta-de-mao-andando.png"
+     },
+     "colt-python": {
+      "atirando-pistola": "masculino/maos-colt-python-atirando-pistola.png",
+      "parado": "masculino/maos-colt-python-parado.png",
+      "andando": "masculino/maos-colt-python-andando.png"
+     },
+     "glock-17": {
+      "atirando-pistola": "masculino/maos-glock-17-atirando-pistola.png",
+      "parado": "masculino/maos-glock-17-parado.png",
+      "andando": "masculino/maos-glock-17-andando.png"
+     },
+     "luger-p08": {
+      "atirando-pistola": "masculino/maos-luger-p08-atirando-pistola.png",
+      "parado": "masculino/maos-luger-p08-parado.png",
+      "andando": "masculino/maos-luger-p08-andando.png"
+     },
+     "sw-500": {
+      "atirando-pistola": "masculino/maos-sw-500-atirando-pistola.png",
+      "parado": "masculino/maos-sw-500-parado.png",
+      "andando": "masculino/maos-sw-500-andando.png"
      }
     }
    },
@@ -176,6 +426,1062 @@
       11,
       -69
      ]
+    },
+    "aa-12": {
+     "south": [
+      0,
+      -30
+     ],
+     "south-east": [
+      28,
+      -32
+     ],
+     "east": [
+      31,
+      -45
+     ],
+     "north-east": [
+      25,
+      -56
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "akm": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      27,
+      -30
+     ],
+     "east": [
+      30,
+      -46
+     ],
+     "north-east": [
+      24,
+      -56
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "besta-de-precisao": {
+     "south": [
+      0,
+      -30
+     ],
+     "south-east": [
+      27,
+      -31
+     ],
+     "east": [
+      29,
+      -47
+     ],
+     "north-east": [
+      24,
+      -56
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "cano-serrado": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      22,
+      -32
+     ],
+     "east": [
+      24,
+      -48
+     ],
+     "north-east": [
+      16,
+      -53
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "dragunov": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      33,
+      -27
+     ],
+     "east": [
+      36,
+      -46
+     ],
+     "north-east": [
+      30,
+      -60
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "fn-fal": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      31,
+      -27
+     ],
+     "east": [
+      34,
+      -46
+     ],
+     "north-east": [
+      29,
+      -60
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "fn-p90": {
+     "south": [
+      0,
+      -34
+     ],
+     "south-east": [
+      21,
+      -36
+     ],
+     "east": [
+      23,
+      -46
+     ],
+     "north-east": [
+      18,
+      -50
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "izh-18": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      31,
+      -28
+     ],
+     "east": [
+      34,
+      -46
+     ],
+     "north-east": [
+      29,
+      -59
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "lanca-chamas": {
+     "south": [
+      0,
+      -28
+     ],
+     "south-east": [
+      31,
+      -28
+     ],
+     "east": [
+      33,
+      -47
+     ],
+     "north-east": [
+      27,
+      -60
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "m-134": {
+     "south": [
+      0,
+      -28
+     ],
+     "south-east": [
+      32,
+      -30
+     ],
+     "east": [
+      33,
+      -47
+     ],
+     "north-east": [
+      28,
+      -58
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "m1-bazooka": {
+     "south": [
+      0,
+      -28
+     ],
+     "south-east": [
+      32,
+      -30
+     ],
+     "east": [
+      34,
+      -46
+     ],
+     "north-east": [
+      29,
+      -57
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "m1-garand": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      32,
+      -28
+     ],
+     "east": [
+      34,
+      -47
+     ],
+     "north-east": [
+      28,
+      -60
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "m16": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      29,
+      -28
+     ],
+     "east": [
+      32,
+      -46
+     ],
+     "north-east": [
+      26,
+      -58
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "m21": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      33,
+      -27
+     ],
+     "east": [
+      35,
+      -47
+     ],
+     "north-east": [
+      29,
+      -60
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "m32-mgl": {
+     "south": [
+      0,
+      -31
+     ],
+     "south-east": [
+      26,
+      -36
+     ],
+     "east": [
+      28,
+      -46
+     ],
+     "north-east": [
+      22,
+      -55
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "mg-42": {
+     "south": [
+      0,
+      -26
+     ],
+     "south-east": [
+      35,
+      -27
+     ],
+     "east": [
+      37,
+      -47
+     ],
+     "north-east": [
+      32,
+      -61
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "remington-870": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      31,
+      -28
+     ],
+     "east": [
+      33,
+      -47
+     ],
+     "north-east": [
+      27,
+      -58
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "smle": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      33,
+      -28
+     ],
+     "east": [
+      35,
+      -47
+     ],
+     "north-east": [
+      29,
+      -60
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "steyr-hs50": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      35,
+      -27
+     ],
+     "east": [
+      37,
+      -48
+     ],
+     "north-east": [
+      31,
+      -62
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "uzi": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      14,
+      -39
+     ],
+     "east": [
+      18,
+      -46
+     ],
+     "north-east": [
+      10,
+      -33
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "winchester-21": {
+     "south": [
+      0,
+      -27
+     ],
+     "south-east": [
+      32,
+      -27
+     ],
+     "east": [
+      35,
+      -46
+     ],
+     "north-east": [
+      30,
+      -60
+     ],
+     "north": [
+      0,
+      -68
+     ]
+    },
+    "cano": {
+     "south": [
+      -15,
+      -17
+     ],
+     "south-east": [
+      21,
+      -20
+     ],
+     "east": [
+      36,
+      -31
+     ],
+     "north-east": [
+      36,
+      -57
+     ],
+     "north": [
+      11,
+      -67
+     ]
+    },
+    "cimitarra": {
+     "south": [
+      -12,
+      -10
+     ],
+     "south-east": [
+      29,
+      -18
+     ],
+     "east": [
+      45,
+      -33
+     ],
+     "north-east": [
+      42,
+      -64
+     ],
+     "north": [
+      8,
+      -73
+     ]
+    },
+    "coquetel-molotov": {
+     "south": [
+      -29,
+      -46
+     ],
+     "south-east": [
+      -15,
+      -46
+     ],
+     "east": [
+      -6,
+      -48
+     ],
+     "north-east": [
+      24,
+      -45
+     ],
+     "north": [
+      27,
+      -48
+     ]
+    },
+    "cutelo": {
+     "south": [
+      -19,
+      -21
+     ],
+     "south-east": [
+      15,
+      -17
+     ],
+     "east": [
+      33,
+      -32
+     ],
+     "north-east": [
+      36,
+      -51
+     ],
+     "north": [
+      15,
+      -64
+     ]
+    },
+    "dao": {
+     "south": [
+      -13,
+      -11
+     ],
+     "south-east": [
+      28,
+      -18
+     ],
+     "east": [
+      44,
+      -32
+     ],
+     "north-east": [
+      42,
+      -62
+     ],
+     "north": [
+      10,
+      -72
+     ]
+    },
+    "espada-longa": {
+     "south": [
+      -15,
+      -10
+     ],
+     "south-east": [
+      28,
+      -15
+     ],
+     "east": [
+      45,
+      -29
+     ],
+     "north-east": [
+      45,
+      -61
+     ],
+     "north": [
+      12,
+      -73
+     ]
+    },
+    "faca-grande": {
+     "south": [
+      -13,
+      -16
+     ],
+     "south-east": [
+      22,
+      -21
+     ],
+     "east": [
+      37,
+      -32
+     ],
+     "north-east": [
+      37,
+      -57
+     ],
+     "north": [
+      11,
+      -67
+     ]
+    },
+    "faca-pequena": {
+     "south": [
+      -13,
+      -24
+     ],
+     "south-east": [
+      14,
+      -25
+     ],
+     "east": [
+      26,
+      -33
+     ],
+     "north-east": [
+      28,
+      -51
+     ],
+     "north": [
+      10,
+      -60
+     ]
+    },
+    "facao": {
+     "south": [
+      -12,
+      -14
+     ],
+     "south-east": [
+      25,
+      -21
+     ],
+     "east": [
+      39,
+      -32
+     ],
+     "north-east": [
+      38,
+      -60
+     ],
+     "north": [
+      9,
+      -69
+     ]
+    },
+    "katana": {
+     "south": [
+      -14,
+      -7
+     ],
+     "south-east": [
+      32,
+      -14
+     ],
+     "east": [
+      49,
+      -30
+     ],
+     "north-east": [
+      48,
+      -64
+     ],
+     "north": [
+      10,
+      -76
+     ]
+    },
+    "m67": {
+     "south": [
+      -26,
+      -52
+     ],
+     "south-east": [
+      -9,
+      -43
+     ],
+     "east": [
+      4,
+      -45
+     ],
+     "north-east": [
+      20,
+      -50
+     ],
+     "north": [
+      23,
+      -53
+     ]
+    },
+    "maca-espinhos": {
+     "south": [
+      -17,
+      -17
+     ],
+     "south-east": [
+      23,
+      -21
+     ],
+     "east": [
+      38,
+      -33
+     ],
+     "north-east": [
+      37,
+      -59
+     ],
+     "north": [
+      9,
+      -68
+     ]
+    },
+    "maca-medieval": {
+     "south": [
+      -12,
+      -12
+     ],
+     "south-east": [
+      27,
+      -19
+     ],
+     "east": [
+      42,
+      -33
+     ],
+     "north-east": [
+      40,
+      -61
+     ],
+     "north": [
+      9,
+      -71
+     ]
+    },
+    "maca-osso": {
+     "south": [
+      -16,
+      -13
+     ],
+     "south-east": [
+      28,
+      -22
+     ],
+     "east": [
+      42,
+      -34
+     ],
+     "north-east": [
+      39,
+      -63
+     ],
+     "north": [
+      13,
+      -70
+     ]
+    },
+    "machadinha": {
+     "south": [
+      -21,
+      -19
+     ],
+     "south-east": [
+      16,
+      -14
+     ],
+     "east": [
+      35,
+      -26
+     ],
+     "north-east": [
+      39,
+      -51
+     ],
+     "north": [
+      17,
+      -66
+     ]
+    },
+    "machadinha-ritual": {
+     "south": [
+      -23,
+      -18
+     ],
+     "south-east": [
+      17,
+      -11
+     ],
+     "east": [
+      38,
+      -24
+     ],
+     "north-east": [
+      39,
+      -59
+     ],
+     "north": [
+      19,
+      -68
+     ]
+    },
+    "machado-bombeiro": {
+     "south": [
+      -19,
+      -19
+     ],
+     "south-east": [
+      17,
+      -15
+     ],
+     "east": [
+      35,
+      -27
+     ],
+     "north-east": [
+      38,
+      -53
+     ],
+     "north": [
+      16,
+      -66
+     ]
+    },
+    "marreta": {
+     "south": [
+      -20,
+      -19
+     ],
+     "south-east": [
+      23,
+      -20
+     ],
+     "east": [
+      38,
+      -32
+     ],
+     "north-east": [
+      37,
+      -59
+     ],
+     "north": [
+      16,
+      -67
+     ]
+    },
+    "martelo": {
+     "south": [
+      -18,
+      -21
+     ],
+     "south-east": [
+      14,
+      -17
+     ],
+     "east": [
+      32,
+      -32
+     ],
+     "north-east": [
+      35,
+      -51
+     ],
+     "north": [
+      15,
+      -64
+     ]
+    },
+    "pe-de-cabra": {
+     "south": [
+      -14,
+      -16
+     ],
+     "south-east": [
+      23,
+      -21
+     ],
+     "east": [
+      37,
+      -31
+     ],
+     "north-east": [
+      37,
+      -58
+     ],
+     "north": [
+      12,
+      -67
+     ]
+    },
+    "porrete-grande": {
+     "south": [
+      -15,
+      -14
+     ],
+     "south-east": [
+      25,
+      -20
+     ],
+     "east": [
+      40,
+      -31
+     ],
+     "north-east": [
+      39,
+      -60
+     ],
+     "north": [
+      12,
+      -69
+     ]
+    },
+    "soco-ingles": {
+     "south": [
+      -15,
+      -30
+     ],
+     "south-east": [
+      7,
+      -27
+     ],
+     "east": [
+      18,
+      -33
+     ],
+     "north-east": [
+      22,
+      -46
+     ],
+     "north": [
+      12,
+      -55
+     ]
+    },
+    "besta-de-mao": {
+     "south": [
+      -8,
+      -20
+     ],
+     "south-east": [
+      27,
+      -26
+     ],
+     "east": [
+      41,
+      -41
+     ],
+     "north-east": [
+      41,
+      -53
+     ],
+     "north": [
+      7,
+      -69
+     ]
+    },
+    "colt-python": {
+     "south": [
+      -7,
+      -22
+     ],
+     "south-east": [
+      25,
+      -26
+     ],
+     "east": [
+      37,
+      -42
+     ],
+     "north-east": [
+      36,
+      -59
+     ],
+     "north": [
+      5,
+      -66
+     ]
+    },
+    "glock-17": {
+     "south": [
+      -7,
+      -23
+     ],
+     "south-east": [
+      22,
+      -26
+     ],
+     "east": [
+      34,
+      -42
+     ],
+     "north-east": [
+      33,
+      -58
+     ],
+     "north": [
+      6,
+      -64
+     ]
+    },
+    "luger-p08": {
+     "south": [
+      -8,
+      -23
+     ],
+     "south-east": [
+      23,
+      -25
+     ],
+     "east": [
+      36,
+      -42
+     ],
+     "north-east": [
+      34,
+      -59
+     ],
+     "north": [
+      6,
+      -65
+     ]
+    },
+    "sw-500": {
+     "south": [
+      -7,
+      -21
+     ],
+     "south-east": [
+      25,
+      -25
+     ],
+     "east": [
+      38,
+      -42
+     ],
+     "north-east": [
+      36,
+      -60
+     ],
+     "north": [
+      6,
+      -67
+     ]
     }
    },
    "windups": {
@@ -199,6 +1505,490 @@
      "north": [
       25,
       -46
+     ]
+    },
+    "cano": {
+     "south": [
+      -29,
+      -46
+     ],
+     "south-east": [
+      -22,
+      -55
+     ],
+     "east": [
+      -15,
+      -54
+     ],
+     "north-east": [
+      23,
+      -45
+     ],
+     "north": [
+      25,
+      -48
+     ]
+    },
+    "cimitarra": {
+     "south": [
+      1,
+      -70
+     ],
+     "south-east": [
+      -30,
+      -61
+     ],
+     "east": [
+      -27,
+      -56
+     ],
+     "north-east": [
+      21,
+      -48
+     ],
+     "north": [
+      24,
+      -51
+     ]
+    },
+    "coquetel-molotov": {
+     "south": [
+      -29,
+      -46
+     ],
+     "south-east": [
+      -15,
+      -46
+     ],
+     "east": [
+      -6,
+      -48
+     ],
+     "north-east": [
+      24,
+      -45
+     ],
+     "north": [
+      27,
+      -48
+     ]
+    },
+    "cutelo": {
+     "south": [
+      -28,
+      -45
+     ],
+     "south-east": [
+      -16,
+      -56
+     ],
+     "east": [
+      -11,
+      -55
+     ],
+     "north-east": [
+      22,
+      -44
+     ],
+     "north": [
+      17,
+      -57
+     ]
+    },
+    "dao": {
+     "south": [
+      -1,
+      -68
+     ],
+     "south-east": [
+      -28,
+      -61
+     ],
+     "east": [
+      -25,
+      -56
+     ],
+     "north-east": [
+      18,
+      -52
+     ],
+     "north": [
+      22,
+      -55
+     ]
+    },
+    "espada-longa": {
+     "south": [
+      4,
+      -68
+     ],
+     "south-east": [
+      -27,
+      -65
+     ],
+     "east": [
+      -24,
+      -61
+     ],
+     "north-east": [
+      -13,
+      -59
+     ],
+     "north": [
+      -7,
+      -63
+     ]
+    },
+    "faca-grande": {
+     "south": [
+      -28,
+      -46
+     ],
+     "south-east": [
+      -22,
+      -55
+     ],
+     "east": [
+      -18,
+      -52
+     ],
+     "north-east": [
+      23,
+      -45
+     ],
+     "north": [
+      25,
+      -48
+     ]
+    },
+    "faca-pequena": {
+     "south": [
+      -28,
+      -45
+     ],
+     "south-east": [
+      -14,
+      -47
+     ],
+     "east": [
+      -7,
+      -47
+     ],
+     "north-east": [
+      22,
+      -44
+     ],
+     "north": [
+      25,
+      -47
+     ]
+    },
+    "facao": {
+     "south": [
+      -4,
+      -66
+     ],
+     "south-east": [
+      -25,
+      -57
+     ],
+     "east": [
+      -21,
+      -53
+     ],
+     "north-east": [
+      22,
+      -43
+     ],
+     "north": [
+      23,
+      -49
+     ]
+    },
+    "katana": {
+     "south": [
+      6,
+      -72
+     ],
+     "south-east": [
+      -32,
+      -66
+     ],
+     "east": [
+      -30,
+      -61
+     ],
+     "north-east": [
+      -18,
+      -59
+     ],
+     "north": [
+      -10,
+      -64
+     ]
+    },
+    "m67": {
+     "south": [
+      -26,
+      -52
+     ],
+     "south-east": [
+      -9,
+      -43
+     ],
+     "east": [
+      4,
+      -45
+     ],
+     "north-east": [
+      20,
+      -50
+     ],
+     "north": [
+      23,
+      -53
+     ]
+    },
+    "maca-espinhos": {
+     "south": [
+      -12,
+      -67
+     ],
+     "south-east": [
+      -24,
+      -56
+     ],
+     "east": [
+      -20,
+      -52
+     ],
+     "north-east": [
+      4,
+      -59
+     ],
+     "north": [
+      9,
+      -63
+     ]
+    },
+    "maca-medieval": {
+     "south": [
+      -12,
+      -68
+     ],
+     "south-east": [
+      -27,
+      -59
+     ],
+     "east": [
+      -24,
+      -54
+     ],
+     "north-east": [
+      -1,
+      -60
+     ],
+     "north": [
+      5,
+      -63
+     ]
+    },
+    "maca-osso": {
+     "south": [
+      -5,
+      -70
+     ],
+     "south-east": [
+      -29,
+      -57
+     ],
+     "east": [
+      -19,
+      -59
+     ],
+     "north-east": [
+      -7,
+      -59
+     ],
+     "north": [
+      24,
+      -50
+     ]
+    },
+    "machadinha": {
+     "south": [
+      -11,
+      -64
+     ],
+     "south-east": [
+      -16,
+      -60
+     ],
+     "east": [
+      -12,
+      -58
+     ],
+     "north-east": [
+      22,
+      -46
+     ],
+     "north": [
+      9,
+      -63
+     ]
+    },
+    "machadinha-ritual": {
+     "south": [
+      -10,
+      -66
+     ],
+     "south-east": [
+      -25,
+      -57
+     ],
+     "east": [
+      -14,
+      -61
+     ],
+     "north-east": [
+      -2,
+      -63
+     ],
+     "north": [
+      6,
+      -66
+     ]
+    },
+    "machado-bombeiro": {
+     "south": [
+      -15,
+      -65
+     ],
+     "south-east": [
+      -17,
+      -59
+     ],
+     "east": [
+      -13,
+      -57
+     ],
+     "north-east": [
+      22,
+      -46
+     ],
+     "north": [
+      25,
+      -48
+     ]
+    },
+    "marreta": {
+     "south": [
+      -12,
+      -67
+     ],
+     "south-east": [
+      -24,
+      -56
+     ],
+     "east": [
+      -20,
+      -52
+     ],
+     "north-east": [
+      -3,
+      -59
+     ],
+     "north": [
+      6,
+      -63
+     ]
+    },
+    "martelo": {
+     "south": [
+      -17,
+      -62
+     ],
+     "south-east": [
+      -21,
+      -49
+     ],
+     "east": [
+      -10,
+      -54
+     ],
+     "north-east": [
+      23,
+      -44
+     ],
+     "north": [
+      25,
+      -48
+     ]
+    },
+    "pe-de-cabra": {
+     "south": [
+      -28,
+      -46
+     ],
+     "south-east": [
+      -23,
+      -56
+     ],
+     "east": [
+      -19,
+      -52
+     ],
+     "north-east": [
+      22,
+      -43
+     ],
+     "north": [
+      24,
+      -47
+     ]
+    },
+    "porrete-grande": {
+     "south": [
+      -8,
+      -68
+     ],
+     "south-east": [
+      -27,
+      -56
+     ],
+     "east": [
+      -22,
+      -53
+     ],
+     "north-east": [
+      20,
+      -47
+     ],
+     "north": [
+      23,
+      -50
+     ]
+    },
+    "soco-ingles": {
+     "south": [
+      -27,
+      -47
+     ],
+     "south-east": [
+      -9,
+      -39
+     ],
+     "east": [
+      3,
+      -43
+     ],
+     "north-east": [
+      20,
+      -47
+     ],
+     "north": [
+      23,
+      -50
      ]
     }
    }

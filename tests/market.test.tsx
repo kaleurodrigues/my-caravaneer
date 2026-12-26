@@ -336,7 +336,7 @@ describe('itens em produção (WIP)', () => {
 
   it('não pode ser comprado, nem na troca, mas pode ser vendido', () => {
     const s = inCity();
-    const wip = ITEMS.find((i) => i.kind === 'arma-distancia' && inProgress(i) && (s.market!.offer(productById(i.id)!)?.stock ?? 0) > 0)!;
+    const wip = ITEMS.find((i) => i.kind === 'armadura' && inProgress(i) && (s.market!.offer(productById(i.id)!)?.stock ?? 0) > 0)!;
     expect(s.trade(wip.id, 1)).toBe(false);
     expect(s.barter({}, { [wip.id]: 1 })).toBe(false);
     expect(s.state.money).toBe(90000);

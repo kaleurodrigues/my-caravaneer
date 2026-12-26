@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { BLOW, BattleField, HALF, OBSTACLES, SHOOTING, SHOT, TURN, TURN_AP, blowFrame, directionOf, facing, shotFrame, shotKick } from '../src/game/battle/field';
 import { campToScreen } from '../src/game/camp/layout';
+import { ITEMS } from '../src/game/items/items';
 import { CharacterSprites, type CharacterManifest } from '../src/game/characters/sprites';
 
 const run = (f: BattleField, seconds: number) => {
@@ -128,10 +129,16 @@ describe('campo de batalha de teste', () => {
     expect(s.pose('masculino', 'andando', { maos: 'mosin-nagant' })).toBe('andando-arma-longa');
     expect(s.pose('masculino', 'andando')).toBe('andando');
     for (const gun of Object.keys(SHOOTING)) {
-      expect(s.aim('masculino', gun)).toBe(SHOOTING[gun].effect === 'golpe' ? 'golpe-uma-mao' : 'mirando-arma-longa');
-      expect(s.muzzle('masculino', gun, 'east').x).toBeGreaterThan(15);
-      expect(s.muzzle('masculino', gun, 'west').x).toBe(-s.muzzle('masculino', gun, 'east').x);
+      const { effect, thrown } = SHOOTING[gun];
+      const gesture = s.aim('masculino', gun);
+      // Quem golpeia ou joga usa o gesto do golpe; o resto mira, com uma ou com as duas mãos.
+      if (effect === 'golpe' || thrown) expect(gesture, gun).toBe('golpe-uma-mao');
+      else expect(['mirando-arma-longa', 'atirando-pistola'], gun).toContain(gesture);
+      if (!thrown) expect(s.muzzle('masculino', gun, 'east').x, gun).toBeGreaterThan(10);
+      expect(s.muzzle('masculino', gun, 'west').x, gun).toBe(-s.muzzle('masculino', gun, 'east').x);
     }
+    // Toda arma do catálogo sabe atacar no campo de teste.
+    expect(Object.keys(SHOOTING).sort()).toEqual(ITEMS.filter((i) => ['arma-branca', 'arma-distancia', 'explosivo'].includes(i.kind)).map((i) => i.id).sort());
     expect(s.aim('feminino', 'besta')).toBeNull();
     expect(s.stance('masculino', 'andando', 'taco')).toEqual({ anim: 'andando', frozen: false });
     expect(s.stance('masculino', 'parado', null)).toEqual({ anim: 'parado', frozen: false });
