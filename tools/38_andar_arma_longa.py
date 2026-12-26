@@ -1,7 +1,8 @@
 """O andar e o parado de arma longa em PixMiniMax (1 geração por direção; só com o ok de kaleu, um job por vez).
 
 O andar parte, em cada direção, do primeiro quadro do andar que kaleu corrigiu e aprovou (assets/armas/poses/masculino/rifle/andando);
-o parado parte e volta para a pose com a mesma empunhadura (assets/armas/poses/masculino/rifle).
+o parado parte e volta para a pose com a mesma empunhadura (assets/armas/poses/masculino/rifle);
+a mira vai dessa pose até a de tiro (assets/armas/poses/masculino/mira-vazia).
 Uso: python3 tools/38_andar_arma_longa.py <direções> [animação]
 """
 import base64
@@ -29,28 +30,46 @@ TEXTS = {
         "keep the bent position they start in and give softly with the torso, relaxed, the arms do not drop, feet planted on the ground, empty "
         "hands, no object, nothing on his back"
     ),
+    # Vai da empunhadura até a mira; o último quadro é a pose de tiro, e a volta é a mesma animação de trás para a frente.
+    "mirando-arma-longa": (
+        "feet planted on the ground, in one smooth natural motion he raises both arms from the waist up to a shoulder-level aiming position and "
+        "holds it: the right hand comes up beside his cheek, the left hand reaches forward at the same height, the head leans in to aim, the "
+        "shoulders firm up, both hands move together keeping the same distance, empty hands, no object, nothing on his back"
+    ),
 }
 TEXT = TEXTS[NAME]
 STILL = NAME.startswith("parado")
+AIM = NAME.startswith("mirando")
 character = json.load(open(os.path.join(armas.HERE, "personagens.json")))["masculino"]["character_id"]
 BASE = os.path.join(armas.DIR, "poses", "masculino")
 state = armas.load()
 entry = state.setdefault(NAME, {"done": []})
 info = call("GET", f"/characters/{character}")
 side = info["size"]["width"]
+
+
+def padded(path):
+    """A imagem no meio de um quadro do tamanho da tela do personagem, no formato da API."""
+    img = Image.open(path).convert("RGBA")
+    canvas = Image.new("RGBA", (side, side))
+    canvas.paste(img, ((side - img.width) // 2, (side - img.height) // 2))
+    raw = io.BytesIO()
+    canvas.save(raw, "PNG")
+    return {"type": "base64", "base64": base64.b64encode(raw.getvalue()).decode(), "format": "png"}
+
+
 for d in sys.argv[1].split(","):
     if d in entry["done"]:
         continue
-    first = Image.open(os.path.join(BASE, "rifle", d + ".png") if STILL else os.path.join(BASE, "rifle", "andando", d, "0.png")).convert("RGBA")
-    canvas = Image.new("RGBA", (side, side))
-    canvas.paste(first, ((side - first.width) // 2, (side - first.height) // 2))
-    raw = io.BytesIO()
-    canvas.save(raw, "PNG")
+    walk = os.path.join(BASE, "rifle", "andando", d, "0.png")
+    start = padded(os.path.join(BASE, "rifle", d + ".png") if STILL or AIM else walk)
     before = armas.icons.balance()
     req = {"character_id": character, "mode": "pixminimax", "action_description": TEXT, "animation_name": NAME, "frame_count": 8, "directions": [d],
-           "custom_start_frame": {"type": "base64", "base64": base64.b64encode(raw.getvalue()).decode(), "format": "png"}, "keep_first_frame": False}
+           "custom_start_frame": start, "keep_first_frame": False}
     if STILL:
         req["end_frame"] = req["custom_start_frame"]  # volta ao começo, para repetir sem pulo
+    if AIM:
+        req["end_frame"] = padded(os.path.join(BASE, "mira-vazia", d + ".png"))
     if entry.get("id"):
         req["animation_group_id"] = entry["id"]
     r = call("POST", "/characters/animations", req)

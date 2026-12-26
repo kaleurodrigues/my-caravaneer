@@ -29,31 +29,6 @@
    "seed": 1
   }
  },
- "teste-mosin": {
-  "character_id": "e6968f73-e5b1-4fd8-a590-a2b3dd9b1134",
-  "seed": 1,
-  "start": 4405.0,
-  "animations": {
-   "andando": {
-    "done": [
-     "south",
-     "south-east",
-     "east",
-     "north-east",
-     "north"
-    ],
-    "id": "a2f974f0-869d-4fdf-8731-d27781409fab"
-   },
-   "parado": {
-    "done": [
-     "south",
-     "south-east",
-     "east"
-    ],
-    "id": "ba71dcb0-9c2f-49b7-8c52-17bbabc19c16"
-   }
-  }
- },
  "itens": {
   "masculino": {
    "mosin-nagant": {
@@ -80,30 +55,6 @@
    }
   }
  },
- "andando-rifle-skeleton": {
-  "done": [
-   "south-east",
-   "south",
-   "east",
-   "north-east",
-   "north"
-  ],
-  "id": "d252e675-c10f-4d49-9215-e90e1faea0e4"
- },
- "andando-rifle-2": {
-  "done": [
-   "south",
-   "east"
-  ],
-  "id": "c959343e-349a-43f4-84cb-be10967261c4"
- },
- "andando-empunhadura": {
-  "done": [
-   "south",
-   "east"
-  ],
-  "id": "56bfe80e-7af9-4cd4-9b9f-22f532e873ad"
- },
  "andando-arma-longa": {
   "done": [
    "south",
@@ -123,5 +74,15 @@
    "north"
   ],
   "id": "7830b7c7-3ba7-4982-83e2-b5038478599a"
+ },
+ "mirando-arma-longa": {
+  "done": [
+   "south",
+   "south-east",
+   "east",
+   "north-east",
+   "north"
+  ],
+  "id": "946e4c27-b7ba-45cc-92db-6ca8ccbd5c7d"
  }
 }
