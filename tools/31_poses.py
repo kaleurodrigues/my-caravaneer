@@ -67,12 +67,44 @@ POSES = {
               "horizontal bar. The hands are empty."),
 }
 
+# As poses do golpe com cada arma saem das do taco, trocando só ele: o corpo não muda, e tools/40 separa a arma por diferença.
+SWAP = ("Replace only the wooden baseball bat with {}. The new item is held exactly like the bat was: same right fist, same grip point, same direction, same "
+        "angle, about the same length. Everything else stays exactly the same: same man, same underwear, same feet, same head, same arms and hands. The left "
+        "hand stays empty. Only one item, dark outline, strong contrast, crisp detail.")
+ARMS = {
+    "cano": "a straight thick rusty metal pipe, grey steel with orange rust stains, a bright highlight along it and a wider threaded collar at the far end",
+    "machadinha": "a small hatchet: brown wooden handle, worn grey steel axe head at the far end with a bright sharp edge facing the way of the blow",
+    "faca-grande": "a big survival knife, about two thirds of the length of the bat: dark green ribbed grip hidden in the fist, long wide pointed shiny steel blade",
+    "faca-pequena": "a small pocket knife, only one third of the length of the bat: black handle with steel ends in the fist, short shiny pointed blade",
+    "pe-de-cabra": "a bright red crowbar: straight thin red shaft, curved bare steel claw at the far end",
+    "martelo": "a claw hammer, a little shorter than the bat: brown wooden handle, dark steel hammer head across the far end with a bright highlight",
+    "marreta": "a heavy sledgehammer: thick brown wooden handle, big square grey steel block head across the far end with chipped edges",
+    "maca-osso": "a primitive club made of one big pale yellow bone: dark leather straps around the grip, big knobby double bone end at the far end",
+    "cutelo": "a wide meat cleaver, about two thirds of the length of the bat: brown wooden handle in the fist, big rectangular steel blade with rust stains, sharp "
+              "edge facing the way of the blow",
+    "facao": "a long machete: handle wrapped in light cloth in the fist, long wide worn steel blade with a bright edge",
+    "porrete-grande": "a big heavy dark brown wooden club, much thicker toward the far end, studded with grey iron nails",
+    "maca-medieval": "a medieval flanged mace: dark metal handle, flanged iron head at the far end with bright edges",
+    "maca-espinhos": "a spiked mace: dark wooden handle, round rusty iron ball covered in long spikes at the far end",
+    "machado-bombeiro": "a fire axe: long brown wooden handle, bright red axe head at the far end with a shiny steel edge facing the way of the blow",
+    "machadinha-ritual": "a tribal tomahawk: wooden handle wrapped in leather, white feathers with dark tips hanging below the grey axe head at the far end",
+    "cimitarra": "a scimitar: golden hilt in the fist, wide curved pale steel blade with a bright edge",
+    "dao": "a Chinese dao saber: wooden hilt with a small red tassel in the fist, wide bright curved steel blade",
+    "espada-longa": "a medieval longsword, a little longer than the bat: dark hilt with a straight crossguard at the fist, straight double-edged bright steel blade",
+    "katana": "a katana, a little longer than the bat: dark blue and gold wrapped hilt in the fist, small round guard, slim slightly curved bright steel blade",
+}
+for gun, look in ARMS.items():
+    for moment in ("golpe-erguido", "golpe-acerto"):
+        POSES[f"{moment}-com-{gun}"] = SWAP.format(look)
+
 
 def pose(body, name, seed):
     before = armas.icons.balance()
     source = armas.load()["poses"][f"{body}/rifle"]["character_id"] if name in ("mira", "mira-com-rifle", "golpe-erguido-com-taco", "pistola-com-arma") else bodies[body]["character_id"]
     if name == "golpe-acerto-com-taco":
         source = armas.load()["poses"][f"{body}/golpe-erguido-com-taco"]["character_id"]
+    if name.startswith("golpe-") and name.split("-com-")[-1] in ARMS:
+        source = armas.load()["poses"][f"{body}/{name.split('-com-')[0]}-com-taco"]["character_id"]
     if name in ("golpe-erguido", "golpe-acerto"):
         source = armas.load()["poses"][f"{body}/{name}-com-taco"]["character_id"]
     if name == "pistola":

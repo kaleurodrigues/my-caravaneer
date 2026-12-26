@@ -136,9 +136,20 @@ STRIKE = "golpe-uma-mao-2"
 BAT = [(0, 0, 0), (88, 44, 28), (133, 72, 44), (178, 104, 62), (205, 136, 88)]
 
 
-def struck_bat(body, d, pose):
-    """O taco das poses de referência (com o taco menos sem ele), nas cores do item."""
-    armed, bare = (Image.open(os.path.join(ROOT, "assets", "armas", "poses", body, n, d + ".png")).convert("RGBA") for n in (pose + "-com-taco", pose))
+def item_colors(body, gun):
+    """As cores do item parado, para a arma não mudar de cor ao bater."""
+    seen = {}
+    for d in DIRS:
+        img = Image.open(os.path.join(ROOT, "assets", "armas", "itens", body, gun, "rotacoes", d + ".png")).convert("RGBA")
+        for p in img.getdata():
+            if p[3] > 127:
+                seen[p[:3]] = seen.get(p[:3], 0) + 1
+    return [c for c, n in seen.items() if n > 1]
+
+
+def struck(body, d, pose, gun):
+    """A arma das poses do golpe (com ela menos sem ela), nas cores do item."""
+    armed, bare = (Image.open(os.path.join(ROOT, "assets", "armas", "poses", body, n, d + ".png")).convert("RGBA") for n in (pose + "-com-" + gun, pose))
     left = set()
     for y in range(armed.height):
         for x in range(armed.width):
@@ -146,6 +157,7 @@ def struck_bat(body, d, pose):
             if a[3] > 127 and (b[3] < 128 or sum(abs(a[i] - b[i]) for i in range(3)) > 40):
                 left.add((x, y))
     out, off = Image.new("RGBA", (128, 128)), (128 - armed.width) // 2
+    colors = None if gun == "taco" else item_colors(body, gun)
     while left:
         todo, part = [left.pop()], []
         while todo:
@@ -158,15 +170,23 @@ def struck_bat(body, d, pose):
         if len(part) >= 7:
             for x, y in part:
                 light = sum(armed.getpixel((x, y))[:3]) / 3
+                if colors:
+                    p = armed.getpixel((x, y))
+                    rim = any(armed.getpixel(q)[3] < 128 for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+                    if rim and light < 125:  # o contorno das poses é claro demais perto do resto do jogo
+                        out.putpixel((x + off, y + off), (18, 14, 14, 255))
+                    else:
+                        out.putpixel((x + off, y + off), min(colors, key=lambda c: sum((c[i] - p[i]) ** 2 for i in range(3)) + (sum(c) - sum(p[:3])) ** 2 / 3) + (255,))
+                    continue
                 out.putpixel((x + off, y + off), BAT[0 if light < 60 else 1 if light < 100 else 2 if light < 140 else 3 if light < 175 else 4] + (255,))
     return out
 
 
-def strike(frames, items, body, anim, d):
-    """No golpe, só os quadros 0 (erguido) e 8 (acerto) vão para o jogo, com o taco das poses."""
+def strike(frames, items, body, anim, d, gun):
+    """No golpe, só os quadros 0 (erguido) e 8 (acerto) vão para o jogo, com a arma das poses."""
     out = list(frames)
     for i, pose in ((0, "golpe-erguido"), (len(frames) - 1, "golpe-acerto")):
-        out[i] = struck_bat(body, d, pose)
+        out[i] = struck(body, d, pose, gun)
         if d == "south" and i == 0:  # de frente, o taco erguido passa por trás do cabelo
             hair = Image.open(sorted(glob.glob(os.path.join(glob.glob(os.path.join(items, "hair-*"))[0], "animations", anim + "-????????", d, "*.png")))[0]).convert("RGBA")
             for y in range(128):
@@ -322,7 +342,9 @@ def complete(img, source, extra):
 
 if __name__ == "__main__":
     body, gun, anim = sys.argv[1:4]
-    src = glob.glob(os.path.join(ROOT, "assets", "personagens", body, "equipamento", "extraido", "items", f"*-{gun}-????????", "animations", anim + "-????????"))[0]
+    # O golpe vem das poses: não precisa ter sido vestido, e a pasta do taco só dá a contagem dos quadros.
+    dressed = "taco" if anim == STRIKE else gun
+    src = glob.glob(os.path.join(ROOT, "assets", "personagens", body, "equipamento", "extraido", "items", f"*-{dressed}-????????", "animations", anim + "-????????"))[0]
     for d in DIRS:
         frames = [Image.open(f).convert("RGBA") for f in sorted(glob.glob(os.path.join(src, d, "*.png")))]
         frames = [erase(f, LOOSE.get((gun, anim, d, i), 0)) for i, f in enumerate(frames)]
@@ -346,7 +368,7 @@ if __name__ == "__main__":
         if (gun, anim, d) in REHAND:
             frames = rehand(frames, items, gun, anim, d)
         if anim == STRIKE:
-            frames = strike(frames, items, body, anim, d)
+            frames = strike(frames, items, body, anim, d, gun)
         if anim == AIM:
             frames = aim(frames, body, gun, d)
             if d == "north":
