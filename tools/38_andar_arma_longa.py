@@ -49,6 +49,13 @@ TEXTS = {
         "the arm straightens at the moment of impact, the torso twists and leans into the blow, the weight moves to the front foot, the left arm "
         "pulls back for balance, then he holds the final position, feet stay on the ground, empty hands, no object"
     ),
+    # Do braço caído até a mira de uma mão. Guarda também o primeiro quadro (9 ao todo).
+    "atirando-pistola": (
+        "slow motion, calm and controlled: he raises his right arm forward until it is fully stretched out in front of him at shoulder height, as if "
+        "pointing at something straight ahead, the right hand stays a closed fist, the head turns to look along the arm, the left arm stays relaxed "
+        "beside his body. He keeps facing the same direction the whole time, his body never turns around, the feet never move. Every frame is a "
+        "clean sharp drawing of the whole body, no motion blur, no smear, no trail, no speed lines, no effects, empty hands, no object"
+    ),
 }
 TEXT = TEXTS[NAME]
 STILL = NAME.startswith("parado")
@@ -56,6 +63,7 @@ AIM = NAME.startswith("mirando")
 STRIKE = NAME.startswith("golpe")
 character = json.load(open(os.path.join(armas.HERE, "personagens.json")))["masculino"]["character_id"]
 BASE = os.path.join(armas.DIR, "poses", "masculino")
+ROOT_ROT = os.path.join(armas.HERE, "..", "assets", "personagens", "masculino", "equipamento", "extraido", "bare", "rotations")
 state = armas.load()
 entry = state.setdefault(NAME, {"done": []})
 info = call("GET", f"/characters/{character}")
@@ -80,6 +88,10 @@ for d in sys.argv[1].split(","):
     before = armas.icons.balance()
     req = {"character_id": character, "mode": "pixminimax", "action_description": TEXT, "animation_name": NAME, "frame_count": 8, "directions": [d],
            "custom_start_frame": start, "keep_first_frame": False}
+    if NAME == "atirando-pistola":
+        req["keep_first_frame"] = True
+        req["custom_start_frame"] = padded(os.path.join(ROOT_ROT, d + ".png"))
+        req["end_frame"] = padded(os.path.join(BASE, "pistola", d + ".png"))
     if STRIKE:
         req["keep_first_frame"] = True
         req["custom_start_frame"] = padded(os.path.join(BASE, "golpe-erguido", d + ".png"))

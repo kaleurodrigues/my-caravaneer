@@ -39,6 +39,14 @@
   "masculino/golpe-acerto": {
    "character_id": "eebc39d8-fb68-4ba0-bef4-3db1294ddeef",
    "seed": 1
+  },
+  "masculino/pistola-com-arma": {
+   "character_id": "84e36a6f-c42b-45d4-9f53-e0648209fc4d",
+   "seed": 1
+  },
+  "masculino/pistola": {
+   "character_id": "815c365a-adee-4bda-ad53-065ff9060f85",
+   "seed": 1
   }
  },
  "itens": {
@@ -186,5 +194,15 @@
    "north-east"
   ],
   "id": "63e60658-a602-4065-9ca6-32784b764a8c"
+ },
+ "atirando-pistola": {
+  "done": [
+   "south",
+   "south-east",
+   "east",
+   "north-east",
+   "north"
+  ],
+  "id": "073f216a-7b52-4908-ab1a-fa8534fa8d03"
  }
 }
