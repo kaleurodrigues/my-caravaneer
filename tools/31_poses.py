@@ -17,6 +17,17 @@ from pixellab import call, download, wait_job  # noqa: E402
 armas = importlib.import_module("30_armas")
 bodies = json.load(open(os.path.join(armas.HERE, "personagens.json")))
 POSES = {
+    # Golpe de arma branca com uma mão, a direita: erguido e acertando. O taco é só referência, como o rifle da mira.
+    "golpe-erguido-com-taco": ("Same man, same body, same size, same place, same plain white underwear. He is about to strike straight ahead in "
+                               "the direction he faces with a wooden baseball bat held in his right hand only: right arm raised, elbow bent "
+                               "beside his head, right fist above his right shoulder gripping the handle, the bat pointing up and back behind "
+                               "his head. His left arm is bent in front of his chest for balance, left hand empty. Torso twisted back a little, "
+                               "knees slightly bent, one foot forward, eyes on the target ahead. Only one bat, held by the right hand."),
+    "golpe-acerto-com-taco": ("Same man, same body, same size, same place, same bat, the next moment of the same strike. He has just swung the "
+                              "bat down and forward with his right hand only: right arm stretched forward in the direction he faces at chest "
+                              "height, right fist gripping the handle, the bat pointing straight ahead away from his body at the point of impact. "
+                              "Torso turned and leaning forward into the blow, weight on the front foot, left arm pulled back beside his ribs, "
+                              "left hand empty. Only one bat, held by the right hand."),
     # Mira em dois passos: com o rifle desenhado, para as mãos saírem certas, e depois sem ele. O rifle não vai para o jogo.
     "mira-com-rifle": ("Same man, same body, same size, same feet, same place, same plain white underwear. He now aims a long wooden hunting "
                        "rifle straight ahead in the direction he faces, ready to shoot: the wooden butt pressed against his right shoulder, cheek "
@@ -45,7 +56,9 @@ POSES = {
 
 def pose(body, name, seed):
     before = armas.icons.balance()
-    source = armas.load()["poses"][f"{body}/rifle"]["character_id"] if name in ("mira", "mira-com-rifle") else bodies[body]["character_id"]
+    source = armas.load()["poses"][f"{body}/rifle"]["character_id"] if name in ("mira", "mira-com-rifle", "golpe-erguido-com-taco") else bodies[body]["character_id"]
+    if name == "golpe-acerto-com-taco":
+        source = armas.load()["poses"][f"{body}/golpe-erguido-com-taco"]["character_id"]
     if name == "mira-vazia":
         source = armas.load()["poses"][f"{body}/mira-com-rifle"]["character_id"]
     r = call("POST", "/create-character-state", {"character_id": source, "edit_description": POSES[name],

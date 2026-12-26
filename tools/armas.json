@@ -23,6 +23,14 @@
   "masculino/mira-vazia": {
    "character_id": "9950c2dc-419e-4075-be92-a19ac30ab0df",
    "seed": 1
+  },
+  "masculino/golpe-erguido-com-taco": {
+   "character_id": "9fed0725-d2fa-42ab-81f9-9d1960924b45",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-taco": {
+   "character_id": "bc5ddaab-975d-44bf-a007-431b35b09719",
+   "seed": 1
   }
  },
  "itens": {
