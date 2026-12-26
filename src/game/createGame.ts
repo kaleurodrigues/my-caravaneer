@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { gameEvents } from './events';
+import { BattleScene } from './scenes/BattleScene';
 import { BootScene } from './scenes/BootScene';
 import { CampScene } from './scenes/CampScene';
 import { MainMenuScene } from './scenes/MainMenuScene';
@@ -19,20 +20,20 @@ export function createGame(parent: HTMLElement): Phaser.Game {
       width: parent.clientWidth || 1280,
       height: parent.clientHeight || 720,
     },
-    scene: [BootScene, MainMenuScene, WorldScene, CampScene, TownScene],
+    scene: [BootScene, MainMenuScene, WorldScene, CampScene, TownScene, BattleScene],
   });
 
   const off = gameEvents.on('change-scene', (key) => {
-    // O mapa dorme enquanto o acampamento ou a cidade está aberta: na volta, zoom e posição são os mesmos.
-    if (key === 'Camp' || key === 'Town') {
+    const over = ['Camp', 'Town', 'Battle'] as const;
+    // O mapa dorme enquanto o acampamento, a cidade ou o campo está aberto: na volta, zoom e posição são os mesmos.
+    if (over.some((k) => k === key)) {
       if (game.scene.isActive('World')) game.scene.sleep('World');
-      game.scene.stop(key === 'Camp' ? 'Town' : 'Camp');
+      for (const other of over) if (other !== key) game.scene.stop(other);
       game.scene.start(key);
       return;
     }
     if (key === 'World' && game.scene.isSleeping('World')) {
-      game.scene.stop('Camp');
-      game.scene.stop('Town');
+      for (const other of over) game.scene.stop(other);
       game.scene.wake('World');
       return;
     }

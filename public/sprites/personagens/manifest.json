@@ -25,31 +25,60 @@
      "frameHeight": 88,
      "frames": 8,
      "footY": 74
+    },
+    "parado-arma-longa": {
+     "frameWidth": 88,
+     "frameHeight": 88,
+     "frames": 8,
+     "footY": 74
+    },
+    "andando-arma-longa": {
+     "frameWidth": 88,
+     "frameHeight": 88,
+     "frames": 8,
+     "footY": 74
     }
    },
    "layers": {
     "corpo": {
      "base": {
       "andando": "masculino/corpo-base-andando.png",
-      "parado": "masculino/corpo-base-parado.png"
+      "parado": "masculino/corpo-base-parado.png",
+      "parado-arma-longa": "masculino/corpo-base-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/corpo-base-andando-arma-longa.png"
      }
     },
     "calca": {
      "inicial": {
       "andando": "masculino/calca-inicial-andando.png",
-      "parado": "masculino/calca-inicial-parado.png"
+      "parado": "masculino/calca-inicial-parado.png",
+      "parado-arma-longa": "masculino/calca-inicial-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/calca-inicial-andando-arma-longa.png"
      }
     },
     "cabelo": {
      "curto": {
       "andando": "masculino/cabelo-curto-andando.png",
-      "parado": "masculino/cabelo-curto-parado.png"
+      "parado": "masculino/cabelo-curto-parado.png",
+      "parado-arma-longa": "masculino/cabelo-curto-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/cabelo-curto-andando-arma-longa.png"
      }
     },
     "camisa": {
      "inicial": {
       "andando": "masculino/camisa-inicial-andando.png",
-      "parado": "masculino/camisa-inicial-parado.png"
+      "parado": "masculino/camisa-inicial-parado.png",
+      "parado-arma-longa": "masculino/camisa-inicial-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/camisa-inicial-andando-arma-longa.png"
+     }
+    },
+    "maos": {
+     "mosin-nagant": {
+      "parado-arma-longa": "masculino/maos-mosin-nagant-parado-arma-longa.png",
+      "andando-arma-longa": "masculino/maos-mosin-nagant-andando-arma-longa.png"
+     },
+     "besta": {
+      "andando-arma-longa": "masculino/maos-besta-andando-arma-longa.png"
      }
     }
    }

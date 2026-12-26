@@ -3373,3 +3373,47 @@ body,
 .market-wip-note strong {
   color: #f2c14e;
 }
+/* Campo de batalha de teste (menu Dev). */
+.battle-test {
+  position: absolute;
+  top: 6.6rem;
+  left: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 15rem;
+  padding: 0.7rem 0.8rem;
+  font-family: monospace;
+  color: var(--sand);
+  background: rgba(30, 50, 52, 0.92);
+  border: 2px dashed #4fa3a5;
+  pointer-events: auto;
+}
+.battle-test label:not(.battle-check) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.battle-test small {
+  opacity: 0.75;
+}
+.battle-turn {
+  display: flex;
+  gap: 0.5rem;
+}
+.battle-turn button {
+  flex: 1;
+}
+.battle-ap {
+  display: flex;
+  gap: 3px;
+  margin-top: 0.25rem;
+}
+.battle-ap i {
+  flex: 1;
+  height: 8px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.battle-ap i.on {
+  background: #f2c14e;
+}

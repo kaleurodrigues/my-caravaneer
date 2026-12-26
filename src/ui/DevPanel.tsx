@@ -7,7 +7,7 @@ import { SETTLEMENT_LABELS, SETTLEMENT_TYPES, type SettlementType } from '../gam
  * Atalhos de desenvolvimento no mapa-múndi. Só é montado com import.meta.env.DEV,
  * então não entra na versão publicada. Abre e fecha com a tecla F2.
  */
-export function DevPanel({ session }: { session: WorldSession }) {
+export function DevPanel({ session, onBattle }: { session: WorldSession; onBattle: () => void }) {
   const [open, setOpen] = useState(false);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   useEffect(() => session.subscribe(rerender), [session]);
@@ -89,6 +89,9 @@ export function DevPanel({ session }: { session: WorldSession }) {
       )}
       <button className="menu-button small" onClick={() => session.revealAll()}>
         Revelar o mapa
+      </button>
+      <button className="menu-button small" onClick={onBattle}>
+        Campo de batalha
       </button>
       <small>F2 abre e fecha</small>
     </div>

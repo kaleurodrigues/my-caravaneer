@@ -52,7 +52,7 @@ export interface WorldHover {
   kind: string | null;
 }
 
-export type SceneKey = 'MainMenu' | 'World' | 'Camp' | 'Town';
+export type SceneKey = 'MainMenu' | 'World' | 'Camp' | 'Town' | 'Battle';
 
 type Handler<T> = (payload: T) => void;
 

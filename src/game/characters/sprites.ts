@@ -137,7 +137,23 @@ export class CharacterSprites {
     return LAYER_ORDER.some((slot) => this.manifest.still?.includes(`${a.body}/${options[slot]}`));
   }
 
-  /** Desenha o personagem com os pés em (x, y), vestindo `equipment` (a roupa inicial, se não vier). */
+  /** Armas do corpo que já têm desenho nas mãos: opção -> animações. */
+  hands(body: BodyType): Record<string, Record<string, string>> {
+    return this.manifest.bodies[body].layers.maos ?? {};
+  }
+
+  /**
+   * A animação que combina com o que está nas mãos: a de arma longa, se a arma foi feita para ela. Quando
+   * falta o parado da arma, vale o primeiro quadro do andar (`frozen`).
+   */
+  stance(body: BodyType, anim: 'parado' | 'andando', hands: string | null): { anim: string; frozen: boolean } {
+    const has = hands ? this.hands(body)[hands] : undefined;
+    if (!has) return { anim, frozen: false };
+    for (const name of [`${anim}-arma-longa`, anim]) if (has[name]) return { anim: name, frozen: false };
+    return has['andando-arma-longa'] ? { anim: 'andando-arma-longa', frozen: true } : { anim, frozen: false };
+  }
+
+  /** Desenha o personagem com os pés em (x, y), vestindo `equipment` (a roupa inicial, se não vier) e, se vier, com `hands` nas mãos. */
   draw(
     ctx: CanvasRenderingContext2D,
     a: Appearance,
@@ -148,6 +164,7 @@ export class CharacterSprites {
     y: number,
     scale: number,
     equipment: Equipment = START_EQUIPMENT,
+    hands?: string | null,
   ): void {
     const info = this.animation(a.body, anim);
     const source = this.manifest.mirrored[dir] ?? dir;
@@ -156,6 +173,7 @@ export class CharacterSprites {
     const { frameWidth: w, frameHeight: h } = info;
     const footY = info.footY ?? h;
     const options = layerOptions(a, equipment);
+    if (hands !== undefined) options.maos = hands;
     // As animações vêm sempre do PixelLab; peça que ainda não tem a sua deixa o personagem parado.
     const f = this.isStill(a, equipment) ? 0 : frame % info.frames;
 

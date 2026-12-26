@@ -54,6 +54,8 @@ export abstract class IsoScene extends Phaser.Scene {
   private chosenZoom: number | null = null;
   /** Abre sempre no zoom mais distante, em vez de lembrar o último escolhido. */
   protected opensFar = false;
+  /** Cena sempre clara, seja qual for a hora. */
+  protected daylight = false;
   /** Ponto da tela que fica parado enquanto o zoom anda. */
   private zoomAnchor = { x: 0, y: 0 };
   private night!: Phaser.GameObjects.Rectangle;
@@ -112,9 +114,14 @@ export abstract class IsoScene extends Phaser.Scene {
     // A janela foi para uma tela com outra escala.
     if (window.devicePixelRatio !== this.dpr && this.fitResolution()) this.layout();
     this.stepZoom(Math.min(delta, 100) / 1000);
-    this.night.setFillStyle(0x1c1030, this.session.sky.darkness);
+    this.night.setFillStyle(0x1c1030, this.daylight ? 0 : this.session.sky.darkness);
     this.drawPlayer(Math.floor((time / 1000) * PLAYER_FPS));
     this.updateGround();
+  }
+
+  /** Se o botão está sendo solto depois de arrastar o mapa. */
+  protected get dragged(): boolean {
+    return !!this.drag?.moved;
   }
 
   /** Põe um objeto (com a sombra) no chão da casa (tx, ty). */

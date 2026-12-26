@@ -93,7 +93,8 @@ describe('equipamento', () => {
     const { bodies, still } = JSON.parse(readFileSync('public/sprites/personagens/manifest.json', 'utf8'));
     for (const body of ['masculino', 'feminino'])
       for (const { worn } of ITEMS)
-        if (worn) expect(Object.keys(bodies[body].layers[worn.layer][worn.option]).sort()).toEqual(still.includes(`${body}/${worn.option}`) ? ['parado'] : ['andando', 'parado']);
+        // Além destas, a peça pode ter as animações de arma longa.
+        if (worn) expect(Object.keys(bodies[body].layers[worn.layer][worn.option])).toEqual(expect.arrayContaining(still.includes(`${body}/${worn.option}`) ? ['parado'] : ['andando', 'parado']));
   });
 
   it('a roupa desenhada no corpo segue o equipamento', () => {

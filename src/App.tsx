@@ -4,6 +4,8 @@ import { createGame } from './game/createGame';
 import { gameEvents } from './game/events';
 import { WorldSession, setActiveSession } from './game/world/session';
 import { SaveManager } from './save/saveManager';
+import { BattleField, setActiveBattle } from './game/battle/field';
+import { BattleHud } from './ui/BattleHud';
 import { CampHud } from './ui/CampHud';
 import { DevPanel } from './ui/DevPanel';
 import { GameOver } from './ui/GameOver';
@@ -14,9 +16,9 @@ import { WorldHud } from './ui/WorldHud';
 
 const saves = new SaveManager(window.localStorage);
 
-type Mode = 'loading' | 'menu' | 'world' | 'camp' | 'town';
+type Mode = 'loading' | 'menu' | 'world' | 'camp' | 'town' | 'battle';
 
-const SCENES = { menu: 'MainMenu', world: 'World', camp: 'Camp', town: 'Town' } as const;
+const SCENES = { menu: 'MainMenu', world: 'World', camp: 'Camp', town: 'Town', battle: 'Battle' } as const;
 
 export function App() {
   const gameParent = useRef<HTMLDivElement>(null);
@@ -29,6 +31,8 @@ export function App() {
   /** De onde o acampamento foi aberto, para voltar ao mesmo lugar. */
   const [campFrom, setCampFrom] = useState<'world' | 'town'>('world');
   const [generating, setGenerating] = useState(false);
+  /** Campo de batalha de teste, aberto pelo menu Dev. */
+  const [battle, setBattle] = useState<BattleField | null>(null);
 
   useEffect(() => {
     const off = gameEvents.on('ready', () => setMode((m) => (m === 'loading' ? 'menu' : m)));
@@ -78,6 +82,16 @@ export function App() {
     goTo('camp');
   };
 
+  /** Só em desenvolvimento: o campo onde se testa o movimento dos bonecos. O tempo não corre lá dentro. */
+  const openBattle = () => {
+    session?.stop();
+    const field = new BattleField();
+    // A cena lê o campo ativo ao começar, então ele vem antes da troca de cena.
+    setActiveBattle(field);
+    setBattle(field);
+    goTo('battle');
+  };
+
   // Clicar na localidade em que a caravana está, ou chegar a ela, abre o cenário dela.
   useEffect(
     () =>
@@ -115,8 +129,9 @@ export function App() {
         {mode === 'world' && session && <WorldHud session={session} onExit={exitToMenu} onCamp={openCamp} />}
         {mode === 'camp' && session && <CampHud session={session} back={campFrom === 'town' ? 'Voltar à cidade' : 'Voltar ao mapa'} onLeave={() => goTo(campFrom)} />}
         {mode === 'town' && session && <TownHud session={session} onCamp={openCamp} onLeave={() => goTo('world')} />}
+        {mode === 'battle' && battle && <BattleHud field={battle} onLeave={() => goTo('world')} />}
         {session && <GameOver session={session} checkpoints={() => saves.checkpoints(saveId)} onRestore={restore} onExit={exitToMenu} />}
-        {import.meta.env.DEV && mode === 'world' && session && <DevPanel session={session} />}
+        {import.meta.env.DEV && mode === 'world' && session && <DevPanel session={session} onBattle={openBattle} />}
       </div>
     </div>
   );
