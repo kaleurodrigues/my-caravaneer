@@ -1,4 +1,4 @@
-import type { LayerSlot } from '../characters/appearance';
+import type { BodyType, LayerSlot } from '../characters/appearance';
 import { CATALOG, type Caliber } from './catalog';
 
 /**
@@ -48,8 +48,11 @@ export interface Item {
   description: string;
   /** Campo do corpo em que vai, se for de vestir ou empunhar. */
   slot?: EquipSlot;
-  /** Desenho no corpo: camada e opção no manifesto dos personagens. Sem ele, o item ainda não pode ser equipado. */
-  worn?: { layer: LayerSlot; option: string };
+  /**
+   * Desenho no corpo: camada e opção no manifesto dos personagens. Sem ele, o item ainda não pode ser equipado.
+   * `bodies` diz para quais corpos já existe; sem ele, para todos.
+   */
+  worn?: { layer: LayerSlot; option: string; bodies?: readonly BodyType[] };
   /** Números do item, pelo nome com que aparecem na tela. */
   stats?: Readonly<Record<string, number | string>>;
   /** Arma: o calibre que ela usa. Munição: o calibre dela. */
@@ -74,8 +77,13 @@ export const itemById = (id: string | undefined): Item | undefined => (id === un
 /** Pode ser vestido ou empunhado: tem campo no corpo e desenho para o boneco. */
 export const wearable = (item: Item): item is Item & { slot: EquipSlot; worn: NonNullable<Item['worn']> } => item.slot !== undefined && item.worn !== undefined;
 
-/** Ainda em produção: vai no corpo, mas falta o desenho e a animação no boneco. A loja mostra e não vende. */
-export const inProgress = (item: Item): boolean => item.slot !== undefined && item.worn === undefined;
+/** Se o item já tem desenho neste corpo. */
+export const fitsBody = (item: Item, body: BodyType): boolean => !!item.worn && (!item.worn.bodies || item.worn.bodies.includes(body));
+/**
+ * Ainda em produção: vai no corpo, mas falta o desenho e a animação no boneco (em todos os corpos ou, se `body`
+ * vier, neste). A loja mostra e não vende.
+ */
+export const inProgress = (item: Item, body?: BodyType): boolean => item.slot !== undefined && !(body ? fitsBody(item, body) : item.worn);
 
 /** O que uma pessoa veste: campo -> id do item. */
 export type Equipment = Partial<Record<EquipSlot, string>>;

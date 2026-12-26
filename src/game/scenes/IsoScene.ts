@@ -167,9 +167,10 @@ export abstract class IsoScene extends Phaser.Scene {
     p.frame = frame;
     const tex = this.textures.get(PLAYER_KEY) as Phaser.Textures.CanvasTexture;
     const { appearance: look, equipment } = this.session.members[0];
-    const info = p.sprites.animation(look.body, 'parado');
+    const anim = p.sprites.pose(look.body, 'parado', equipment);
+    const info = p.sprites.animation(look.body, anim);
     tex.context.clearRect(0, 0, info.frameWidth, info.frameHeight);
-    p.sprites.draw(tex.context, look, 'parado', 'south-west', frame, info.frameWidth / 2, info.footY ?? info.frameHeight, 1, equipment);
+    p.sprites.draw(tex.context, look, anim, 'south-west', frame, info.frameWidth / 2, info.footY ?? info.frameHeight, 1, equipment);
     tex.refresh();
   }
 

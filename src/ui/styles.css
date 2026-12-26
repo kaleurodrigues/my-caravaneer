@@ -1476,7 +1476,7 @@ body,
   align-items: center;
 }
 .equip-figure {
-  width: 296px;
+  width: 328px;
   height: 288px;
   image-rendering: pixelated;
   background: radial-gradient(ellipse 45% 9% at 50% 92%, rgba(20, 10, 6, 0.55) 60%, transparent 62%);
@@ -1521,7 +1521,7 @@ body,
     gap: 0.4rem;
   }
   .equip-figure {
-    width: 222px;
+    width: 246px;
     height: 216px;
     margin: 0 -24px;
   }
@@ -2762,14 +2762,14 @@ body,
 }
 @container boneco (min-width: 640px) and (min-height: 480px) {
   .equip-screen .equip-figure {
-    width: 370px;
+    width: 410px;
     height: 360px;
     margin: 0 -44px;
   }
 }
 @container boneco (min-width: 800px) and (min-height: 540px) {
   .equip-screen .equip-figure {
-    width: 444px;
+    width: 492px;
     height: 432px;
     margin: 0 -40px;
   }
@@ -2779,7 +2779,7 @@ body,
 }
 @container boneco (min-width: 900px) and (min-height: 610px) {
   .equip-screen .equip-figure {
-    width: 518px;
+    width: 574px;
     height: 504px;
     margin: 0 -44px;
   }
@@ -3416,4 +3416,16 @@ body,
 }
 .battle-ap i.on {
   background: #f2c14e;
+}
+/* Armas nas mãos: ícones de 72 pontos, reduzidos sem serrilhar. */
+.item-icon.smooth {
+  image-rendering: auto;
+}
+.item-box.big .item-icon.smooth {
+  width: 72px;
+  height: 72px;
+}
+/* A arma pode passar por cima dos campos ao lado: ela não pode atrapalhar o clique neles. */
+.equip-figure {
+  pointer-events: none;
 }

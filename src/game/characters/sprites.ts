@@ -153,6 +153,11 @@ export class CharacterSprites {
     return has['andando-arma-longa'] ? { anim: 'andando-arma-longa', frozen: true } : { anim, frozen: false };
   }
 
+  /** A animação de quem veste `equipment`: com arma longa nas mãos, a de arma longa. */
+  pose(body: BodyType, anim: 'parado' | 'andando', equipment: Equipment = START_EQUIPMENT): string {
+    return this.stance(body, anim, wornLayers(equipment).maos ?? null).anim;
+  }
+
   /** Desenha o personagem com os pés em (x, y), vestindo `equipment` (a roupa inicial, se não vier) e, se vier, com `hands` nas mãos. */
   draw(
     ctx: CanvasRenderingContext2D,

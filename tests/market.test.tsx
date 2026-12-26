@@ -344,6 +344,10 @@ describe('itens em produção (WIP)', () => {
     expect(s.trade(wip.id, -1)).toBe(true);
     expect(s.state.money).toBeGreaterThan(90000);
     expect(s.trade('7.62x39-fmj', 1)).toBe(true);
+    // A Mosin já está pronta no homem, e continua bloqueada para a mulher.
+    expect(s.trade('mosin-nagant', 1)).toBe(true);
+    s.members[0].appearance.body = 'feminino';
+    expect(s.trade('mosin-nagant', 1)).toBe(false);
   });
 
   it('a loja mostra o cadeado e o aviso, e o clique não põe na cesta', () => {

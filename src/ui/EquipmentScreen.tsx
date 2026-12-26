@@ -14,9 +14,10 @@ import {
 } from '../game/characters/progress';
 import { SKILLS, STATUS, carryLimit, overloadAp, skillOf, statusOf, type SkillId } from '../game/characters/stats';
 import { DRAWBACKS } from '../game/characters/traits';
-import { EQUIP_SLOTS, cargoList, equipmentWeight, itemById, wearable, type EquipSlot, type Item } from '../game/items/items';
+import { EQUIP_SLOTS, cargoList, equipmentWeight, fitsBody, itemById, wearable, type EquipSlot, type Item } from '../game/items/items';
 import type { WorldSession } from '../game/world/session';
 import type { PlayerData } from '../save/saveManager';
+import { isSmallArt } from './productArt';
 import { AttributeName, HudButton, SkillAttributes } from './hudParts';
 
 interface Props {
@@ -28,7 +29,7 @@ interface Props {
 type Selection = { from: 'cargo'; id: string } | { from: 'slot'; slot: EquipSlot } | null;
 
 /** Parte do quadro do personagem que o boneco mostra, em pixels da arte. */
-const DOLL = { w: 74, h: 72, foot: 66 };
+const DOLL = { w: 82, h: 72, foot: 66 };
 /** Retrato: só a cabeça e os ombros. */
 const FACE = { w: 26, h: 24, foot: 61 };
 
@@ -37,7 +38,7 @@ const attributeLabel = (id: AttributeId) => ATTRIBUTES.find((a) => a.id === id)!
 const slotLabel = (id: EquipSlot) => EQUIP_SLOTS.find((s) => s.id === id)!.label;
 
 function ItemIcon({ item }: { item: Item }) {
-  return <img className="item-icon" src={`${import.meta.env.BASE_URL}sprites/itens/${item.id}.png`} alt="" />;
+  return <img className={`item-icon${isSmallArt(item.id) ? '' : ' smooth'}`} src={`${import.meta.env.BASE_URL}sprites/itens/${item.id}.png`} alt="" />;
 }
 
 /** Quadros por segundo da respiração, como no acampamento. */
@@ -60,7 +61,7 @@ function Figure({ sprites, member, view, dir, className, breathing = false }: {
     const paint = () => {
       const frame = breathing ? Math.floor((performance.now() / 1000) * BREATH_FPS) : 0;
       ctx.clearRect(0, 0, view.w, view.h);
-      sprites.draw(ctx, member.appearance, 'parado', dir, frame, view.w / 2, view.foot, 1, member.equipment);
+      sprites.draw(ctx, member.appearance, sprites.pose(member.appearance.body, 'parado', member.equipment), dir, frame, view.w / 2, view.foot, 1, member.equipment);
     };
     paint();
     if (!breathing) return;
@@ -257,7 +258,7 @@ export function EquipmentScreen({ session, onClose }: Props) {
   const member = members[memberIndex] ?? members[0];
   const worn = member.equipment ?? {};
   const overload = overloadAp(member);
-  const cargo = cargoList(session.items, filter).filter(({ item }) => wearable(item));
+  const cargo = cargoList(session.items, filter).filter(({ item }) => wearable(item) && fitsBody(item, member.appearance.body));
 
   const picked = selection && itemById(selection.from === 'cargo' ? selection.id : worn[selection.slot]);
   const selected = picked && wearable(picked) ? picked : undefined;

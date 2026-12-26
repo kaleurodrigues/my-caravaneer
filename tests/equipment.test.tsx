@@ -15,10 +15,11 @@ afterEach(cleanup);
 describe('equipamento', () => {
   it('todo item de vestir tem ícone, campo válido e desenho nos dois corpos', () => {
     const { bodies } = JSON.parse(readFileSync('public/sprites/personagens/manifest.json', 'utf8'));
-    expect(ITEMS.filter(wearable).map((i) => i.id)).toEqual(['camisa-lona', 'calca-lona']);
+    expect(ITEMS.filter(wearable).map((i) => i.id)).toEqual(['camisa-lona', 'calca-lona', 'besta', 'mosin-nagant']);
     for (const i of ITEMS.filter(wearable)) {
-      for (const b of ['masculino', 'feminino']) {
-        const file = bodies[b].layers[i.worn.layer][i.worn.option].parado;
+      for (const b of i.worn.bodies ?? ['masculino', 'feminino']) {
+        const art = bodies[b].layers[i.worn.layer][i.worn.option];
+        const file = art.parado ?? art['parado-arma-longa'];
         expect(existsSync(`public/sprites/personagens/${file}`)).toBe(true);
       }
       expect(existsSync(`public/sprites/itens/${i.id}.png`)).toBe(true);
@@ -94,7 +95,28 @@ describe('equipamento', () => {
     for (const body of ['masculino', 'feminino'])
       for (const { worn } of ITEMS)
         // Além destas, a peça pode ter as animações de arma longa.
-        if (worn) expect(Object.keys(bodies[body].layers[worn.layer][worn.option])).toEqual(expect.arrayContaining(still.includes(`${body}/${worn.option}`) ? ['parado'] : ['andando', 'parado']));
+        if (worn && (!worn.bodies || worn.bodies.includes(body as 'masculino'))) {
+          const need = still.includes(`${body}/${worn.option}`) ? ['parado'] : ['andando', 'parado'];
+          expect(Object.keys(bodies[body].layers[worn.layer][worn.option])).toEqual(expect.arrayContaining(worn.layer === 'maos' ? need.map((a) => `${a}-arma-longa`) : need));
+        }
+  });
+
+  it('a arma longa só serve no corpo que já tem o desenho dela', () => {
+    const as = (body: 'masculino' | 'feminino') => {
+      const s = new WorldSession(createNewGameState(), () => {});
+      s.members[0].appearance.body = body;
+      s.items['mosin-nagant'] = 1;
+      return s;
+    };
+    const man = as('masculino');
+    expect(man.equip(0, 'mosin-nagant')).toBe(true);
+    expect(man.members[0].equipment).toEqual({ ...START_EQUIPMENT, maos: 'mosin-nagant' });
+    expect(man.items['mosin-nagant']).toBeUndefined();
+    expect(man.unequip(0, 'maos')).toBe(true);
+    expect(man.items['mosin-nagant']).toBe(1);
+    const woman = as('feminino');
+    expect(woman.equip(0, 'mosin-nagant')).toBe(false);
+    expect(woman.items['mosin-nagant']).toBe(1);
   });
 
   it('a roupa desenhada no corpo segue o equipamento', () => {

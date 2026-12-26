@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { SUPPLY_WEIGHT, membersLoad, supplyUnits, type StockKey } from '../game/items/cargo';
 import { FOODS, FOOD_IDS, foodFacts } from '../game/items/foods';
 import { GOODS, GOOD_IDS } from '../game/items/goods';
-import { EQUIP_SLOTS, ITEM_KINDS, cargoList, wearable } from '../game/items/items';
+import { EQUIP_SLOTS, ITEM_KINDS, cargoList, fitsBody, wearable } from '../game/items/items';
 import { isSmallArt, productArt } from './productArt';
 import { TRANSPORTS, TRANSPORT_IDS, cartGain, countKind } from '../game/items/transports';
 import type { WorldSession } from '../game/world/session';
@@ -117,7 +117,7 @@ function entries(session: WorldSession): Entry[] {
     description: [
       `${ITEM_KINDS[item.kind]}. ${item.description}`,
       ...Object.entries(item.stats ?? {}).map(([label, value]) => `${label}: ${typeof value === 'number' ? value.toLocaleString('pt-BR') : value}.`),
-      wearable(item) ? `Vai no campo ${EQUIP_SLOTS.find((s) => s.id === item.slot)!.label}.` : item.slot ? 'Ainda não pode ser equipado.' : '',
+      wearable(item) && session.members.some((m) => fitsBody(item, m.appearance.body)) ? `Vai no campo ${EQUIP_SLOTS.find((s) => s.id === item.slot)!.label}.` : item.slot ? 'Ainda não pode ser equipado.' : '',
     ]
       .filter(Boolean)
       .join(' '),

@@ -1,7 +1,7 @@
 import type { Item } from './items';
 
 /**
- * Itens do Caravaneer 2, ainda sem arte (https://caravaneer2.fandom.com/wiki/Weapons e as páginas de
+ * Itens do Caravaneer 2, quase todos ainda sem desenho no boneco (https://caravaneer2.fandom.com/wiki/Weapons e as páginas de
  * munição, armadura, acessórios, recipientes, aparelhos, primeiros socorros, ferramentas e diversos).
  * Pesos e números de combate são os de lá. O preço das armas é um décimo do de lá e o dos acessórios e
  * geradores, um centésimo; o resto a wiki não traz, e é nosso: tudo ponto de partida do balanceamento.
@@ -127,9 +127,12 @@ const MELEE: Item[] = [
   melee('katana', 'Katana', 'Espada', 1, 40, 0, 60, 5776),
 ];
 
+/** Arma longa que já tem o desenho nas mãos (tools/43). Falta fazer o da mulher. */
+const inHands = (option: string): Item['worn'] => ({ layer: 'maos', option, bodies: ['masculino'] });
+
 const RANGED: Item[] = [
   gun('besta-de-mao', 'Besta de mão', 'Besta', 'virote', 1, 5, 60, 1.5, 90),
-  gun('besta', 'Besta', 'Besta', 'virote', 1, 7, 75, 3, 230),
+  gun('besta', 'Besta', 'Besta', 'virote', 1, 7, 75, 3, 230, { worn: inHands('besta') }),
   gun('besta-de-precisao', 'Besta de precisão', 'Besta', 'virote', 1, 9, 150, 3, 800, { rare: true }),
   gun('luger-p08', 'Luger P08', 'Pistola semiautomática', '9mm', 8, 5, 100, 0.871, 350),
   gun('glock-17', 'Glock 17', 'Pistola semiautomática', '9mm', 17, 6, 105, 0.625, 550),
@@ -140,7 +143,7 @@ const RANGED: Item[] = [
   gun('winchester-21', 'Winchester Model 21', 'Espingarda de dois canos', '12', 2, 4, 100, 2.863, 1200),
   gun('remington-870', 'Remington 870', 'Espingarda de repetição', '12', 5, 4, 95, 3.3, 2500),
   gun('aa-12', 'AA-12', 'Espingarda automática', '12', 20, 4, 100, 5.2, 9000, { rare: true }),
-  gun('mosin-nagant', 'Mosin-Nagant', 'Rifle de ferrolho', '7.62x54r', 5, 11, 105, 4, 750),
+  gun('mosin-nagant', 'Mosin-Nagant', 'Rifle de ferrolho', '7.62x54r', 5, 11, 105, 4, 750, { worn: inHands('mosin-nagant') }),
   gun('smle', 'SMLE', 'Rifle de ferrolho', '303', 10, 11, 104, 4, 850),
   gun('steyr-hs50', 'Steyr HS .50', 'Rifle de ferrolho', '50', 1, 11, 101, 12.4, 20000, { rare: true }),
   gun('m1-garand', 'M1 Garand', 'Rifle semiautomático', '30-06', 8, 10, 103, 4.31, 1000),

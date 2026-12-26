@@ -359,9 +359,10 @@ export class WorldScene extends Phaser.Scene {
     }
     const { appearance: look, equipment = START_EQUIPMENT } = this.session.members[0];
     // Peça sem caminhada do PixelLab: aparece com ela, mas sem mexer as pernas.
-    const anim = path && !w.sprites.isStill(look, equipment) ? 'andando' : 'parado';
+    const walking = !!path && !w.sprites.isStill(look, equipment);
+    const anim = w.sprites.pose(look.body, walking ? 'andando' : 'parado', equipment);
     const info = w.sprites.animation(look.body, anim);
-    const frame = anim === 'andando' ? Math.floor(w.time * WALKER_FPS) % info.frames : 0;
+    const frame = walking ? Math.floor(w.time * WALKER_FPS) % info.frames : 0;
     const drawn = `${anim}-${w.dir}-${frame}-${Object.values(equipment).join()}`;
     if (drawn === w.drawn) return;
     const first = !w.drawn;

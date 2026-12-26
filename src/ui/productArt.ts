@@ -1,9 +1,9 @@
-import { itemById, wearable } from '../game/items/items';
+import { itemById } from '../game/items/items';
 
 /** Ícones de 40 pontos, ampliados: os de vestir, tirados do boneco (tools/10_itens.py). Os outros têm 72. */
 export const isSmallArt = (id: string): boolean => {
   const item = itemById(id);
-  return !!item && wearable(item);
+  return item?.kind === 'roupa';
 };
 
 /** Desenho de um produto da carga ou da loja; sem nada, para as armaduras, que ainda não têm arte. */
