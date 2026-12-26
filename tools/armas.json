@@ -68,6 +68,82 @@
    "taco": {
     "item_id": "b58befa2-47c1-4913-98cd-2005bdfbad7c",
     "gestos": []
+   },
+   "machadinha": {
+    "item_id": "03122767-4e90-4ee1-9d76-9454359fca69",
+    "gestos": []
+   },
+   "faca-grande": {
+    "item_id": "846ab100-1ec1-4ce5-bfe3-70da3453474c",
+    "gestos": []
+   },
+   "cano": {
+    "item_id": "d47a442f-855c-4252-9ae5-8ccea0e3b504",
+    "gestos": []
+   },
+   "cutelo": {
+    "item_id": "dec476e9-eb0e-4d91-86d6-8fb1fadde03e",
+    "gestos": []
+   },
+   "facao": {
+    "item_id": "d515a1fa-d136-4372-ae88-5593e8e27806",
+    "gestos": []
+   },
+   "faca-pequena": {
+    "item_id": "1b32626e-db5a-4332-8b75-156204757539",
+    "gestos": []
+   },
+   "maca-osso": {
+    "item_id": "b71c00f6-e12e-452a-80ec-1314d9186ae2",
+    "gestos": []
+   },
+   "pe-de-cabra": {
+    "item_id": "e4639e07-95d4-41d3-94e4-426318f4f04a",
+    "gestos": []
+   },
+   "martelo": {
+    "item_id": "61c13696-100b-4cb7-be95-8e60713628f4",
+    "gestos": []
+   },
+   "marreta": {
+    "item_id": "c65d42af-72e9-4fcf-8fd7-d16a56a87b68",
+    "gestos": []
+   },
+   "maca-espinhos": {
+    "item_id": "b116c56c-5e9a-43aa-acf9-cee706fae9e3",
+    "gestos": []
+   },
+   "maca-medieval": {
+    "item_id": "6360fcea-207a-4150-b063-6ef46507b974",
+    "gestos": []
+   },
+   "porrete-grande": {
+    "item_id": "b35c7e23-aaf5-4ba0-bd30-cc6dec28bedc",
+    "gestos": []
+   },
+   "cimitarra": {
+    "item_id": "5dab4124-a089-4c78-a557-0ebf7a23a7ec",
+    "gestos": []
+   },
+   "dao": {
+    "item_id": "ace44661-3e8e-4f9b-85e6-65439e1e8b31",
+    "gestos": []
+   },
+   "espada-longa": {
+    "item_id": "20cc08fc-ef54-403c-b9ee-5b948c3ada93",
+    "gestos": []
+   },
+   "katana": {
+    "item_id": "59482b3f-862f-43c8-b22b-c1e3b76c2cd6",
+    "gestos": []
+   },
+   "machado-bombeiro": {
+    "item_id": "425e57b8-fc6e-466d-be13-16a6a169a003",
+    "gestos": []
+   },
+   "machadinha-ritual": {
+    "item_id": "157d1d73-0bb3-464f-9281-ac50568c2344",
+    "gestos": []
    }
   }
  },

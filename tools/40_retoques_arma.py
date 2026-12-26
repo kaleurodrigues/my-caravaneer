@@ -293,7 +293,7 @@ def complete(img, source, extra):
 
 if __name__ == "__main__":
     body, gun, anim = sys.argv[1:4]
-    src = glob.glob(os.path.join(ROOT, "assets", "personagens", body, "equipamento", "extraido", "items", f"*-{gun}-*", "animations", anim + "-????????"))[0]
+    src = glob.glob(os.path.join(ROOT, "assets", "personagens", body, "equipamento", "extraido", "items", f"*-{gun}-????????", "animations", anim + "-????????"))[0]
     for d in DIRS:
         frames = [Image.open(f).convert("RGBA") for f in sorted(glob.glob(os.path.join(src, d, "*.png")))]
         frames = [erase(f, LOOSE.get((gun, anim, d, i), 0)) for i, f in enumerate(frames)]
