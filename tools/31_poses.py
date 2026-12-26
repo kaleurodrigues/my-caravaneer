@@ -17,6 +17,11 @@ from pixellab import call, download, wait_job  # noqa: E402
 armas = importlib.import_module("30_armas")
 bodies = json.load(open(os.path.join(armas.HERE, "personagens.json")))
 POSES = {
+    # A primeira ("longa") foi recusada por kaleu: de frente os braços ficavam caídos. Esta copia a pose do rifle do tools/34.
+    "rifle": ("Same man, same body, same size, same feet, same place, same plain white underwear, only the arms change. He mimes carrying a "
+              "long rifle across the front of his body at waist height: both elbows bent, both forearms in front of the belly, no arm hangs "
+              "at his side. Right closed fist in front of his right hip, left fist in front of his body further forward and at the same "
+              "height, palm up as if supporting the barrel from below. The hands are empty, there is no object at all."),
     "longa": ("Same person, same size and same place, only the arms change: both arms bent in front of the belly with closed empty fists, "
               "the right fist close to the right hip, the left fist further forward at the same height, like someone gripping a "
               "horizontal bar. The hands are empty."),
@@ -42,10 +47,13 @@ def pose(body, name, seed):
 
 
 # Cada gesto começa na pose; o corpo anima no personagem de sempre, para a roupa dele poder ser vestida.
-HOLD = "both arms stay bent and both closed fists stay at the same height in front of the body the whole time, as if gripping a bar"
+HOLD = "both elbows stay bent with both empty hands in front of the waist, moving together with the torso, no object"
 ACTIONS = {
     "parado": f"standing still and breathing slowly, only the chest and shoulders move a little, feet planted, {HOLD}",
-    "andando": f"walking forward at a steady pace in place, legs stepping one after the other, {HOLD}, arms do not swing",
+    # Sem mandar as mãos ficarem paradas: isso travava o tronco, e kaleu teve de corrigir na web.
+    "andando": ("walking forward at a natural steady pace in place, legs stepping one after the other, the whole upper body bobs up and "
+                "down with every step, chest and shoulders sway a little, both arms stay bent in front of the waist and move together with "
+                "the torso, empty hands, no object, nothing on his back"),
     "atirando": f"feet planted, bracing, then one short sharp recoil: fists and shoulders jolt backwards and return to the start, {HOLD}",
 }
 

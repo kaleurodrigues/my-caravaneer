@@ -1,53 +1,18 @@
 {
  "poses": {
-  "masculino/longa": {
-   "character_id": "08b67d8d-d7e5-409c-afa4-dc4b6bc51062",
+  "masculino/rifle": {
+   "character_id": "300a06b3-5bbb-47f2-9062-c32e2b76e4b1",
    "seed": 1,
    "animations": {
-    "parado": {
-     "done": [
-      "east",
-      "south",
-      "south-east",
-      "north-east",
-      "north"
-     ],
-     "id": "2bd9616a-9329-4074-8796-1973f619f461",
-     "dressed": [
-      "calca-inicial",
-      "camisa-inicial",
-      "cabelo-curto"
-     ]
-    },
     "andando": {
      "done": [
+      "south-east",
       "east",
       "south",
-      "south-east",
       "north-east",
       "north"
      ],
-     "id": "452c5098-d8a7-4080-b1ec-e81db870775f",
-     "dressed": [
-      "calca-inicial",
-      "camisa-inicial",
-      "cabelo-curto"
-     ]
-    },
-    "atirando": {
-     "done": [
-      "east",
-      "south",
-      "south-east",
-      "north-east",
-      "north"
-     ],
-     "id": "8e9539d2-aa34-4a3b-af96-a15bd7d96e95",
-     "dressed": [
-      "calca-inicial",
-      "camisa-inicial",
-      "cabelo-curto"
-     ]
+     "id": "69fa7c4b-5bf9-41ce-aca4-a505c565f560"
     }
    }
   }
