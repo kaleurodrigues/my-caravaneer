@@ -20,7 +20,7 @@ GUIDE = os.path.join(one.ITEMS, "mosin-nagant-3")
 # arma -> comprimento no corpo (a Mosin tem 54) e onde fica o punho, da coronha à boca.
 GUNS = {
     "cano-serrado": (28, 0.27), "smle": (51, 0.32), "izh-18": (49, 0.32), "winchester-21": (51, 0.32), "remington-870": (46, 0.3),
-    "m1-garand": (50, 0.32), "akm": (42, 0.36), "m16": (46, 0.34), "fn-p90": (31, 0.42), "mg-42": (55, 0.32), "m21": (52, 0.33),
+    "m1-garand": (50, 0.32), "m16": (46, 0.34), "fn-p90": (31, 0.42), "mg-42": (55, 0.32), "m21": (52, 0.33),
     "m1-bazooka": (54, 0.4), "m32-mgl": (38, 0.36), "m-134": (46, 0.3), "besta-de-precisao": (40, 0.34), "steyr-hs50": (56, 0.33),
     "dragunov": (54, 0.34), "fn-fal": (50, 0.33), "aa-12": (44, 0.36), "lanca-chamas": (46, 0.3),
 }

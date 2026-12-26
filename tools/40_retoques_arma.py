@@ -19,7 +19,10 @@ DIRS = ["south", "south-east", "east", "north-east", "north"]
 # A Mosin não precisa mais: kaleu refez as direções cortadas na web, uma por vez, e elas saíram inteiras.
 TIPS: dict = {}
 # (arma, animação, direção, quadro) -> apagar o que está à esquerda desta coluna. Limpeza automática não serve: tira pedaços bons do cano.
-LOOSE = {("mosin-nagant-3", "andando-arma-longa", "south", 7): 42}
+LOOSE = {("mosin-nagant-3", "andando-arma-longa", "south", 7): 42,
+         ("akm", "andando-arma-longa", "south-east", 2): 50, ("akm", "andando-arma-longa", "south-east", 3): 50}
+# arma -> pedaços soltos até este tamanho somem. Só depois de conferir, quadro a quadro, que os pedaços bons são maiores.
+SPECKS = {"akm": 5}
 
 # (arma, animação, direção) -> os pedaços separados que terminam antes desta coluna são a ponta do quadro anterior.
 SPILL: dict = {}
@@ -191,6 +194,8 @@ def aim(frames, body, gun, d):
     frames = list(frames)
     if gun.startswith("mosin") and d in ("south", "north"):
         frames[6] = frames[7] = straight_barrel(body, d)
+    if gun == "akm" and d == "north":  # o cano saiu apontado para a esquerda
+        frames[6] = frames[7] = straight_barrel(body, d)
     if gun.startswith("mosin") and d == "south-east":
         # A ponta do 6 saiu cortada, e o que vazou caiu à esquerda.
         frames[7] = split_loose(frames[7], 48)[0]
@@ -269,6 +274,25 @@ def give_back(frames, limit):
     return clean
 
 
+def dust(img, size):
+    """Apaga os pedaços soltos de até `size` pontos."""
+    img = img.copy()
+    left = {(x, y) for x in range(img.width) for y in range(img.height) if img.getpixel((x, y))[3] > 0}
+    while left:
+        todo, part = [left.pop()], []
+        while todo:
+            x, y = todo.pop()
+            part.append((x, y))
+            for q in ((x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                if q in left:
+                    left.remove(q)
+                    todo.append(q)
+        if len(part) <= size:
+            for p in part:
+                img.putpixel(p, (0, 0, 0, 0))
+    return img
+
+
 def erase(img, limit):
     """Apaga o que está à esquerda da coluna `limit`: só para pedaços soltos conferidos a olho."""
     img = img.copy()
@@ -297,6 +321,8 @@ if __name__ == "__main__":
     for d in DIRS:
         frames = [Image.open(f).convert("RGBA") for f in sorted(glob.glob(os.path.join(src, d, "*.png")))]
         frames = [erase(f, LOOSE.get((gun, anim, d, i), 0)) for i, f in enumerate(frames)]
+        if gun in SPECKS:
+            frames = [dust(f, SPECKS[gun]) for f in frames]
         if (gun, anim, d) in BORROW:
             frames = borrow(body, gun, anim, d, os.path.dirname(os.path.dirname(os.path.dirname(src))))
         if (gun, anim, d) in FROM_ANIM:

@@ -45,13 +45,20 @@ ITEMS["besta-2"] = ("rifle", "a compact old wooden hunting crossbow, short: from
                     "Always in front of his body; seen from behind it is hidden by his body and only the ends show past his arms. Short thick "
                     "reddish-brown wooden stock with a bright highlight on the top edge and dark shade below, dark steel bow limbs, pale string, iron "
                     "stirrup at the front, strong contrast, dark outline. Only the crossbow, no bolts, no gloves, no strap")
+# Na linha das mãos do nosso andar: quase deitada de frente e de costas, e com a frente erguida de lado.
+ITEMS["akm"] = ("rifle", "a compact AKM assault rifle, short: from butt to muzzle no longer than the distance between his elbows. Held nearly level in front of his "
+                "belly with both hands: right hand on the wooden pistol grip beside the right hip, left hand under the wooden handguard beside the left hip. Seen "
+                "from the side, the muzzle is raised a little so the handguard rests on the left hand. The curved steel magazine hangs clearly below the middle, "
+                "between the two hands. Always in front of his body; seen from behind it is hidden by his body and only the ends show past his arms, never slung "
+                "on his back. Thick orange-brown wooden stock and handguard with bright highlights on the top edges, dark steel receiver with a light grey top "
+                "edge, short barrel with a tall front sight, strong contrast, dark outline. Only the rifle, no gloves, no strap")
 # Arma de uma mão: pende da direita ao lado da perna, no parado e no andar normais. A pose (None) é a do próprio Idle.
 ITEMS["taco"] = (None, "a short wooden baseball bat held in his right hand only, the closed right fist wrapped around the taped grip, the bat hanging "
                  "relaxed from that hand, pointing down and slightly forward beside his right leg, its thick end near his knee, clearly above the "
                  "ground, no longer than his arm. Warm light brown wood with a bright highlight along one side and dark shade along the other, dark "
                  "taped grip, round knob, strong contrast, dark outline. The left hand is empty. Seen from behind it still hangs from his right "
                  "hand, on the right side. Only one bat, no gloves, no strap")
-REFERENCES = {"taco": os.path.join(armas.DIR, "referencias", "taco-1.png"), "besta-2": os.path.join(armas.DIR, "referencias", "besta-1.png"), "besta": os.path.join(armas.DIR, "referencias", "besta-1.png"), "mosin-nagant-3": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png"), "mosin-nagant-2": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png")}
+REFERENCES = {"akm": os.path.join(armas.DIR, "referencias", "akm-1.png"), "taco": os.path.join(armas.DIR, "referencias", "taco-1.png"), "besta-2": os.path.join(armas.DIR, "referencias", "besta-1.png"), "besta": os.path.join(armas.DIR, "referencias", "besta-1.png"), "mosin-nagant-3": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png"), "mosin-nagant-2": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png")}
 
 
 def base(body):
