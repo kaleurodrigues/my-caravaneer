@@ -17,7 +17,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DIRS = ["south", "south-east", "east", "north-east", "north"]
 # (arma, animação, direção) -> quadros cortados, quadro com a ponta inteira e quantas colunas ela tem a mais. Quadros a partir de 0.
 # A Mosin não precisa mais: kaleu refez as direções cortadas na web, uma por vez, e elas saíram inteiras.
-TIPS: dict = {}
+TIPS: dict = {("cano", "andando", "east"): ([3, 5], 2, 2)}
 # (arma, animação, direção, quadro) -> apagar o que está à esquerda desta coluna. Limpeza automática não serve: tira pedaços bons do cano.
 LOOSE = {("mosin-nagant-3", "andando-arma-longa", "south", 7): 42,
          ("akm", "andando-arma-longa", "south-east", 2): 50, ("akm", "andando-arma-longa", "south-east", 3): 50}
@@ -93,7 +93,11 @@ def from_anim(body, gun, anim, d, items):
     print("  arma do quadro", good, "do andar; deslocamentos", moves)
     return behind(out, items, anim, d) if d.startswith("north") else out
 # (arma, animação, direção) -> (quadro com a arma boa, quadros que a recebem na mão direita). O taco saía fino no sul e trocava de mão no norte.
-REHAND = {("taco", "andando", "south"): (5, [0, 1, 2, 3, 4, 7]), ("taco", "andando", "east"): (3, [4]), ("taco", "andando", "north"): (6, [0, 1, 2, 3, 4, 5])}
+REHAND = {("taco", "andando", "south"): (5, [0, 1, 2, 3, 4, 7]), ("taco", "andando", "east"): (3, [4]), ("taco", "andando", "north"): (6, [0, 1, 2, 3, 4, 5]),
+          ("cano", "andando", "north"): (6, [2, 3, 4, 5]), ("cano", "andando", "east"): (3, [4])}
+
+# Ajuste fino, a olho, do REHAND, onde a arma ficava solta da mão.
+CLOSER = {("cano", "andando", "east"): (-4, 0)}
 
 # Mão direita marcada a olho, onde a pele do pé confunde a busca: (animação, direção) -> quadro -> posição.
 HANDS = {("andando", "north"): {0: (15, 13), 1: (15, 13), 2: (14, 7), 3: (14, 6), 4: (14, 6), 5: (13, 7), 6: (14, 12)}}
@@ -121,7 +125,8 @@ def rehand(frames, items, gun, anim, d):
     for i in bad:
         x, y = right_hand(items, anim, d, i)
         out[i] = Image.new("RGBA", frames[good].size)
-        out[i].paste(frames[good], (x - gx, y - gy))
+        nx, ny = CLOSER.get((gun, anim, d), (0, 0))
+        out[i].paste(frames[good], (x - gx + nx, y - gy + ny))
     print("  taco do quadro", good, "nos quadros", bad)
     return out
 
