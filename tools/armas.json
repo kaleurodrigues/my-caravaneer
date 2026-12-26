@@ -101,16 +101,6 @@
   ],
   "id": "946e4c27-b7ba-45cc-92db-6ca8ccbd5c7d"
  },
- "golpe-uma-mao": {
-  "done": [
-   "south",
-   "south-east",
-   "east",
-   "north-east",
-   "north"
-  ],
-  "id": "2f96c7db-0088-4f2d-b39e-dc89c075d058"
- },
  "golpe-uma-mao-2": {
   "done": [
    "north",
