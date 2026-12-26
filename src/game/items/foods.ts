@@ -48,6 +48,16 @@ export const FOODS = {
 export type FoodId = keyof typeof FOODS;
 export const FOOD_IDS = Object.keys(FOODS) as FoodId[];
 
+/** Informações nutricionais de um alimento, como aparecem na carga e na loja. */
+export function foodFacts(id: FoodId): [label: string, value: string][] {
+  const { kcal, moisture, taste } = FOODS[id];
+  return [
+    ['Calorias em 100 g', (kcal / 10).toLocaleString('pt-BR')],
+    ['Porcentagem de água', `${Math.round(moisture * 100)}%`],
+    ['Sabor', taste > 0 ? `+${taste}` : `${taste}`],
+  ];
+}
+
 /** Quanto há de cada alimento, em kg. */
 export type FoodStock = Partial<Record<FoodId, number>>;
 

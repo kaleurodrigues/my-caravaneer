@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MAX_TRANSPORTS } from '../game/camp/limits';
+import { foodFacts } from '../game/items/foods';
 import { ITEM_KINDS, itemById } from '../game/items/items';
 import { isSmallArt, productArt } from './productArt';
 import type { Product } from '../game/items/products';
@@ -58,6 +59,7 @@ function facts(p: Product): [label: string, value: string][] {
     const stats = Object.entries(item.stats ?? {}).map(([label, value]): [string, string] => [label, typeof value === 'number' ? num(value) : value]);
     return [['Tipo de item', ITEM_KINDS[item.kind]], ...stats.filter(([label]) => label !== 'Tipo')];
   }
+  if (p.category === 'alimentos') return foodFacts(p.food);
   if (p.category !== 'transportes') return [];
   const t = TRANSPORTS[p.transport];
   if (t.kind === 'cart') return [['Leva até', `${num(t.load)} kg`], ['Multiplica a carga do animal por', num(cartFactor(p.transport))]];

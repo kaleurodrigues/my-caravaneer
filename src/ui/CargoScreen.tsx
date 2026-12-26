@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { SUPPLY_WEIGHT, membersLoad, supplyUnits, type StockKey } from '../game/items/cargo';
-import { FOODS, FOOD_IDS } from '../game/items/foods';
+import { FOODS, FOOD_IDS, foodFacts } from '../game/items/foods';
 import { GOODS, GOOD_IDS } from '../game/items/goods';
 import { EQUIP_SLOTS, ITEM_KINDS, cargoList, wearable } from '../game/items/items';
 import { isSmallArt, productArt } from './productArt';
@@ -61,7 +61,7 @@ const UNIT_NAME: Partial<Record<StockKey, [string, string]>> = { hay: ['fardo', 
 /** Tudo que está na carga agora; o que acabou não aparece. */
 function entries(session: WorldSession): Entry[] {
   const foods = FOOD_IDS.filter((id) => (session.foods[id] ?? 0) > 0).map((id): Entry => {
-    const { name, kcal, moisture, taste, unit } = FOODS[id];
+    const { name, unit } = FOODS[id];
     // Ovos são contados inteiros; o resto, até o décimo de unidade.
     const step = unit < 1 ? 1 : 10;
     return {
@@ -73,11 +73,7 @@ function entries(session: WorldSession): Entry[] {
       fmt: (n) => n.toLocaleString('pt-BR'),
       eachWeight: true,
       weight: unit,
-      facts: [
-        ['Calorias em 100 g', (kcal / 10).toLocaleString('pt-BR')],
-        ['Porcentagem de água', `${Math.round(moisture * 100)}%`],
-        ['Sabor', taste > 0 ? `+${taste}` : `${taste}`],
-      ],
+      facts: foodFacts(id),
       discard: (n) => session.discardFood(id, n),
     };
   });

@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { act } from 'react';
+import { foodFacts, type FoodId } from '../src/game/items/foods';
 import { GOOD_IDS } from '../src/game/items/goods';
 import { PRODUCTS, productById } from '../src/game/items/products';
 import { CHAIN, FACTION_TRADE, FORBIDDEN, Market, recover, tradeOf } from '../src/game/world/market';
@@ -255,6 +256,21 @@ describe('mercado', () => {
     fireEvent.mouseLeave(row());
     fireEvent.mouseEnter(row());
     expect(tip()).toBeNull();
+  });
+
+  it('os detalhes do alimento mostram as informações nutricionais, dos dois lados da loja', () => {
+    const s = new WorldSession(createNewGameState(), () => {});
+    render(<TownHud session={s} onCamp={() => {}} onLeave={() => {}} />);
+    act(() => gameEvents.emit('town-open', 'mercado'));
+    for (const side of ['.market-mine', '.market-theirs']) {
+      const foods = PRODUCTS.filter((p) => p.category === 'alimentos');
+      const button = [...document.querySelectorAll(`${side} .market-item`)].find((b) => foods.some((p) => b.children[1].textContent === p.name))!;
+      const food = foods.find((p) => p.name === button.children[1].textContent)!;
+      fireEvent.mouseEnter(button);
+      const text = screen.getByRole('tooltip').textContent;
+      for (const [label, value] of foodFacts(food.id as FoodId)) expect(text).toContain(label + value);
+      fireEvent.mouseLeave(button);
+    }
   });
 
   it('a tela compra a quantidade escolhida, e Esc fecha', () => {
