@@ -21,7 +21,13 @@ ITEMS = {
     "mosin-nagant": ("rifle", "one long old bolt-action wooden rifle, Mosin-Nagant style, reddish-brown wooden stock running almost to the muzzle, "
                               "dark steel bolt and thin barrel, a single solid piece from stock to muzzle, carried level across the front of the "
                               "waist: right hand at the grip, left hand under the wooden forearm. Only the rifle, no gloves, no strap"),
+    # Refeita com a referência de tools/37: a primeira usou o ícone clareado, pequeno e na diagonal, e saiu lavada.
+    "mosin-nagant-2": ("rifle", "one long antique Mosin-Nagant bolt-action rifle: rich reddish-brown walnut stock with a bright highlight along the "
+                                "top edge and dark shade along the bottom, two shiny steel bands around the wood, polished light steel bolt, dark "
+                                "receiver, thin steel muzzle with front sight. One solid piece, whole from stock to muzzle tip in every view, strong "
+                                "contrast, dark outline. Held level across the waist with both hands. Only the rifle, no gloves, no strap"),
 }
+REFERENCES = {"mosin-nagant-2": os.path.join(armas.DIR, "referencias", "mosin-nagant-1.png")}
 
 
 def base(body):
@@ -33,7 +39,7 @@ def create(body, gun):
     made = s.setdefault("itens", {}).setdefault(body, {})
     if gun in made:
         raise SystemExit("já existe: " + json.dumps(made[gun]))
-    image = base64.b64encode(open(os.path.join(armas.icons.PUBLIC, gun + ".png"), "rb").read()).decode()
+    image = base64.b64encode(open(REFERENCES.get(gun, os.path.join(armas.icons.PUBLIC, gun + ".png")), "rb").read()).decode()
     before = armas.icons.balance()
     r = call("POST", base(body) + "/items", {"slot": "hands", "name": gun, "description": ITEMS[gun][1],
                                              "reference_image": {"type": "base64", "base64": image, "format": "png"}})
