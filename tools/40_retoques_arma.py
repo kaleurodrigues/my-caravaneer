@@ -25,7 +25,7 @@ LOOSE = {("mosin-nagant-3", "andando-arma-longa", "south", 7): 42,
          ("akm", "andando-arma-longa", "south-east", 2): 50, ("akm", "andando-arma-longa", "south-east", 3): 50,
          **{("facao", "andando", "east", i): 30 for i in (3, 4, 5, 6)}}
 # arma -> pedaços soltos até este tamanho somem. Só depois de conferir, quadro a quadro, que os pedaços bons são maiores.
-SPECKS = {"akm": 5}
+SPECKS = {"akm": 5, "katana": 4}
 
 # (arma, animação, direção) -> os pedaços separados que terminam antes desta coluna são a ponta do quadro anterior.
 SPILL: dict = {}
@@ -100,7 +100,8 @@ REHAND = {("taco", "andando", "south"): (5, [0, 1, 2, 3, 4, 7]), ("taco", "andan
           ("cano", "andando", "north"): (6, [2, 3, 4, 5]), ("cano", "andando", "east"): (3, [4]),
           ("martelo", "andando", "south-east"): (1, [0, 2, 7]), ("faca-pequena", "andando", "south-east"): (4, [3, 6, 7]),
           ("maca-espinhos", "andando", "south-east"): (1, [0, 2, 7]), ("maca-espinhos", "andando", "east"): (4, [0, 1]),
-          ("maca-espinhos", "andando", "north-east"): (6, [0, 1, 2, 4, 7]), ("machado-bombeiro", "andando", "south"): (3, [5, 6, 7])}
+          ("maca-espinhos", "andando", "north-east"): (6, [0, 1, 2, 4, 7]), ("machado-bombeiro", "andando", "south"): (3, [5, 6, 7]),
+          ("machadinha-ritual", "andando", "south"): (2, [0, 3, 4, 6, 7])}
 
 # De costas, no andar, toda arma de uma mão troca de mão nestes quadros.
 SWAPPED = (6, [2, 3, 4, 5])
@@ -128,14 +129,18 @@ def right_hand(items, anim, d, i):
 
 
 # No andar, o PixelLab esconde estas atrás da mão ou corta a lâmina comprida: vale a arma do parado, também dele, seguindo a mão.
-FOLLOW = {("martelo", "north"), ("faca-pequena", "north"), ("cimitarra", "east"), ("cimitarra", "north-east")}
+FOLLOW = {("martelo", "north"), ("faca-pequena", "north"), ("cimitarra", "east"), ("cimitarra", "north-east"),
+          ("katana", "east"), ("katana", "north-east")}
 
 
 def grip(items, gun, anim, d, i):
     """Onde está o punho: de lado, o medido no taco (tools/45), porque a busca pela pele às vezes acha a perna."""
     if d in ("south", "north") or gun in ("taco", "cano", "martelo", "faca-pequena"):
         return right_hand(items, anim, d, i)
-    x, y = importlib.import_module("45_golpe_arma").guide(d, i, anim)[0]
+    guide = importlib.import_module("45_golpe_arma").guide
+    if (anim, d, i) == ("andando", "east", 2):  # aqui o taco engana: a mão está no meio do caminho entre os vizinhos
+        return tuple(round((p + q) / 2) for p, q in zip(guide(d, 1, anim)[0], guide(d, 3, anim)[0]))
+    x, y = guide(d, i, anim)[0]
     return round(x), round(y)
 
 

@@ -195,6 +195,42 @@
   "masculino/golpe-erguido-com-dao": {
    "character_id": "5681bcb1-205a-4788-bcde-16cb0f8724e3",
    "seed": 1
+  },
+  "masculino/golpe-acerto-com-machadinha-ritual": {
+   "character_id": "3e7a4f4e-f25d-4e0e-8988-581639aa3aa5",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-machadinha-ritual": {
+   "character_id": "bc401633-fec2-405d-abbc-b8b57da0e07a",
+   "seed": 1
+  },
+  "masculino/pistola-com-colt-python": {
+   "character_id": "f734806b-362f-4877-84ad-17f51fcedce1",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-espada-longa": {
+   "character_id": "863292a1-686d-472c-b2c4-883399b4effd",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-espada-longa": {
+   "character_id": "7fe378a4-a7f1-4a72-9093-005e154f9129",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-katana": {
+   "character_id": "2b6a860b-b3e5-4121-a8a2-ee4278cdddc7",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-katana": {
+   "character_id": "c4389511-1c23-414e-bf2f-f8a2c3979345",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-m67": {
+   "character_id": "e0fd8958-e946-49d0-9e51-4bf29cbf5358",
+   "seed": 1
+  },
+  "masculino/pistola-com-sw-500": {
+   "character_id": "1a265e30-e560-4e26-bcc6-2a0a13604fe7",
+   "seed": 1
   }
  },
  "itens": {
@@ -331,6 +367,18 @@
    },
    "uzi": {
     "item_id": "c88e172f-ab27-4e5a-a3a2-428930b85fb7",
+    "gestos": []
+   },
+   "colt-python": {
+    "item_id": "4b95b1fd-237d-42a0-bc19-b3a5cccd3321",
+    "gestos": []
+   },
+   "m67": {
+    "item_id": "e7895f14-0f77-46d6-bbb0-dfadbc1293be",
+    "gestos": []
+   },
+   "sw-500": {
+    "item_id": "0752f3b6-847b-4471-bb33-09daee8b7c6e",
     "gestos": []
    }
   }
