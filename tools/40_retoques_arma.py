@@ -101,7 +101,9 @@ REHAND = {("taco", "andando", "south"): (5, [0, 1, 2, 3, 4, 7]), ("taco", "andan
           ("martelo", "andando", "south-east"): (1, [0, 2, 7]), ("faca-pequena", "andando", "south-east"): (4, [3, 6, 7]),
           ("maca-espinhos", "andando", "south-east"): (1, [0, 2, 7]), ("maca-espinhos", "andando", "east"): (4, [0, 1]),
           ("maca-espinhos", "andando", "north-east"): (6, [0, 1, 2, 4, 7]), ("machado-bombeiro", "andando", "south"): (3, [5, 6, 7]),
-          ("machadinha-ritual", "andando", "south"): (2, [0, 3, 4, 6, 7])}
+          ("machadinha-ritual", "andando", "south"): (2, [0, 3, 4, 6, 7]),
+          ("luger-p08", "andando", "south"): (2, [1, 3, 4, 5, 6, 7]), ("luger-p08", "andando", "north"): (0, [1, 2, 3, 4, 5, 6, 7]),
+          ("luger-p08", "andando", "north-east"): (6, [4])}
 
 # De costas, no andar, toda arma de uma mão troca de mão nestes quadros.
 SWAPPED = (6, [2, 3, 4, 5])
@@ -130,7 +132,9 @@ def right_hand(items, anim, d, i):
 
 # No andar, o PixelLab esconde estas atrás da mão ou corta a lâmina comprida: vale a arma do parado, também dele, seguindo a mão.
 FOLLOW = {("martelo", "north"), ("faca-pequena", "north"), ("cimitarra", "east"), ("cimitarra", "north-east"),
-          ("katana", "east"), ("katana", "north-east")}
+          ("katana", "east"), ("katana", "north-east"),
+          ("colt-python", "east"), ("colt-python", "south-east"), ("sw-500", "east"), ("sw-500", "south-east"),
+          ("glock-17", "north-east"), ("m67", "east"), ("m67", "north-east"), ("m67", "south-east")}
 
 
 def grip(items, gun, anim, d, i):
@@ -191,9 +195,9 @@ def item_colors(body, gun):
     return [c for c, n in seen.items() if n > 1]
 
 
-def struck(body, d, pose, gun):
+def struck(body, d, pose, gun, empty=None):
     """A arma das poses do golpe (com ela menos sem ela), nas cores do item."""
-    armed, bare = (Image.open(os.path.join(ROOT, "assets", "armas", "poses", body, n, d + ".png")).convert("RGBA") for n in (pose + "-com-" + gun, pose))
+    armed, bare = (Image.open(os.path.join(ROOT, "assets", "armas", "poses", body, n, d + ".png")).convert("RGBA") for n in (pose + "-com-" + gun, empty or pose))
     # O PixelLab às vezes devolve a pose numa tela um pouco maior: as duas vão para o mesmo centro.
     armed, bare = (centered(i) for i in (armed, bare))
     left = set()
@@ -246,6 +250,17 @@ def strike(frames, items, body, anim, d, gun):
             out[i] = Image.new("RGBA", (128, 128))
             continue
         out[i] = struck(body, d, pose, gun)
+        if gun in THROWN:
+            hand = importlib.import_module("45_golpe_arma").RAISED[d][0]
+            for y in range(128):  # o que sobrou longe da mão é diferença da cabeça, não a arma
+                for x in range(128):
+                    if (x - 64 - hand[0]) ** 2 + (y - 64 - hand[1]) ** 2 > 22 ** 2:
+                        out[i].putpixel((x, y), (0, 0, 0, 0))
+            if gun == "m67":  # na mão erguida ela quase sumia: vale a do item, que aparece inteira de frente
+                lay = Image.open(os.path.join(ROOT, "assets", "armas", "itens", body, gun, "rotacoes", "south.png")).convert("RGBA")
+                x0, y0, x1, y1 = lay.getbbox()
+                out[i] = Image.new("RGBA", (128, 128))
+                out[i].paste(lay.crop((x0, y0, x1, y1)), (64 + hand[0] - (x1 - x0) // 2, 64 + hand[1] - (y1 - y0) // 2 - 3))
         if d == "south" and i == 0:  # de frente, o taco erguido passa por trás do cabelo
             hair = Image.open(sorted(glob.glob(os.path.join(glob.glob(os.path.join(items, "hair-*"))[0], "animations", anim + "-????????", d, "*.png")))[0]).convert("RGBA")
             for y in range(128):
@@ -276,6 +291,12 @@ def straight_barrel(body, d):
 def aim(frames, body, gun, d):
     """Acertos da mira. Só os quadros 6 e 7 são a mira pronta; o jogo usa 0, 6 e 7 (tools/43)."""
     frames = list(frames)
+    if os.path.isdir(os.path.join(ROOT, "assets", "armas", "poses", body, "mira-com-" + gun)):
+        # A mira pronta vem da pose desenhada com a arma; o começo do gesto, do parado, que é de onde ele parte.
+        start = glob.glob(os.path.join(ROOT, "assets", "personagens", body, "equipamento", "extraido", "items", f"*-{gun}-????????", "animations", "parado-arma-longa-*", d, "*.png"))
+        frames[0] = centered(Image.open(sorted(start)[0]).convert("RGBA"))
+        frames[6] = frames[7] = struck(body, d, "mira", gun, "mira-vazia")
+        return frames
     if gun.startswith("mosin") and d in ("south", "north"):
         frames[6] = frames[7] = straight_barrel(body, d)
     if gun == "akm" and d == "north":  # o cano saiu apontado para a esquerda
@@ -402,7 +423,9 @@ def complete(img, source, extra):
 if __name__ == "__main__":
     body, gun, anim = sys.argv[1:4]
     # O golpe vem das poses: não precisa ter sido vestido, e a pasta do taco só dá a contagem dos quadros.
-    dressed, folder = ("taco", STRIKE) if anim in (STRIKE, SHOT) else (gun, anim)
+    dressed, folder = ("taco", STRIKE) if anim in (STRIKE, SHOT) else ("mosin-nagant-3", anim) if anim == AIM and gun != "besta-2" else (gun, anim)
+    if anim == AIM and gun == "akm":
+        dressed = gun
     src = glob.glob(os.path.join(ROOT, "assets", "personagens", body, "equipamento", "extraido", "items", f"*-{dressed}-????????", "animations", folder + "-????????"))[0]
     for d in DIRS:
         frames = [Image.open(f).convert("RGBA") for f in sorted(glob.glob(os.path.join(src, d, "*.png")))]

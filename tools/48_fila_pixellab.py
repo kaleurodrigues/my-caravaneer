@@ -2,6 +2,7 @@
 
 Uso: python3 tools/48_fila_pixellab.py <tarefa> <tarefa> ...     em segundo plano; o andamento sai na tela
   golpe:<arma>              as duas poses do golpe com a arma na mão (tools/31), 15 cada
+  mira:<arma>               a pose de mira de duas mãos com a arma, até 15
   tiro:<arma>               a pose de tiro de uma mão com a arma, até 15
   arremesso:<arma>          a pose erguida com a arma, até 15
   item:<arma>               o item equipável (tools/35), 6
@@ -33,7 +34,10 @@ def run(cost, script, *args):
 
 for task in sys.argv[1:]:
     kind, *rest = task.split(":")
-    if kind == "tiro":
+    if kind == "mira":
+        if not os.path.exists(os.path.join(armas.DIR, "poses", BODY, f"mira-com-{rest[0]}", "north.png")):
+            run(16, "31_poses.py", "pose", BODY, f"mira-com-{rest[0]}")
+    elif kind == "tiro":
         if not os.path.exists(os.path.join(armas.DIR, "poses", BODY, f"pistola-com-{rest[0]}", "north.png")):
             run(16, "31_poses.py", "pose", BODY, f"pistola-com-{rest[0]}")
     elif kind == "arremesso":

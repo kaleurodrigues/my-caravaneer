@@ -135,10 +135,23 @@ def blow(gun):
 REST = {"south": (-17, 9), "south-east": (-10, 10), "east": (-1, 11), "north-east": (12, 9), "north": (16, 9)}
 
 
+# Item parado que saiu na mão errada ou solto numa direção: vale o desenho de outra, levado para a mão desta.
+OTHER = {("glock-17", "north-east"): "east", ("m67", "east"): "south-east"}
+
+
+def resting(gun, d):
+    o = OTHER.get((gun, d), d)
+    lay = Image.open(os.path.join(ITEMS, gun, "rotacoes", o + ".png")).convert("RGBA")
+    out = Image.new("RGBA", lay.size)
+    near = -4 if (gun, d) == ("glock-17", "north-east") else 0
+    out.paste(lay, (REST[d][0] - REST[o][0] + near, REST[d][1] - REST[o][1]))
+    return out
+
+
 def idle(gun):
     for d in DIRS:
         rest = Image.open(os.path.join(BASE, "bare", "rotations", d + ".png")).convert("RGBA")
-        gunlay = Image.open(os.path.join(ITEMS, gun, "rotacoes", d + ".png")).convert("RGBA")
+        gunlay = resting(gun, d)
         full = Image.new("RGBA", (128, 128))
         full.paste(rest, ((128 - rest.width) // 2,) * 2)
         x, y = REST[d][0] + 64, REST[d][1] + 64

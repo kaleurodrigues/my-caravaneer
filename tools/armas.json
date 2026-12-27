@@ -380,6 +380,38 @@
    "sw-500": {
     "item_id": "0752f3b6-847b-4471-bb33-09daee8b7c6e",
     "gestos": []
+   },
+   "izh-18": {
+    "item_id": "fbaa8322-5d71-42e1-83fb-59ff1f21c6b1",
+    "gestos": []
+   },
+   "winchester-21": {
+    "item_id": "d912fdf7-7720-4696-9b11-a7fc79aa65c8",
+    "gestos": []
+   },
+   "m1-garand": {
+    "item_id": "9daa82b8-d965-42e4-bc6c-06b8fbb698cf",
+    "gestos": []
+   },
+   "remington-870": {
+    "item_id": "ce57aa24-fd57-4344-b319-d84b9253ab99",
+    "gestos": []
+   },
+   "lanca-chamas": {
+    "item_id": "9229e917-c716-446d-890a-286e50507b71",
+    "gestos": []
+   },
+   "besta-de-precisao": {
+    "item_id": "f0587c21-ba1d-47cd-9937-d52a40d70ba0",
+    "gestos": []
+   },
+   "m16": {
+    "item_id": "baf2aa7c-2ac1-4996-8908-e30b2dc8a37d",
+    "gestos": []
+   },
+   "soco-ingles": {
+    "item_id": "852ae0a8-625f-4d8f-ac8b-75386c3b37ce",
+    "gestos": []
    }
   }
  },

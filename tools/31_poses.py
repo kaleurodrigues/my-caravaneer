@@ -119,6 +119,13 @@ for gun, look in THROWN.items():
                                          "underwear, same feet, same head, same arms and hands. The left hand stays empty. Only one item, dark outline, strong contrast.")
     ARMS[gun] = look
 
+# A mira das armas longas: a pose com o rifle de referência, trocando só ele. Vestir a mira deixava a arma caída na cintura (SMLE).
+LONG = importlib.import_module("35_armas_item").LONG
+for gun, (what, look, below) in LONG.items():
+    POSES[f"mira-com-{gun}"] = (f"Replace only the wooden hunting rifle with a {what}. {look}. {below.replace('hangs', 'sticks out')}It is held and aimed exactly like the rifle was: same shoulder, "
+                                "same hands, same direction, same angle, about the same length or shorter. Everything else stays exactly the same: same man, same underwear, same "
+                                "feet, same head, same arms and hands. Only one weapon, dark outline, strong contrast, crisp detail.")
+
 
 def pose(body, name, seed):
     before = armas.icons.balance()
@@ -127,6 +134,8 @@ def pose(body, name, seed):
         source = armas.load()["poses"][f"{body}/golpe-erguido-com-taco"]["character_id"]
     if name.startswith("golpe-") and name.split("-com-")[-1] in ARMS:
         source = armas.load()["poses"][f"{body}/{name.split('-com-')[0]}-com-taco"]["character_id"]
+    if name.startswith("mira-com-") and name[9:] in LONG:
+        source = armas.load()["poses"][f"{body}/mira-com-rifle"]["character_id"]
     if name.startswith("pistola-com-") and name[12:] in AIMED:
         source = armas.load()["poses"][f"{body}/pistola-com-arma"]["character_id"]
     if name in ("golpe-erguido", "golpe-acerto"):
