@@ -22,8 +22,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "public", "sprites", "personagens")
 DIRS = ["south", "south-east", "east", "north-east", "north"]
 COLS = 8
-# Lado do quadro: o golpe precisa de mais espaço para as espadas.
-SIDE = {"golpe-uma-mao": 112}
+# Lado do quadro: o golpe precisa de mais espaço para as espadas, e a mira, para os rifles compridos.
+SIDE = {"golpe-uma-mao": 112, "mirando-arma-longa": 112}
 BODY = "masculino"
 ANIMS = ["parado-arma-longa", "andando-arma-longa", "mirando-arma-longa", "golpe-uma-mao", "atirando-pistola"]
 # Armas de uma mão usam o parado e o andar normais: só a camada delas é nova.
@@ -56,6 +56,19 @@ def sheet(folders, anim):
     return img
 
 
+def widen(name, anim):
+    """Folha de arma que ficou de antes, com quadros menores: põe cada um no meio do quadro de agora."""
+    img, new, cols = Image.open(name).convert("RGBA"), SIDE.get(anim, 88), len(PICK.get(anim, range(COLS)))
+    old = img.width // cols
+    if old == new:
+        return
+    out, m = Image.new("RGBA", (new * cols, new * len(DIRS))), (new - old) // 2
+    for y in range(len(DIRS)):
+        for x in range(cols):
+            out.paste(img.crop((x * old, y * old, (x + 1) * old, (y + 1) * old)), (x * new + m, y * new + m))
+    out.save(name)
+
+
 def fill_holes(img):
     """Tapa os furos de um ou dois pontos que o PixelLab deixou na camisa, onde ele imaginava uma arma."""
     src = img.copy()
@@ -73,6 +86,9 @@ manifest = json.load(open(path))
 entry = manifest["bodies"][BODY]
 base = os.path.join(ROOT, "assets", "personagens", BODY, "equipamento", "extraido")
 for anim in ANIMS + PLAIN:
+    for sheets in entry["layers"].get("maos", {}).values():
+        if anim in sheets:
+            widen(os.path.join(OUT, sheets[anim]), anim)
     FRAME = SIDE.get(anim, 88)
     source = SOURCE.get(anim, anim)
     sources = [] if anim in PLAIN else [(glob.glob(os.path.join(base, piece + "*", "animations", source + "-????????"))[0], *where) for piece, where in CLOTHES.items()]

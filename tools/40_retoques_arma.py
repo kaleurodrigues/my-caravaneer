@@ -23,9 +23,10 @@ TIPS: dict = {("cano", "andando", "east"): ([3, 5], 2, 2)}
 # (arma, animação, direção, quadro) -> apagar o que está à esquerda desta coluna. Limpeza automática não serve: tira pedaços bons do cano.
 LOOSE = {("mosin-nagant-3", "andando-arma-longa", "south", 7): 42,
          ("akm", "andando-arma-longa", "south-east", 2): 50, ("akm", "andando-arma-longa", "south-east", 3): 50,
-         **{("facao", "andando", "east", i): 30 for i in (3, 4, 5, 6)}}
+         **{("facao", "andando", "east", i): 30 for i in (3, 4, 5, 6)},
+         **{("smle", "andando-arma-longa", "south", i): 42 for i in (4, 5, 6, 7)}, **{("smle", "andando-arma-longa", "south-east", i): 44 for i in (3, 4, 6)}}
 # arma -> pedaços soltos até este tamanho somem. Só depois de conferir, quadro a quadro, que os pedaços bons são maiores.
-SPECKS = {"akm": 5, "katana": 4}
+SPECKS = {"akm": 5, "katana": 4, "smle": 3}
 
 # (arma, animação, direção) -> os pedaços separados que terminam antes desta coluna são a ponta do quadro anterior.
 SPILL: dict = {}
@@ -192,7 +193,8 @@ def item_colors(body, gun):
         for p in img.get_flattened_data():
             if p[3] > 127:
                 seen[p[:3]] = seen.get(p[:3], 0) + 1
-    return [c for c, n in seen.items() if n > 1]
+    # O latão do soco-inglês veio com sobras esverdeadas do fundo.
+    return [c for c, n in seen.items() if n > 1 and (gun != "soco-ingles" or c[0] >= c[1] >= c[2])]
 
 
 def struck(body, d, pose, gun, empty=None):
@@ -250,11 +252,12 @@ def strike(frames, items, body, anim, d, gun):
             out[i] = Image.new("RGBA", (128, 128))
             continue
         out[i] = struck(body, d, pose, gun)
-        if gun in THROWN:
-            hand = importlib.import_module("45_golpe_arma").RAISED[d][0]
+        if gun in THROWN + ("soco-ingles",):
+            one = importlib.import_module("45_golpe_arma")
+            hand, reach = (one.STRUCK if i else one.RAISED)[d][0], 8 if gun == "soco-ingles" else 22
             for y in range(128):  # o que sobrou longe da mão é diferença da cabeça, não a arma
                 for x in range(128):
-                    if (x - 64 - hand[0]) ** 2 + (y - 64 - hand[1]) ** 2 > 22 ** 2:
+                    if (x - 64 - hand[0]) ** 2 + (y - 64 - hand[1]) ** 2 > reach ** 2:
                         out[i].putpixel((x, y), (0, 0, 0, 0))
             if gun == "m67":  # na mão erguida ela quase sumia: vale a do item, que aparece inteira de frente
                 lay = Image.open(os.path.join(ROOT, "assets", "armas", "itens", body, gun, "rotacoes", "south.png")).convert("RGBA")
@@ -398,6 +401,23 @@ def dust(img, size):
     return img
 
 
+# (arma, animação, direção) -> (quadro bom, quadros em que a arma longa virou de lado): o bom vai para os outros, alinhado pelos braços.
+STEADY = {("smle", "parado-arma-longa", "north"): (0, [4]), ("izh-18", "andando-arma-longa", "north"): (1, [3, 4, 5, 6])}
+
+
+def steady(frames, items, gun, anim, d):
+    good, bad = STEADY[gun, anim, d]
+    bare = [Image.open(f).convert("RGBA") for f in sorted(glob.glob(os.path.join(os.path.dirname(items), "bare", "animations", anim + "-????????", d, "*.png")))]
+    out, box = list(frames), (42, 46, 92, 74)
+    want = bare[good].crop(box).tobytes()
+    for i in bad:
+        moves = [(dx, dy) for dx in range(-6, 7) for dy in range(-6, 7)]
+        dx, dy = min(moves, key=lambda m: sum(abs(a - b) for a, b in zip(want, bare[i].crop((box[0] + m[0], box[1] + m[1], box[2] + m[0], box[3] + m[1])).tobytes())))
+        out[i] = Image.new("RGBA", frames[good].size)
+        out[i].paste(frames[good], (dx, dy))
+    return behind(out, items, anim, d) if d.startswith("north") else out
+
+
 def erase(img, limit):
     """Apaga o que está à esquerda da coluna `limit`: só para pedaços soltos conferidos a olho."""
     img = img.copy()
@@ -447,6 +467,8 @@ if __name__ == "__main__":
         if (gun, anim, d) in BEHIND:
             frames = behind(frames, os.path.dirname(os.path.dirname(os.path.dirname(src))), anim, d)
         items = os.path.dirname(os.path.dirname(os.path.dirname(src)))
+        if (gun, anim, d) in STEADY:
+            frames = steady(frames, items, gun, anim, d)
         if (gun, anim, d) in REHAND or (anim == "andando" and (d == "north" or (gun, d) in FOLLOW)):
             frames = follow(body, items, gun, anim, d) if (gun, d) in FOLLOW else rehand(frames, items, gun, anim, d)
         if anim == SHOT:

@@ -39,10 +39,10 @@
      "footY": 74
     },
     "mirando-arma-longa": {
-     "frameWidth": 88,
-     "frameHeight": 88,
+     "frameWidth": 112,
+     "frameHeight": 112,
      "frames": 3,
-     "footY": 74
+     "footY": 86
     },
     "golpe-uma-mao": {
      "frameWidth": 112,
@@ -496,23 +496,23 @@
     "cano-serrado": {
      "south": [
       0,
-      -27
+      -28
      ],
      "south-east": [
-      22,
-      -32
+      26,
+      -36
      ],
      "east": [
-      24,
+      32,
       -48
      ],
      "north-east": [
-      16,
-      -53
+      26,
+      -59
      ],
      "north": [
       0,
-      -68
+      -65
      ]
     },
     "dragunov": {
@@ -584,19 +584,19 @@
     "izh-18": {
      "south": [
       0,
-      -27
-     ],
-     "south-east": [
-      31,
       -28
      ],
+     "south-east": [
+      28,
+      -34
+     ],
      "east": [
-      34,
-      -46
+      35,
+      -49
      ],
      "north-east": [
       29,
-      -59
+      -62
      ],
      "north": [
       0,
@@ -804,23 +804,23 @@
     "smle": {
      "south": [
       0,
-      -27
+      -24
      ],
      "south-east": [
       33,
-      -28
+      -30
      ],
      "east": [
-      35,
+      43,
       -47
      ],
      "north-east": [
-      29,
-      -60
+      34,
+      -64
      ],
      "north": [
       0,
-      -68
+      -69
      ]
     },
     "steyr-hs50": {
@@ -870,19 +870,19 @@
     "winchester-21": {
      "south": [
       0,
-      -27
+      -26
      ],
      "south-east": [
-      32,
-      -27
+      31,
+      -34
      ],
      "east": [
-      35,
-      -46
+      38,
+      -48
      ],
      "north-east": [
-      30,
-      -60
+      31,
+      -62
      ],
      "north": [
       0,
@@ -1353,24 +1353,24 @@
     },
     "soco-ingles": {
      "south": [
-      -15,
-      -30
+      -17,
+      -26
      ],
      "south-east": [
       7,
-      -27
+      -23
      ],
      "east": [
-      18,
-      -33
+      21,
+      -31
      ],
      "north-east": [
-      22,
-      -46
+      25,
+      -49
      ],
      "north": [
       12,
-      -55
+      -57
      ]
     },
     "besta-de-mao": {
@@ -1971,24 +1971,24 @@
     },
     "soco-ingles": {
      "south": [
-      -27,
-      -47
+      -26,
+      -48
      ],
      "south-east": [
-      -9,
-      -39
-     ],
-     "east": [
-      3,
+      -12,
       -43
      ],
+     "east": [
+      -2,
+      -45
+     ],
      "north-east": [
-      20,
-      -47
+      21,
+      -44
      ],
      "north": [
       23,
-      -50
+      -49
      ]
     }
    }

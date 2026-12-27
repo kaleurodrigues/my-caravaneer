@@ -231,6 +231,30 @@
   "masculino/pistola-com-sw-500": {
    "character_id": "1a265e30-e560-4e26-bcc6-2a0a13604fe7",
    "seed": 1
+  },
+  "masculino/golpe-acerto-com-soco-ingles": {
+   "character_id": "b61a1426-6563-42f9-8683-e571f24952a5",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-soco-ingles": {
+   "character_id": "33ea1cde-ae7b-428a-8285-43f8c73234dc",
+   "seed": 1
+  },
+  "masculino/mira-com-smle": {
+   "character_id": "f5603b8f-9bc0-426e-a414-4b3689dbfa83",
+   "seed": 1
+  },
+  "masculino/mira-com-cano-serrado": {
+   "character_id": "7dfee9a0-1bda-48c4-bf6e-99f952c1d8ee",
+   "seed": 1
+  },
+  "masculino/mira-com-izh-18": {
+   "character_id": "bdb86cdb-26d3-41c8-8fb9-c5b9d19ec0db",
+   "seed": 1
+  },
+  "masculino/mira-com-winchester-21": {
+   "character_id": "1ca6e171-5144-43a3-b89d-589042127cec",
+   "seed": 1
   }
  },
  "itens": {
