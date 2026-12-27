@@ -255,6 +255,38 @@
   "masculino/mira-com-winchester-21": {
    "character_id": "1ca6e171-5144-43a3-b89d-589042127cec",
    "seed": 1
+  },
+  "masculino/mira-com-m1-garand": {
+   "character_id": "1bea456b-8c0e-4210-8630-9873df947992",
+   "seed": 1
+  },
+  "masculino/mira-com-remington-870": {
+   "character_id": "8942c819-f51b-4969-b2bd-87f92e4a676b",
+   "seed": 1
+  },
+  "masculino/mira-com-lanca-chamas": {
+   "character_id": "851df7a3-841a-4c36-b219-64697c3ac021",
+   "seed": 1
+  },
+  "masculino/mira-com-m16": {
+   "character_id": "4a6938f6-13d0-43df-b3cd-e0b31b54e261",
+   "seed": 1
+  },
+  "masculino/mira-com-m1-bazooka": {
+   "character_id": "2aedca74-f98e-4586-b133-8e46688dcd15",
+   "seed": 1
+  },
+  "masculino/mira-com-mg-42": {
+   "character_id": "0ff14ff6-63b6-4961-a002-8b12bc571015",
+   "seed": 1
+  },
+  "masculino/mira-com-m21": {
+   "character_id": "146895c2-dbf3-4e75-8c22-ce1039a0f2de",
+   "seed": 1
+  },
+  "masculino/mira-com-fn-p90": {
+   "character_id": "84181713-492a-436a-880a-90b3358301d4",
+   "seed": 1
   }
  },
  "itens": {
@@ -435,6 +467,30 @@
    },
    "soco-ingles": {
     "item_id": "852ae0a8-625f-4d8f-ac8b-75386c3b37ce",
+    "gestos": []
+   },
+   "m1-bazooka": {
+    "item_id": "61bcc74c-2377-47cf-8210-b17f14360cb9",
+    "gestos": []
+   },
+   "fn-p90": {
+    "item_id": "ff51609c-0c9b-42a3-b820-a6ce4626551d",
+    "gestos": []
+   },
+   "mg-42": {
+    "item_id": "bdaa1589-1913-4960-b5bf-4d52fe0dab54",
+    "gestos": []
+   },
+   "m21": {
+    "item_id": "c5cfc86c-f04f-434c-ada5-9d6457314de8",
+    "gestos": []
+   },
+   "m32-mgl": {
+    "item_id": "9881565e-95e3-4e75-a31b-efae915675b7",
+    "gestos": []
+   },
+   "m-134": {
+    "item_id": "dd68d0b0-2157-43a9-956f-a691c2b09157",
     "gestos": []
    }
   }

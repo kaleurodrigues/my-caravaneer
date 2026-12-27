@@ -12,7 +12,7 @@ import importlib
 import os
 import sys
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -24,9 +24,10 @@ TIPS: dict = {("cano", "andando", "east"): ([3, 5], 2, 2)}
 LOOSE = {("mosin-nagant-3", "andando-arma-longa", "south", 7): 42,
          ("akm", "andando-arma-longa", "south-east", 2): 50, ("akm", "andando-arma-longa", "south-east", 3): 50,
          **{("facao", "andando", "east", i): 30 for i in (3, 4, 5, 6)},
-         **{("smle", "andando-arma-longa", "south", i): 42 for i in (4, 5, 6, 7)}, **{("smle", "andando-arma-longa", "south-east", i): 44 for i in (3, 4, 6)}}
+         **{("smle", "andando-arma-longa", "south", i): 42 for i in (4, 5, 6, 7)}, **{("smle", "andando-arma-longa", "south-east", i): 44 for i in (3, 4, 6)},
+         **{("m1-garand", "parado-arma-longa", "south-east", i): 44 for i in range(8)}}
 # arma -> pedaços soltos até este tamanho somem. Só depois de conferir, quadro a quadro, que os pedaços bons são maiores.
-SPECKS = {"akm": 5, "katana": 4, "smle": 3}
+SPECKS = {"akm": 5, "katana": 4, "smle": 3, "m21": 4, "m1-bazooka": 3, "winchester-21": 3}
 
 # (arma, animação, direção) -> os pedaços separados que terminam antes desta coluna são a ponta do quadro anterior.
 SPILL: dict = {}
@@ -62,6 +63,9 @@ def borrow(body, gun, anim, d, items):
 
 # (arma, animação, direção) -> animação de onde vem a arma já certa: as mãos são as mesmas, e ela é alinhada pelos braços.
 FROM_ANIM = {("besta-2", "parado-arma-longa", d): "andando-arma-longa" for d in ("south-east", "east", "north-east", "north")}
+# No andar, estas saíram longe da mão esquerda ou mudando de posição: vale a do parado (retocar o parado antes).
+FROM_ANIM.update({(g, "andando-arma-longa", d): "parado-arma-longa" for g, d in (("lanca-chamas", "south-east"), ("lanca-chamas", "north-east"),
+                  ("m1-bazooka", "south-east"), ("mg-42", "north-east"), ("fn-p90", "south-east"))})
 # Ajuste fino, a olho, do deslocamento de FROM_ANIM.
 NUDGE = {("besta-2", "parado-arma-longa", "north-east"): (2, 0)}
 
@@ -382,6 +386,37 @@ def give_back(frames, limit):
     return clean
 
 
+def pieces(img):
+    left, out = {(x, y) for x in range(img.width) for y in range(img.height) if img.getpixel((x, y))[3] > 0}, []
+    while left:
+        todo, part = [left.pop()], []
+        while todo:
+            x, y = todo.pop()
+            part.append((x, y))
+            for q in ((x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                if q in left:
+                    left.remove(q)
+                    todo.append(q)
+        out.append(part)
+    return sorted(out, key=len, reverse=True)
+
+
+def strays(frames, items, anim, d):
+    """Apaga a ponta que vazou do quadro vizinho: pedaço a mais de 2 pontos do corpo e do maior pedaço da arma."""
+    out, base = [], os.path.dirname(items)
+    bare = sorted(glob.glob(os.path.join(base, "bare", "animations", anim + "-????????", d, "*.png")))
+    for i, img in enumerate(frames):
+        img, parts = img.copy(), pieces(img)
+        body = centered(Image.open(bare[i]).convert("RGBA")).getchannel("A").point(lambda a: 255 if a > 127 else 0).filter(ImageFilter.MaxFilter(5))
+        for n, part in enumerate(parts):
+            near = any(abs(x - u) < 3 and abs(y - v) < 3 for x, y in part for u, v in (parts[0] if n else part[:1]))
+            if n and not near and not any(body.getpixel(p) for p in part):
+                for p in part:
+                    img.putpixel(p, (0, 0, 0, 0))
+        out.append(img)
+    return out
+
+
 def dust(img, size):
     """Apaga os pedaços soltos de até `size` pontos."""
     img = img.copy()
@@ -402,7 +437,8 @@ def dust(img, size):
 
 
 # (arma, animação, direção) -> (quadro bom, quadros em que a arma longa virou de lado): o bom vai para os outros, alinhado pelos braços.
-STEADY = {("smle", "parado-arma-longa", "north"): (0, [4]), ("izh-18", "andando-arma-longa", "north"): (1, [3, 4, 5, 6])}
+STEADY = {("remington-870", "andando-arma-longa", "north"): (5, [0, 1, 2, 3, 4, 6, 7]), ("remington-870", "andando-arma-longa", "north-east"): (6, [1, 2, 3]),
+          ("smle", "parado-arma-longa", "north"): (0, [4]), ("izh-18", "andando-arma-longa", "north"): (1, [3, 4, 5, 6])}
 
 
 def steady(frames, items, gun, anim, d):
@@ -452,6 +488,8 @@ if __name__ == "__main__":
         frames = [erase(f, LOOSE.get((gun, anim, d, i), 0)) for i, f in enumerate(frames)]
         if gun in SPECKS:
             frames = [dust(f, SPECKS[gun]) for f in frames]
+        if anim.endswith("-arma-longa") and gun not in ("mosin-nagant-3", "besta", "besta-2"):
+            frames = strays(frames, os.path.dirname(os.path.dirname(os.path.dirname(src))), anim, d)
         if (gun, anim, d) in BORROW:
             frames = borrow(body, gun, anim, d, os.path.dirname(os.path.dirname(os.path.dirname(src))))
         if (gun, anim, d) in FROM_ANIM:
