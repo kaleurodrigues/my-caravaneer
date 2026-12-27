@@ -127,6 +127,22 @@
   "masculino/golpe-erguido-com-marreta": {
    "character_id": "6c5c826a-023c-4205-bc27-387bf66f1f67",
    "seed": 1
+  },
+  "masculino/pistola-com-besta-de-mao": {
+   "character_id": "f2711454-7a7a-4c59-9afa-7000b5e3b193",
+   "seed": 1
+  },
+  "masculino/pistola-com-luger-p08": {
+   "character_id": "3459c078-b98b-4bab-b69d-4cc2abd5f088",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-coquetel-molotov": {
+   "character_id": "992cbfa0-acad-4d23-943e-cc4f4e376edb",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-maca-espinhos": {
+   "character_id": "01528a3f-4649-41c9-b809-849fe497ef6c",
+   "seed": 1
   }
  },
  "itens": {
@@ -235,6 +251,26 @@
    },
    "akm": {
     "item_id": "6a7feb12-3b28-4cb9-a7b7-5d05de2adcc5",
+    "gestos": []
+   },
+   "besta-de-mao": {
+    "item_id": "7e2e960c-a26a-42e6-86ab-c6c864607c47",
+    "gestos": []
+   },
+   "luger-p08": {
+    "item_id": "d25abf77-ce39-4196-9f38-ea2163a4a30b",
+    "gestos": []
+   },
+   "coquetel-molotov": {
+    "item_id": "1cca8902-e00b-482c-a2aa-83f625189239",
+    "gestos": []
+   },
+   "cano-serrado": {
+    "item_id": "e4c50ab0-eeeb-4393-885d-2be981ef1928",
+    "gestos": []
+   },
+   "smle": {
+    "item_id": "e838aed5-afe1-418d-bb6b-ff70a4436bac",
     "gestos": []
    }
   }

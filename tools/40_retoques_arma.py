@@ -20,7 +20,8 @@ DIRS = ["south", "south-east", "east", "north-east", "north"]
 TIPS: dict = {("cano", "andando", "east"): ([3, 5], 2, 2)}
 # (arma, animação, direção, quadro) -> apagar o que está à esquerda desta coluna. Limpeza automática não serve: tira pedaços bons do cano.
 LOOSE = {("mosin-nagant-3", "andando-arma-longa", "south", 7): 42,
-         ("akm", "andando-arma-longa", "south-east", 2): 50, ("akm", "andando-arma-longa", "south-east", 3): 50}
+         ("akm", "andando-arma-longa", "south-east", 2): 50, ("akm", "andando-arma-longa", "south-east", 3): 50,
+         **{("facao", "andando", "east", i): 30 for i in (3, 4, 5, 6)}}
 # arma -> pedaços soltos até este tamanho somem. Só depois de conferir, quadro a quadro, que os pedaços bons são maiores.
 SPECKS = {"akm": 5}
 
@@ -94,7 +95,8 @@ def from_anim(body, gun, anim, d, items):
     return behind(out, items, anim, d) if d.startswith("north") else out
 # (arma, animação, direção) -> (quadro com a arma boa, quadros que a recebem na mão direita). O taco saía fino no sul e trocava de mão no norte.
 REHAND = {("taco", "andando", "south"): (5, [0, 1, 2, 3, 4, 7]), ("taco", "andando", "east"): (3, [4]), ("taco", "andando", "north"): (6, [0, 1, 2, 3, 4, 5]),
-          ("cano", "andando", "north"): (6, [2, 3, 4, 5]), ("cano", "andando", "east"): (3, [4])}
+          ("cano", "andando", "north"): (6, [2, 3, 4, 5]), ("cano", "andando", "east"): (3, [4]),
+          ("martelo", "andando", "south-east"): (1, [0, 2, 7]), ("faca-pequena", "andando", "south-east"): (4, [3, 6, 7])}
 
 # De costas, no andar, toda arma de uma mão troca de mão nestes quadros.
 SWAPPED = (6, [2, 3, 4, 5])
@@ -121,6 +123,21 @@ def right_hand(items, anim, d, i):
     return round(sum(near) / len(near)), low
 
 
+# De costas, no andar, o PixelLab esconde estas atrás da mão: vale a do parado, seguindo a mão.
+FOLLOW = ("martelo", "faca-pequena")
+
+
+def follow(body, items, gun, anim, d):
+    rest = Image.open(os.path.join(ROOT, "assets", "armas", "itens", body, gun, "parado", d, "0.png")).convert("RGBA")
+    (ax, ay), out = right_hand(items, "parado", d, 0), []
+    for i in range(8):
+        x, y = right_hand(items, anim, d, i)
+        img = Image.new("RGBA", rest.size)
+        img.paste(rest, (x - ax, y - ay))
+        out.append(img)
+    return out
+
+
 def rehand(frames, items, gun, anim, d):
     good, bad = REHAND.get((gun, anim, d), SWAPPED)
     out, (gx, gy) = list(frames), right_hand(items, anim, d, good)
@@ -140,6 +157,12 @@ THROWN = ("coquetel-molotov", "m67")
 BAT = [(0, 0, 0), (88, 44, 28), (133, 72, 44), (178, 104, 62), (205, 136, 88)]
 
 
+def centered(img, side=128):
+    out = Image.new("RGBA", (side, side))
+    out.paste(img, ((side - img.width) // 2, (side - img.height) // 2))
+    return out
+
+
 def item_colors(body, gun):
     """As cores do item parado, para a arma não mudar de cor ao bater."""
     seen = {}
@@ -154,11 +177,13 @@ def item_colors(body, gun):
 def struck(body, d, pose, gun):
     """A arma das poses do golpe (com ela menos sem ela), nas cores do item."""
     armed, bare = (Image.open(os.path.join(ROOT, "assets", "armas", "poses", body, n, d + ".png")).convert("RGBA") for n in (pose + "-com-" + gun, pose))
+    # O PixelLab às vezes devolve a pose numa tela um pouco maior: as duas vão para o mesmo centro.
+    armed, bare = (centered(i) for i in (armed, bare))
     left = set()
     for y in range(armed.height):
         for x in range(armed.width):
             a, b = armed.getpixel((x, y)), bare.getpixel((x, y))
-            if a[3] > 127 and (b[3] < 128 or sum(abs(a[i] - b[i]) for i in range(3)) > 40):
+            if a[3] > 127 and 0 < x < 127 and 0 < y < 127 and (b[3] < 128 or sum(abs(a[i] - b[i]) for i in range(3)) > 40):
                 left.add((x, y))
     out, off = Image.new("RGBA", (128, 128)), (128 - armed.width) // 2
     colors = None if gun == "taco" else item_colors(body, gun)
@@ -380,7 +405,7 @@ if __name__ == "__main__":
             frames = behind(frames, os.path.dirname(os.path.dirname(os.path.dirname(src))), anim, d)
         items = os.path.dirname(os.path.dirname(os.path.dirname(src)))
         if (gun, anim, d) in REHAND or (anim == "andando" and d == "north"):
-            frames = rehand(frames, items, gun, anim, d)
+            frames = follow(body, items, gun, anim, d) if gun in FOLLOW and d == "north" else rehand(frames, items, gun, anim, d)
         if anim == SHOT:
             frames = shot(body, d, gun)
         if anim == STRIKE:
