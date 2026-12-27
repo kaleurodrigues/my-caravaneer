@@ -79,6 +79,7 @@ ARMS = {
     "pe-de-cabra": "a bright red crowbar: straight thin red shaft, curved bare steel claw at the far end",
     "martelo": "a claw hammer, a little shorter than the bat: brown wooden handle, dark steel hammer head across the far end with a bright highlight",
     "marreta": "a heavy sledgehammer: thick brown wooden handle, big square grey steel block head across the far end with chipped edges",
+    "soco-ingles": "a bright golden brass knuckle-duster worn on the same right fist, four thick rings over the knuckles, no bat and nothing long at all",
     "maca-osso": "a primitive club made of one big pale yellow bone: dark leather straps around the grip, big knobby double bone end at the far end",
     "cutelo": "a wide meat cleaver, about two thirds of the length of the bat: brown wooden handle in the fist, big rectangular steel blade with rust stains, sharp "
               "edge facing the way of the blow",

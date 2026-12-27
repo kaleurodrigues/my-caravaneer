@@ -143,6 +143,58 @@
   "masculino/golpe-acerto-com-maca-espinhos": {
    "character_id": "01528a3f-4649-41c9-b809-849fe497ef6c",
    "seed": 1
+  },
+  "masculino/golpe-erguido-com-maca-espinhos": {
+   "character_id": "aada9707-e40a-4dda-af38-be8cff9acf66",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-maca-medieval": {
+   "character_id": "bac50a39-f858-4258-a73e-bcf3253fc0da",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-maca-medieval": {
+   "character_id": "bd173657-eb59-4887-8b4f-28fb9d23f298",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-porrete-grande": {
+   "character_id": "05263125-9f57-4796-96d2-78494a28845c",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-porrete-grande": {
+   "character_id": "7d79af0e-ee7a-4b42-9c43-98549810ade8",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-machado-bombeiro": {
+   "character_id": "1e7636a8-f5c9-47bf-814b-49c6879f3580",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-machado-bombeiro": {
+   "character_id": "02241134-f2d3-4339-8182-0b76989e0923",
+   "seed": 1
+  },
+  "masculino/pistola-com-glock-17": {
+   "character_id": "fc9914ba-b307-4a9c-a90d-138986823ac1",
+   "seed": 1
+  },
+  "masculino/pistola-com-uzi": {
+   "character_id": "42f66ed5-c04f-44c7-b7bb-ab0f989a3985",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-cimitarra": {
+   "character_id": "a388c0ad-01b0-458b-b8b7-5d1ab1ea9f3d",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-cimitarra": {
+   "character_id": "f6573e2f-ed4a-4a5b-9385-f2e07f685f43",
+   "seed": 1
+  },
+  "masculino/golpe-acerto-com-dao": {
+   "character_id": "fbe9d449-6141-4bc4-9b67-255d5b080a9a",
+   "seed": 1
+  },
+  "masculino/golpe-erguido-com-dao": {
+   "character_id": "5681bcb1-205a-4788-bcde-16cb0f8724e3",
+   "seed": 1
   }
  },
  "itens": {
@@ -271,6 +323,14 @@
    },
    "smle": {
     "item_id": "e838aed5-afe1-418d-bb6b-ff70a4436bac",
+    "gestos": []
+   },
+   "glock-17": {
+    "item_id": "634bf24a-021e-47ab-bc80-2c1c1fc2534c",
+    "gestos": []
+   },
+   "uzi": {
+    "item_id": "c88e172f-ab27-4e5a-a3a2-428930b85fb7",
     "gestos": []
    }
   }

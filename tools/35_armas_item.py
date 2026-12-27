@@ -97,6 +97,7 @@ SHORT = {
             "straight magazine sticking out of the grip"),
     "coquetel-molotov": ("glass bottle with a rag in its neck", "neck of the bottle", "the bottle hanging upright just below the fist", "Brown-green glass, amber liquid inside, dirty pale "
                          "rag"),
+    "soco-ingles": ("brass knuckle-duster", "inside of the ring grips", "the four golden rings clearly visible over the knuckles", "Bright worn golden brass with dark gaps between the rings"),
     "m67": ("round green M67 hand grenade, the size of his fist", "grenade itself", "held in the closed fist", "Olive green ball with a steel lever and a small ring"),
 }
 for id, (what, grip, how, look) in SHORT.items():

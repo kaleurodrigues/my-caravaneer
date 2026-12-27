@@ -8,11 +8,13 @@ Lê assets/personagens/<corpo>/equipamento/extraido (tools/39 baixa) e grava em 
 Uso: python3 tools/40_retoques_arma.py <corpo> <arma> <animação>
 """
 import glob
+import importlib
 import os
 import sys
 
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DIRS = ["south", "south-east", "east", "north-east", "north"]
 # (arma, animação, direção) -> quadros cortados, quadro com a ponta inteira e quantas colunas ela tem a mais. Quadros a partir de 0.
@@ -96,7 +98,9 @@ def from_anim(body, gun, anim, d, items):
 # (arma, animação, direção) -> (quadro com a arma boa, quadros que a recebem na mão direita). O taco saía fino no sul e trocava de mão no norte.
 REHAND = {("taco", "andando", "south"): (5, [0, 1, 2, 3, 4, 7]), ("taco", "andando", "east"): (3, [4]), ("taco", "andando", "north"): (6, [0, 1, 2, 3, 4, 5]),
           ("cano", "andando", "north"): (6, [2, 3, 4, 5]), ("cano", "andando", "east"): (3, [4]),
-          ("martelo", "andando", "south-east"): (1, [0, 2, 7]), ("faca-pequena", "andando", "south-east"): (4, [3, 6, 7])}
+          ("martelo", "andando", "south-east"): (1, [0, 2, 7]), ("faca-pequena", "andando", "south-east"): (4, [3, 6, 7]),
+          ("maca-espinhos", "andando", "south-east"): (1, [0, 2, 7]), ("maca-espinhos", "andando", "east"): (4, [0, 1]),
+          ("maca-espinhos", "andando", "north-east"): (6, [0, 1, 2, 4, 7]), ("machado-bombeiro", "andando", "south"): (3, [5, 6, 7])}
 
 # De costas, no andar, toda arma de uma mão troca de mão nestes quadros.
 SWAPPED = (6, [2, 3, 4, 5])
@@ -123,15 +127,23 @@ def right_hand(items, anim, d, i):
     return round(sum(near) / len(near)), low
 
 
-# De costas, no andar, o PixelLab esconde estas atrás da mão: vale a do parado, seguindo a mão.
-FOLLOW = ("martelo", "faca-pequena")
+# No andar, o PixelLab esconde estas atrás da mão ou corta a lâmina comprida: vale a arma do parado, também dele, seguindo a mão.
+FOLLOW = {("martelo", "north"), ("faca-pequena", "north"), ("cimitarra", "east"), ("cimitarra", "north-east")}
+
+
+def grip(items, gun, anim, d, i):
+    """Onde está o punho: de lado, o medido no taco (tools/45), porque a busca pela pele às vezes acha a perna."""
+    if d in ("south", "north") or gun in ("taco", "cano", "martelo", "faca-pequena"):
+        return right_hand(items, anim, d, i)
+    x, y = importlib.import_module("45_golpe_arma").guide(d, i, anim)[0]
+    return round(x), round(y)
 
 
 def follow(body, items, gun, anim, d):
     rest = Image.open(os.path.join(ROOT, "assets", "armas", "itens", body, gun, "parado", d, "0.png")).convert("RGBA")
-    (ax, ay), out = right_hand(items, "parado", d, 0), []
+    (ax, ay), out = grip(items, gun, "parado", d, 0), []
     for i in range(8):
-        x, y = right_hand(items, anim, d, i)
+        x, y = grip(items, gun, anim, d, i)
         img = Image.new("RGBA", rest.size)
         img.paste(rest, (x - ax, y - ay))
         out.append(img)
@@ -140,9 +152,9 @@ def follow(body, items, gun, anim, d):
 
 def rehand(frames, items, gun, anim, d):
     good, bad = REHAND.get((gun, anim, d), SWAPPED)
-    out, (gx, gy) = list(frames), right_hand(items, anim, d, good)
+    out, (gx, gy) = list(frames), grip(items, gun, anim, d, good)
     for i in bad:
-        x, y = right_hand(items, anim, d, i)
+        x, y = grip(items, gun, anim, d, i)
         out[i] = Image.new("RGBA", frames[good].size)
         nx, ny = CLOSER.get((gun, anim, d), (0, 0))
         out[i].paste(frames[good], (x - gx + nx, y - gy + ny))
@@ -205,7 +217,10 @@ def struck(body, d, pose, gun):
                     if rim and light < 125:  # o contorno das poses é claro demais perto do resto do jogo
                         out.putpixel((x + off, y + off), (18, 14, 14, 255))
                     else:
-                        out.putpixel((x + off, y + off), min(colors, key=lambda c: sum((c[i] - p[i]) ** 2 for i in range(3)) + (sum(c) - sum(p[:3])) ** 2 / 3) + (255,))
+                        near = colors
+                        if p[0] > 2.5 * p[1]:  # vermelho vivo não pode virar marrom
+                            near = [c for c in colors if c[0] > 2.5 * c[1]] + [p[:3]] if light < 60 else [c for c in colors if c[0] > 2.5 * c[1]] or colors
+                        out.putpixel((x + off, y + off), min(near, key=lambda c: sum((c[i] - p[i]) ** 2 for i in range(3)) + (sum(c) - sum(p[:3])) ** 2 / 3) + (255,))
                     continue
                 out.putpixel((x + off, y + off), BAT[0 if light < 60 else 1 if light < 100 else 2 if light < 140 else 3 if light < 175 else 4] + (255,))
     return out
@@ -404,8 +419,8 @@ if __name__ == "__main__":
         if (gun, anim, d) in BEHIND:
             frames = behind(frames, os.path.dirname(os.path.dirname(os.path.dirname(src))), anim, d)
         items = os.path.dirname(os.path.dirname(os.path.dirname(src)))
-        if (gun, anim, d) in REHAND or (anim == "andando" and d == "north"):
-            frames = follow(body, items, gun, anim, d) if gun in FOLLOW and d == "north" else rehand(frames, items, gun, anim, d)
+        if (gun, anim, d) in REHAND or (anim == "andando" and (d == "north" or (gun, d) in FOLLOW)):
+            frames = follow(body, items, gun, anim, d) if (gun, d) in FOLLOW else rehand(frames, items, gun, anim, d)
         if anim == SHOT:
             frames = shot(body, d, gun)
         if anim == STRIKE:
