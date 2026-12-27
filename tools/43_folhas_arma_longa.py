@@ -5,11 +5,13 @@ assets/armas/itens (tools/40). Entram em public/sprites/personagens e no manifes
 de novo, apaga estas: rodar este depois).
 Uso: python3 tools/43_folhas_arma_longa.py
 
-As pastas que tools/45, 46 e 47 geram não ficam guardadas, para não encher o disco: só as folhas prontas. Para refazer todas (uns 3
-minutos, de graça), rodar antes, com os ids separados por vírgula:
-     tools/45_golpe_arma.py <as 19 que têm assets/armas/itens/masculino/<id>/rotacoes, menos taco, besta-2 e mosin-nagant-3>
-     tools/46_armas_longas.py <as chaves de GUNS dele>
-     tools/47_armas_curtas.py <as chaves de PISTOLS, THROWN e FIST dele>
+Os quadros soltos das armas não ficam guardados, para não encher o disco: só as folhas prontas. Para refazer as de uma arma, de graça,
+a partir do equipamento.zip e das poses com a arma, antes deste:
+     de uma mão:   tools/45_golpe_arma.py parado <arma>; tools/40_retoques_arma.py masculino <arma> andando; e o mesmo com
+                   golpe-uma-mao-2 (ou atirando-pistola, nas pistolas)
+     de duas mãos: tools/40_retoques_arma.py masculino <arma> parado-arma-longa, depois andando-arma-longa e mirando-arma-longa
+Quatro ainda são provisórias, feitas por código (tools/46): fn-fal, aa-12, steyr-hs50 e dragunov. No soco-inglês, o verde do andar e do
+parado foi trocado por dourado à parte: refazer a folha dele traz o verde de volta.
 Rodando sem alguma arma, a folha dela que já existe continua valendo.
 """
 import glob
