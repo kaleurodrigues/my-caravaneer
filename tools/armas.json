@@ -287,6 +287,18 @@
   "masculino/mira-com-fn-p90": {
    "character_id": "84181713-492a-436a-880a-90b3358301d4",
    "seed": 1
+  },
+  "masculino/mira-com-m32-mgl": {
+   "character_id": "b6d5e8f1-a965-472a-988f-f8813a7582eb",
+   "seed": 1
+  },
+  "masculino/mira-com-m-134": {
+   "character_id": "d439140e-a344-40c2-b0e0-fa12397933a3",
+   "seed": 1
+  },
+  "masculino/mira-com-besta-de-precisao": {
+   "character_id": "3fa67517-a115-4a9f-8a26-79d79ec994f4",
+   "seed": 1
   }
  },
  "itens": {

@@ -27,7 +27,10 @@ LOOSE = {("mosin-nagant-3", "andando-arma-longa", "south", 7): 42,
          **{("smle", "andando-arma-longa", "south", i): 42 for i in (4, 5, 6, 7)}, **{("smle", "andando-arma-longa", "south-east", i): 44 for i in (3, 4, 6)},
          **{("m1-garand", "parado-arma-longa", "south-east", i): 44 for i in range(8)}}
 # arma -> pedaços soltos até este tamanho somem. Só depois de conferir, quadro a quadro, que os pedaços bons são maiores.
-SPECKS = {"akm": 5, "katana": 4, "smle": 3, "m21": 4, "m1-bazooka": 3, "winchester-21": 3}
+SPECKS = {"akm": 5, "katana": 4, "smle": 3, "m21": 4, "m1-bazooka": 3, "winchester-21": 3, "m32-mgl": 6, "m-134": 6, "besta-de-precisao": 6}
+# (arma, animação, direção) -> quanto subir: a M-134 saiu um pouco abaixo das duas mãos.
+LIFT = {("m-134", a, d): n for a, d, n in (("parado-arma-longa", "south", 5), ("parado-arma-longa", "south-east", 6), ("parado-arma-longa", "east", 5),
+                                          ("andando-arma-longa", "south", 8), ("andando-arma-longa", "south-east", 6), ("andando-arma-longa", "east", 4))}
 
 # (arma, animação, direção) -> os pedaços separados que terminam antes desta coluna são a ponta do quadro anterior.
 SPILL: dict = {}
@@ -490,6 +493,8 @@ if __name__ == "__main__":
             frames = [dust(f, SPECKS[gun]) for f in frames]
         if anim.endswith("-arma-longa") and gun not in ("mosin-nagant-3", "besta", "besta-2"):
             frames = strays(frames, os.path.dirname(os.path.dirname(os.path.dirname(src))), anim, d)
+        if (gun, anim, d) in LIFT:
+            frames = [f.transform(f.size, Image.AFFINE, (1, 0, 0, 0, 1, LIFT[gun, anim, d])) for f in frames]
         if (gun, anim, d) in BORROW:
             frames = borrow(body, gun, anim, d, os.path.dirname(os.path.dirname(os.path.dirname(src))))
         if (gun, anim, d) in FROM_ANIM:
