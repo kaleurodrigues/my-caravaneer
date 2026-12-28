@@ -10,7 +10,7 @@ a partir do equipamento.zip e das poses com a arma, antes deste:
      de uma mão:   tools/45_golpe_arma.py parado <arma>; tools/40_retoques_arma.py masculino <arma> andando; e o mesmo com
                    golpe-uma-mao-2 (ou atirando-pistola, nas pistolas)
      de duas mãos: tools/40_retoques_arma.py masculino <arma> parado-arma-longa, depois andando-arma-longa e mirando-arma-longa
-Quatro ainda são provisórias, feitas por código (tools/46): fn-fal, aa-12, steyr-hs50 e dragunov. No soco-inglês, o verde do andar e do
+As 51 são do PixelLab; tools/46 e 47, que faziam as provisórias, não são mais usados. No soco-inglês, o verde do andar e do
 parado foi trocado por dourado à parte: refazer a folha dele traz o verde de volta.
 Rodando sem alguma arma, a folha dela que já existe continua valendo.
 """

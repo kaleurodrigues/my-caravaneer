@@ -27,7 +27,9 @@ LOOSE = {("mosin-nagant-3", "andando-arma-longa", "south", 7): 42,
          **{("smle", "andando-arma-longa", "south", i): 42 for i in (4, 5, 6, 7)}, **{("smle", "andando-arma-longa", "south-east", i): 44 for i in (3, 4, 6)},
          **{("m1-garand", "parado-arma-longa", "south-east", i): 44 for i in range(8)}}
 # arma -> pedaços soltos até este tamanho somem. Só depois de conferir, quadro a quadro, que os pedaços bons são maiores.
-SPECKS = {"akm": 5, "katana": 4, "smle": 3, "m21": 4, "m1-bazooka": 3, "winchester-21": 3, "m32-mgl": 6, "m-134": 6, "besta-de-precisao": 6}
+SPECKS = {"akm": 5, "katana": 4, "smle": 3, "m21": 4, "m1-bazooka": 3, "winchester-21": 3, "m32-mgl": 6, "m-134": 6, "besta-de-precisao": 6, "fn-fal": 5, "aa-12": 5, "steyr-hs50": 5, "dragunov": 5}
+# (arma, animação, direção) -> (coluna da mão direita, quanto cada coluna à frente sobe): a frente da AA-12 caía longe da mão esquerda.
+RAISE = {("aa-12", "parado-arma-longa", "south-east"): (69, 0.4)}
 # (arma, animação, direção) -> quanto subir: a M-134 saiu um pouco abaixo das duas mãos.
 LIFT = {("m-134", a, d): n for a, d, n in (("parado-arma-longa", "south", 5), ("parado-arma-longa", "south-east", 6), ("parado-arma-longa", "east", 5),
                                           ("andando-arma-longa", "south", 8), ("andando-arma-longa", "south-east", 6), ("andando-arma-longa", "east", 4))}
@@ -72,7 +74,8 @@ FROM_ANIM["mosin-nagant-3", "parado-arma-longa", "south-east"] = "andando-arma-l
 FROM_ANIM["smle", "parado-arma-longa", "south-east"] = "andando-arma-longa"
 # No andar, estas saíram longe da mão esquerda ou mudando de posição: vale a do parado (retocar o parado antes).
 FROM_ANIM.update({(g, "andando-arma-longa", d): "parado-arma-longa" for g, d in (("lanca-chamas", "south-east"), ("lanca-chamas", "north-east"),
-                  ("m1-bazooka", "south-east"), ("mg-42", "north-east"), ("fn-p90", "south-east"))})
+                  ("m1-bazooka", "south-east"), ("mg-42", "north-east"), ("fn-p90", "south-east"), ("fn-fal", "north-east"), ("aa-12", "north-east"), ("aa-12", "east"),
+                  ("aa-12", "south-east"), ("steyr-hs50", "north-east"), ("steyr-hs50", "east"), ("steyr-hs50", "south-east"), ("dragunov", "north-east"))})
 # Ajuste fino, a olho, do deslocamento de FROM_ANIM.
 NUDGE = {("besta-2", "parado-arma-longa", "north-east"): (2, 0)}
 
@@ -227,6 +230,9 @@ def item_colors(body, gun):
         for p in img.get_flattened_data():
             if p[3] > 127:
                 seen[p[:3]] = seen.get(p[:3], 0) + 1
+    # A Dragunov tem pontos azulados soltos no item, que na mira viravam manchas.
+    if gun == "dragunov":
+        seen = {c: n for c, n in seen.items() if c[2] <= c[0] + 12}
     # O latão do soco-inglês veio com sobras esverdeadas do fundo.
     return [c for c, n in seen.items() if n > 1 and (gun != "soco-ingles" or c[0] >= c[1] >= c[2])]
 
@@ -467,7 +473,8 @@ def dust(img, size):
 
 
 # (arma, animação, direção) -> (quadro bom, quadros em que a arma longa virou de lado): o bom vai para os outros, alinhado pelos braços.
-STEADY = {("remington-870", "andando-arma-longa", "north"): (5, [0, 1, 2, 3, 4, 6, 7]), ("remington-870", "andando-arma-longa", "north-east"): (6, [1, 2, 3]),
+STEADY = {**{(g, "andando-arma-longa", "north"): (0, [1, 2, 3, 4, 5, 6, 7]) for g in ("fn-fal", "aa-12", "steyr-hs50", "dragunov")},
+          ("remington-870", "andando-arma-longa", "north"): (5, [0, 1, 2, 3, 4, 6, 7]), ("remington-870", "andando-arma-longa", "north-east"): (6, [1, 2, 3]),
           ("smle", "parado-arma-longa", "north"): (0, [4]), ("izh-18", "andando-arma-longa", "north"): (1, [3, 4, 5, 6])}
 
 
@@ -520,6 +527,13 @@ if __name__ == "__main__":
             frames = [dust(f, SPECKS[gun]) for f in frames]
         if anim.endswith("-arma-longa") and gun not in ("mosin-nagant-3", "besta", "besta-2"):
             frames = strays(frames, os.path.dirname(os.path.dirname(os.path.dirname(src))), anim, d)
+        if (gun, anim, d) in RAISE:
+            pivot, slope = RAISE[gun, anim, d]
+            for n, f in enumerate(frames):
+                up = Image.new("RGBA", f.size)
+                for x in range(f.width):
+                    up.paste(f.crop((x, 0, x + 1, f.height)), (x, -round((x - pivot) * slope)))
+                frames[n] = up
         if (gun, anim, d) in LIFT:
             frames = [f.transform(f.size, Image.AFFINE, (1, 0, 0, 0, 1, LIFT[gun, anim, d])) for f in frames]
         if (gun, anim, d) in BORROW:

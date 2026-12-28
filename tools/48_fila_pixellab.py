@@ -18,8 +18,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 armas = importlib.import_module("30_armas")
 HERE = os.path.dirname(os.path.abspath(__file__))
 BODY = "masculino"
-# Pedido de kaleu em 2026-12-26, ao sair para comer.
-FLOOR = 1200
+# kaleu liberou em 2026-12-28 as quatro raras (até 235), abaixo do piso antigo de 1200.
+FLOOR = 985
 
 
 def run(cost, script, *args):

@@ -299,6 +299,22 @@
   "masculino/mira-com-besta-de-precisao": {
    "character_id": "3fa67517-a115-4a9f-8a26-79d79ec994f4",
    "seed": 1
+  },
+  "masculino/mira-com-fn-fal": {
+   "character_id": "6ae48207-e6d8-4f2f-9bbc-fe47d1084b8f",
+   "seed": 1
+  },
+  "masculino/mira-com-aa-12": {
+   "character_id": "f62e513e-c962-4b2c-8e55-9dfb432c4862",
+   "seed": 1
+  },
+  "masculino/mira-com-steyr-hs50": {
+   "character_id": "3ac93446-246a-4230-b86e-5ef4326043d2",
+   "seed": 1
+  },
+  "masculino/mira-com-dragunov": {
+   "character_id": "8a7ca1bb-2c52-4c05-86b4-1565e6ac8a0b",
+   "seed": 1
   }
  },
  "itens": {
@@ -503,6 +519,22 @@
    },
    "m-134": {
     "item_id": "dd68d0b0-2157-43a9-956f-a691c2b09157",
+    "gestos": []
+   },
+   "fn-fal": {
+    "item_id": "5cf00250-dba0-4b54-b1e2-d9906508c1d4",
+    "gestos": []
+   },
+   "aa-12": {
+    "item_id": "6b21f640-528b-4aae-abc9-72e7d9a2aee3",
+    "gestos": []
+   },
+   "steyr-hs50": {
+    "item_id": "9e3e0e7c-c721-465e-9f17-c9f8fe6972c1",
+    "gestos": []
+   },
+   "dragunov": {
+    "item_id": "af14d156-c471-443b-8fdd-372ef2d6d3c9",
     "gestos": []
    }
   }
