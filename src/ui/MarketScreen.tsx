@@ -93,6 +93,9 @@ function Lamp({ on, children }: { on: boolean; children: string }) {
   );
 }
 
+/** Aumentos rápidos da quantidade. */
+const STEPS = [10, 50, 100];
+
 /** Quanto pôr na cesta, para o que vem em mais de uma unidade. */
 function Amount({ offer, max, start, total, onDone, onCancel }: { offer: Offer; max: number; start: number; total: (n: number) => number; onDone: (n: number) => void; onCancel: () => void }) {
   const [chosen, setChosen] = useState(Math.min(max, Math.max(1, start)));
@@ -104,6 +107,16 @@ function Amount({ offer, max, start, total, onDone, onCancel }: { offer: Offer; 
         <input type="range" aria-label="Quanto" min={1} max={max} value={n} onChange={(e) => setChosen(Number(e.target.value))} />
         <input type="number" aria-label="Quantidade" min={1} max={max} value={n} onChange={(e) => setChosen(Math.min(max, Math.max(1, Math.floor(Number(e.target.value)) || 1)))} />
       </div>
+      {max > STEPS[0] && (
+        <div className="market-steps">
+          {STEPS.filter((step, i) => i === 0 || step < max).map((step) => (
+            // A janela abre em 1: dali, +10 vai para 10, e não para 11.
+            <HudButton key={step} title={`Aumentar ${step}`} className="small" disabled={n >= max} onClick={() => setChosen(Math.min(max, n === 1 ? step : n + step))}>
+              +{step}
+            </HudButton>
+          ))}
+        </div>
+      )}
       <div className="camp-row">
         <span>
           {num(n)} de {num(max)}

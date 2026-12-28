@@ -292,6 +292,16 @@ describe('mercado', () => {
     // Nada muda até Negociar: a lã vai para a cesta de baixo e a água, que é sua, para a de cima.
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Negociar' }).disabled).toBe(true);
     fireEvent.click(screen.getByText('Lã'));
+    // Botões rápidos: de 1, +10 vai para 10; depois soma, e para no que há na loja.
+    const amount = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Quantidade' });
+    fireEvent.click(screen.getByRole('button', { name: '+10' }));
+    expect(amount.value).toBe('10');
+    fireEvent.click(screen.getByRole('button', { name: '+50' }));
+    expect(amount.value).toBe('60');
+    fireEvent.change(amount, { target: { value: String(Number(amount.max) - 3) } });
+    fireEvent.click(screen.getByRole('button', { name: '+10' }));
+    expect(amount.value).toBe(amount.max);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '+10' }).disabled).toBe(true);
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Quantidade' }), { target: { value: '4' } });
     fireEvent.click(screen.getByText('Confirmar'));
     expect(s.goods.la).toBeUndefined();

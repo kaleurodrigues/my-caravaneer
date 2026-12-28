@@ -1929,6 +1929,14 @@ body,
 .market-ask .market-amount {
   align-self: stretch;
 }
+.market-steps {
+  display: flex;
+  align-self: stretch;
+  gap: 0.4rem;
+}
+.market-steps > * {
+  flex: 1;
+}
 .market-ask-buttons {
   display: flex;
   gap: 0.6rem;
