@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ATTRIBUTES, type AttributeId } from '../game/characters/attributes';
-import { CharacterSprites, DIRECTIONS8, sharedCharacterSprites, type Direction8 } from '../game/characters/sprites';
+import { DIRECTIONS8 } from '../game/characters/sprites';
 import {
   canRaiseAttribute,
   canRaiseSkill,
@@ -16,6 +16,7 @@ import { SKILLS, STATUS, carryLimit, overloadAp, skillOf, statusOf, type SkillId
 import { EQUIP_SLOTS, cargoList, equipmentWeight, fitsBody, itemById, wearable, type EquipSlot, type Item } from '../game/items/items';
 import type { WorldSession } from '../game/world/session';
 import type { PlayerData } from '../save/saveManager';
+import { FACE, Figure, useCharacterSprites } from './Figure';
 import { isSmallArt } from './productArt';
 import { AttributeName, HudButton, SkillAttributes } from './hudParts';
 
@@ -29,8 +30,6 @@ type Selection = { from: 'cargo'; id: string } | { from: 'slot'; slot: EquipSlot
 
 /** Parte do quadro do personagem que o boneco mostra, em pixels da arte. */
 const DOLL = { w: 82, h: 72, foot: 66 };
-/** Retrato: só a cabeça e os ombros. */
-const FACE = { w: 26, h: 24, foot: 61 };
 
 const kg = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg`;
 const attributeLabel = (id: AttributeId) => ATTRIBUTES.find((a) => a.id === id)!.label;
@@ -38,36 +37,6 @@ const slotLabel = (id: EquipSlot) => EQUIP_SLOTS.find((s) => s.id === id)!.label
 
 function ItemIcon({ item }: { item: Item }) {
   return <img className={`item-icon${isSmallArt(item.id) ? '' : ' smooth'}`} src={`${import.meta.env.BASE_URL}sprites/itens/${item.id}.png`} alt="" />;
-}
-
-/** Quadros por segundo da respiração, como no acampamento. */
-const BREATH_FPS = 6;
-
-/** Desenha o membro num canvas de pixels da arte (o CSS amplia); com `breathing`, na animação de parado. */
-function Figure({ sprites, member, view, dir, className, breathing = false }: {
-  sprites: CharacterSprites | null;
-  member: PlayerData;
-  view: { w: number; h: number; foot: number };
-  dir: Direction8;
-  className: string;
-  breathing?: boolean;
-}) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  // Sem lista de dependências: vestir muda o membro no lugar, e a tela só refaz isto quando algo muda.
-  useEffect(() => {
-    const ctx = ref.current?.getContext('2d');
-    if (!ctx || !sprites) return;
-    const paint = () => {
-      const frame = breathing ? Math.floor((performance.now() / 1000) * BREATH_FPS) : 0;
-      ctx.clearRect(0, 0, view.w, view.h);
-      sprites.draw(ctx, member.appearance, sprites.pose(member.appearance.body, 'parado', member.equipment), dir, frame, view.w / 2, view.foot, 1, member.equipment);
-    };
-    paint();
-    if (!breathing) return;
-    const timer = setInterval(paint, 1000 / BREATH_FPS);
-    return () => clearInterval(timer);
-  });
-  return <canvas ref={ref} className={className} width={view.w} height={view.h} aria-hidden />;
 }
 
 /** Botões de tirar e pôr um ponto, ao lado do valor. */
@@ -227,22 +196,13 @@ function Stats({ member, onDistribute }: { member: PlayerData; onDistribute: (dr
  * ao lado dele, os itens da carga à direita e, embaixo, os detalhes do que está marcado.
  */
 export function EquipmentScreen({ session, onClose }: Props) {
-  const [sprites, setSprites] = useState<CharacterSprites | null>(null);
+  const sprites = useCharacterSprites();
   const [memberIndex, setMemberIndex] = useState(0);
   const [dirIndex, setDirIndex] = useState(0);
   const [selection, setSelection] = useState<Selection>(null);
   /** Campo marcado: a lista da carga mostra só o que serve nele. */
   const [filter, setFilter] = useState<EquipSlot | null>(null);
 
-  useEffect(() => {
-    let alive = true;
-    sharedCharacterSprites()
-      .then((s) => alive && setSprites(s))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const members = session.members;
   const member = members[memberIndex] ?? members[0];

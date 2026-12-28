@@ -3,7 +3,8 @@ import { campLayout, type CampStationId } from '../game/camp/layout';
 import { MAX_MEMBERS, MAX_TRANSPORTS, tentsFor } from '../game/camp/limits';
 import { ATTRIBUTES } from '../game/characters/attributes';
 import { CARAVAN_SKILLS, caravanSkill, visionFactor } from '../game/characters/caravanSkills';
-import { SKILLS } from '../game/characters/stats';
+import { levelOf } from '../game/characters/progress';
+import { SKILLS, statusOf } from '../game/characters/stats';
 import { gameEvents } from '../game/events';
 import type { WorldSession } from '../game/world/session';
 import { TRANSPORTS, TRANSPORT_IDS, countKind, transportCount, transportUse, transportsLoad } from '../game/items/transports';
@@ -65,6 +66,28 @@ function Members({ session }: { session: WorldSession }) {
         <span>Barracas</span>
         <span className="num">{tentsFor(session.crew)}</span>
       </div>
+      {session.hired.length > 0 && (
+        <>
+          <div className="camp-row">
+            <span>Salários por semana</span>
+            <span className="num">$ {num(session.weeklyWages)}</span>
+          </div>
+          <div className="camp-row camp-head">
+            <span>Contratados</span>
+          </div>
+          {session.hired.map((m, i) => (
+            <div className="camp-row" key={`${i}-${m.name}`} title={`Saúde ${Math.round(statusOf(m, 'saude').now)} de ${statusOf(m, 'saude').max}`}>
+              <span>
+                {m.name}
+                <small className="skill-effect">
+                  Nível {levelOf(m)} · Moral {Math.round(statusOf(m, 'moral').now)}
+                </small>
+              </span>
+              <span className="num">$ {num(m.salary)}</span>
+            </div>
+          ))}
+        </>
+      )}
       <div className="camp-row camp-head">
         <span>{player?.name ?? 'Caravaneiro'}</span>
       </div>

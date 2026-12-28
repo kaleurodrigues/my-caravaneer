@@ -9,6 +9,7 @@ import type { MarketState } from '../game/world/market';
 import type { DeathCause } from '../game/characters/health';
 import type { Supplies } from '../game/world/supplies';
 import { readJson, type KeyValueStorage } from './storage';
+import type { HiredMember, HiringState } from '../game/world/hiring';
 import type { WorldState } from '../game/world/session';
 
 /** Lista com os ids de todos os saves (o localStorage não tem como listar chaves por prefixo de forma portátil). */
@@ -28,6 +29,10 @@ export interface GameState {
   location: string;
   /** Personagem do jogador, criado ao começar o jogo (saves antigos não têm). */
   player?: PlayerData;
+  /** Pessoas contratadas, na ordem em que entraram. */
+  hired?: HiredMember[];
+  /** Quem procura trabalho em cada localidade já visitada, pelo id dela. */
+  hiring?: Record<string, HiringState>;
   /** Posição, relógio e névoa do mapa-múndi (criado ao entrar no mapa pela primeira vez). */
   world?: WorldState;
   /** Comida e água da caravana (saves antigos não têm: começam com o inicial). */

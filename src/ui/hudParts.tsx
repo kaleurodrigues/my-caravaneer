@@ -8,6 +8,9 @@ export function Icon({ name, label }: { name: string; label?: string }) {
   return <img className="hud-icon" src={`${HUD_PATH}${name}.png`} alt={label ?? ''} aria-hidden={label ? undefined : true} />;
 }
 
+/** Só o ícone de um atributo. */
+export const AttributeIcon = ({ id }: { id: AttributeId }) => <Icon name={`atributo-${id}`} />;
+
 /** Nome do atributo com o ícone dele na frente. */
 export function AttributeName({ id, className = '' }: { id: AttributeId; className?: string }) {
   return (

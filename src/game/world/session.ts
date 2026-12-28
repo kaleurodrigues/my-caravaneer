@@ -2,8 +2,8 @@ import type { GameState, PlayerData } from '../../save/saveManager';
 import { allowedAppearance, defaultAppearance } from '../characters/appearance';
 import { startingAttributes } from '../characters/attributes';
 import { pointsAvailable, withAllocation, xpGain, type Allocation } from '../characters/progress';
-import { changeStatus, isDead, isThin, liveThrough } from '../characters/health';
-import { moralePerDay, type DayConditions } from '../characters/morale';
+import { changeStatus, isDead, isThin, liveThrough, type DeathCause } from '../characters/health';
+import { MORALE_DEATH, moralePerDay, type DayConditions } from '../characters/morale';
 import { gatheredPerDay, visionFactor } from '../characters/caravanSkills';
 import { START_EQUIPMENT, START_ITEMS, ITEMS, equipItem, fitsBody, inProgress, itemById, unequipSlot, wearable, type CargoItems, type EquipSlot } from '../items/items';
 import { SUPPLY_UNIT, cargoLimit, cargoWeight, paceWith, supplyUnits, type StockKey } from '../items/cargo';
@@ -11,8 +11,9 @@ import { FOODS, FOOD_IDS, HUNTED, START_FOODS, averageTaste, eat, foodKcal, wate
 import { GOODS, type GoodId, type GoodStock } from '../items/goods';
 import { productById, type Product } from '../items/products';
 import { TRANSPORTS, caravanSpeed, countKind, transportCount, transportUse, type TransportCount } from '../items/transports';
-import { MAX_TRANSPORTS } from '../camp/limits';
+import { MAX_MEMBERS, MAX_TRANSPORTS } from '../camp/limits';
 import { Fog } from './fog';
+import { WEEK, refreshApplicants, type Applicant, type HiredMember } from './hiring';
 import { Market, recover } from './market';
 import type { ShopId } from './shops';
 import { findPath, smoothPosition, stepHours, type Path } from './pathfinding';
@@ -167,6 +168,8 @@ export class WorldSession {
     state.bought ??= {};
     state.markets ??= {};
     state.items ??= { ...START_ITEMS };
+    state.hired ??= [];
+    state.hiring ??= {};
     // Saves de antes da criação de personagem não têm jogador.
     state.player ??= {
       name: 'Viajante sem nome',
@@ -182,13 +185,13 @@ export class WorldSession {
     delete old.drawback;
     // Itens que saíram do jogo somem do save, e o resto fica. Quem os vestia volta à roupa inicial, se ela estiver na carga.
     for (const id of Object.keys(state.items)) if (!itemById(id)) delete state.items[id];
-    const worn = state.player.equipment;
-    for (const slot of Object.keys(worn) as EquipSlot[]) {
-      if (itemById(worn[slot])) continue;
-      delete worn[slot];
-      const basic = START_EQUIPMENT[slot];
-      if (basic) equipItem(state.items, worn, basic);
-    }
+    for (const { equipment: worn = {} } of this.members)
+      for (const slot of Object.keys(worn) as EquipSlot[]) {
+        if (itemById(worn[slot])) continue;
+        delete worn[slot];
+        const basic = START_EQUIPMENT[slot];
+        if (basic) equipItem(state.items, worn, basic);
+      }
     // Por último: o raio de visão depende da perícia dos membros.
     this.fog.reveal(this.tileX, this.tileY, this.revealRadius);
   }
@@ -217,9 +220,9 @@ export class WorldSession {
     return Math.max(MIN_REVEAL, this.visionRadius);
   }
 
-  /** Membros da caravana (por enquanto só o jogador). */
+  /** Membros da caravana: o jogador primeiro, depois os contratados. */
   get members(): PlayerData[] {
-    return [this.state.player!];
+    return [this.state.player!, ...this.state.hired!];
   }
   /** O jogo acaba quando o jogador morre. */
   get dead(): boolean {
@@ -229,6 +232,50 @@ export class WorldSession {
   get crew(): number {
     return this.members.length;
   }
+  /** Pessoas contratadas, na ordem em que entraram. */
+  get hired(): readonly HiredMember[] {
+    return this.state.hired!;
+  }
+  /** O que a caravana paga por semana aos contratados. */
+  get weeklyWages(): number {
+    return this.hired.reduce((sum, m) => sum + m.salary, 0);
+  }
+
+  // --- Contratação ---
+
+  /** Quem procura trabalho na localidade em que a caravana está. */
+  get applicants(): readonly Applicant[] {
+    const place = this.cityHere;
+    if (!place || this.activity.kind === 'travel') return [];
+    const before = this.state.hiring![place.id];
+    const now = refreshApplicants(before, this.state.day, place.faction, this.settlementType(place), this.members.map((m) => m.name));
+    if (now !== before) {
+      this.state.hiring![place.id] = now;
+      this.save();
+    }
+    return now.list;
+  }
+
+  /** Por que não dá para contratar este candidato agora, ou null se dá. */
+  hireBlock(applicant: Applicant): string | null {
+    if (this.crew >= MAX_MEMBERS) return `A caravana já tem ${MAX_MEMBERS} pessoas`;
+    if (this.state.money < applicant.salary) return 'Falta dinheiro para a primeira semana';
+    return null;
+  }
+
+  /** Contrata um candidato daqui, pagando a primeira semana. */
+  hire(applicant: Applicant): boolean {
+    const list = this.applicants as Applicant[];
+    const i = list.indexOf(applicant);
+    if (i < 0 || this.hireBlock(applicant)) return false;
+    list.splice(i, 1);
+    this.state.money = Math.round((this.state.money - applicant.salary) * 100) / 100;
+    this.state.hired!.push({ ...applicant, paidUntil: this.state.day + WEEK });
+    this.save();
+    this.notify();
+    return true;
+  }
+
   /** Itens equipáveis soltos na carga. */
   get items(): CargoItems {
     return this.state.items!;
@@ -921,10 +968,22 @@ export class WorldSession {
     changeStatus(m, 'moral', moralePerDay(day) * days);
     const cause = liveThrough(m, days, day);
     if (!wasThin && isThin(m)) this.say(`${m.name} emagreceu demais e começou a perder saúde.`);
-    // Por enquanto o único membro é o jogador.
     if (!cause) return;
+    if (m !== this.state.player) {
+      this.bury(m, cause);
+      return;
+    }
     this.state.death = cause;
     this.activity = { kind: 'idle' };
+    this.save();
+  }
+
+  /** Um contratado morreu: o que ele vestia volta para a carga, e a moral dos outros cai. */
+  private bury(m: PlayerData, cause: DeathCause): void {
+    this.state.hired = this.state.hired!.filter((h) => h !== m);
+    for (const slot of Object.keys(m.equipment ?? {}) as EquipSlot[]) unequipSlot(this.items, m.equipment!, slot);
+    for (const other of this.members) changeStatus(other, 'moral', MORALE_DEATH);
+    this.say(`${m.name} morreu de ${cause}.`);
     this.save();
   }
 

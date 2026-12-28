@@ -7,6 +7,7 @@ import { formatDate } from '../game/world/calendar';
 import { formatClock, type WorldSession } from '../game/world/session';
 import { REGIONS, SETTLEMENT_LABELS, type Settlement } from '../game/world/worldMap';
 import { HUD_PATH } from './hudAssets';
+import { HirePanel } from './HirePanel';
 import { MarketScreen } from './MarketScreen';
 import { ZoomBar } from './ZoomBar';
 
@@ -27,7 +28,6 @@ const PANEL_TITLES: Record<Panel, string> = {
   ...SERVICE_LABELS,
 };
 const PENDING: Partial<Record<Panel, string>> = {
-  contratar: 'A contratação de membros ainda vai ser feita.',
   industrias: 'As indústrias ainda vão ser feitas.',
   clinica: 'A clínica ainda vai ser feita.',
   veterinaria: 'A clínica veterinária ainda vai ser feita.',
@@ -149,9 +149,9 @@ export function TownHud({ session, onCamp, onLeave }: Props) {
       {open && isShop(open) && market && <MarketScreen key={open} session={session} market={market} shop={open} placeName={place.name} onClose={() => setOpen(null)} />}
       {panel && (
         <div className="game-menu-backdrop" onClick={() => setOpen(null)}>
-          <div className="town-card town-panel" role="dialog" aria-label={PANEL_TITLES[panel]} onClick={(e) => e.stopPropagation()}>
+          <div className={`town-card town-panel town-panel-${panel}`} role="dialog" aria-label={PANEL_TITLES[panel]} onClick={(e) => e.stopPropagation()}>
             <h2>{PANEL_TITLES[panel]}</h2>
-            <div className="stat-block">{panel === 'estatisticas' ? <Statistics session={session} place={place} /> : <p>{PENDING[panel]}</p>}</div>
+            <div className="stat-block">{panel === 'estatisticas' ? <Statistics session={session} place={place} /> : panel === 'contratar' ? <HirePanel session={session} /> : <p>{PENDING[panel]}</p>}</div>
             <button className="town-item town-close" title="Fechar (Esc)" onClick={() => setOpen(null)}>
               Fechar
             </button>

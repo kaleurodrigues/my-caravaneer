@@ -8,6 +8,9 @@ export const MORALE_PER_DAY = {
   noWater: -15,
 };
 
+/** Moral que cada um perde quando alguém da caravana morre. */
+export const MORALE_DEATH = -10;
+
 export interface DayConditions {
   /** Parte da comida e da água necessárias que a pessoa teve, de 0 a 1. */
   fed: number;

@@ -2083,6 +2083,95 @@ body,
   column-gap: 0.6rem;
   padding: 0.3rem 0.6rem;
 }
+/* Contratação: um cartão por candidato, com retrato, o que sabe e o salário. */
+.town-panel.town-panel-contratar {
+  width: min(46rem, 94vw);
+  max-width: none;
+}
+.hire {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  text-align: left;
+}
+.hire-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.4rem;
+}
+.hire-facts strong,
+.hire-who > strong,
+.hire-deal strong {
+  color: var(--cor);
+}
+.hire-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: min(30rem, 56vh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.hire-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.5rem 0.7rem;
+  background: rgba(0, 0, 0, 0.35);
+}
+.hire-face {
+  width: 78px;
+  height: 72px;
+  image-rendering: pixelated;
+}
+.hire-who {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.hire-who > strong {
+  font-size: 1.15rem;
+}
+.hire-attrs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+}
+.hire-attrs > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.hire-skills {
+  font-size: 0.95rem;
+  opacity: 0.9;
+}
+.hire-skills em,
+.hire-block {
+  font-style: normal;
+  color: #f0a080;
+}
+.hire-deal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  max-width: 11rem;
+  text-align: right;
+}
+.hire-deal .town-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.hire-note {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
 /* A carga ocupa a linha de cima; o dinheiro e a data dividem a de baixo. */
 .town-status > div:first-child {
   grid-column: 1 / 3;
