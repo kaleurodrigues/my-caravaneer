@@ -23,17 +23,17 @@ describe('MainMenu', () => {
     render(<MainMenu saves={saves} onStart={onStart} />);
     fireEvent.click(screen.getByRole('button', { name: 'Novo jogo' }));
     expect(saves.hasSaves()).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Feminino' }));
+    expect(screen.queryByRole('button', { name: 'Feminino' })).toBeNull(); // fora do jogo por enquanto
     const start = screen.getByRole('button', { name: 'Começar jornada' });
     expect(start).toHaveProperty('disabled', true); // ainda há pontos para distribuir
     fireEvent.click(screen.getByRole('button', { name: 'Atributos aleatórios' }));
-    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: '  Samira  ' } });
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: '  Omar  ' } });
     expect(start).toHaveProperty('disabled', false);
     fireEvent.click(start);
     const [save] = saves.list();
     const player = save.state.player;
-    expect(player?.appearance.body).toBe('feminino');
-    expect(player?.name).toBe('Samira');
+    expect(player?.appearance.body).toBe('masculino');
+    expect(player?.name).toBe('Omar');
     expect(Object.values(player!.attributes).reduce((a, b) => a + b, 0)).toBe(20);
     expect(onStart).toHaveBeenCalledExactlyOnceWith(save.id);
   });

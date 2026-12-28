@@ -155,7 +155,7 @@ export class BattleField {
   readonly units: Unit[] = [
     { name: 'Homem com a Mosin', look: look('masculino', 'curto', 3, 1, 0, 0), hands: 'mosin-nagant', x: 0, y: 0, dir: 'south', ap: TURN_AP, path: [], time: 0 },
     { name: 'Homem com a besta', look: look('masculino', 'curto', 5, 0, 2, 5), hands: 'besta', x: -3, y: 1, dir: 'south-east', ap: TURN_AP, path: [], time: 0 },
-    { name: 'Mulher', look: look('feminino', 'rabo', 2, 3, 4, 7), hands: null, x: 3, y: -1, dir: 'south-west', ap: TURN_AP, path: [], time: 0 },
+    { name: 'Homem desarmado', look: look('masculino', 'curto', 2, 4, 4, 7), hands: null, x: 3, y: -1, dir: 'south-west', ap: TURN_AP, path: [], time: 0 },
   ];
   selected = 0;
   /** Multiplica a velocidade do passo e a da animação juntas, para o pé não escorregar. */

@@ -5,6 +5,16 @@
 
 export type BodyType = 'masculino' | 'feminino';
 
+/**
+ * Corpos que o jogo usa. O feminino está fora por enquanto (pedido de kaleu), para não gerar no PixelLab cada arma e
+ * cada roupa duas vezes. A arte dele continua em public/sprites; para voltar, basta pôr aqui.
+ */
+export const BODIES: readonly BodyType[] = ['masculino'];
+
+/** Aparência num corpo que o jogo usa: quem veio de um save com outro corpo muda para o primeiro, com as mesmas cores. */
+export const allowedAppearance = (a: Appearance): Appearance =>
+  BODIES.includes(a.body) ? a : { ...a, body: BODIES[0], hair: a.hair && 'curto', beard: null };
+
 /** Ordem de desenho das camadas, de baixo para cima. */
 export const LAYER_ORDER = ['corpo', 'calca', 'camisa', 'maos', 'barba', 'cabelo'] as const;
 export type LayerSlot = (typeof LAYER_ORDER)[number];
@@ -46,7 +56,7 @@ export function defaultAppearance(body: BodyType, catalog: BodyCatalog): Appeara
 /** Sorteia uma aparência. `rng` devolve um número em [0, 1). */
 export function randomAppearance(catalogs: Record<BodyType, BodyCatalog>, rng: () => number = Math.random): Appearance {
   const pick = <T,>(list: readonly T[]): T => list[Math.floor(rng() * list.length)];
-  const body: BodyType = rng() < 0.5 ? 'masculino' : 'feminino';
+  const body = pick(BODIES);
   const cat = catalogs[body];
   return {
     body,

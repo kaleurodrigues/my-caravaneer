@@ -1,5 +1,5 @@
 import type { GameState, PlayerData } from '../../save/saveManager';
-import { defaultAppearance } from '../characters/appearance';
+import { allowedAppearance, defaultAppearance } from '../characters/appearance';
 import { startingAttributes } from '../characters/attributes';
 import { pointsAvailable, withAllocation, xpGain, type Allocation } from '../characters/progress';
 import { changeStatus, isDead, isThin, liveThrough } from '../characters/health';
@@ -174,6 +174,8 @@ export class WorldSession {
       attributes: startingAttributes(),
     };
     state.player.equipment ??= { ...START_EQUIPMENT };
+    // Saves com personagem feminina, que está fora do jogo por enquanto.
+    state.player.appearance = allowedAppearance(state.player.appearance);
     // Saves antigos: a especialidade e a desvantagem saíram do jogo.
     const old = state.player as { specialty?: unknown; drawback?: unknown };
     delete old.specialty;

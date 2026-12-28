@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SHADOW_INNER_ALPHA, SHADOW_OUTER_ALPHA, ellipseSpans, innerSpans } from '../game/shadow';
 import {
+  BODIES,
   CLOTH_COLORS,
   HAIR_COLORS,
   SKIN_TONES,
@@ -140,10 +141,10 @@ function drawPixelShadow(ctx: CanvasRenderingContext2D, cx: number, cy: number, 
 export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => CharacterSprites.load() }: Props) {
   const [sprites, setSprites] = useState<CharacterSprites | null>(null);
   const [error, setError] = useState(false);
-  const [appearance, setAppearance] = useState<Appearance>(() => defaultAppearance('masculino', EMPTY));
+  const [appearance, setAppearance] = useState<Appearance>(() => defaultAppearance(BODIES[0], EMPTY));
   const [dirIndex, setDirIndex] = useState(0);
   const [anim, setAnim] = useState('parado');
-  const [name, setName] = useState(() => randomName('masculino'));
+  const [name, setName] = useState(() => randomName(BODIES[0]));
   const [attributes, setAttributes] = useState<Attributes>(startingAttributes);
   const [hintId, setHintId] = useState<AttributeId>(ATTRIBUTES[0].id);
   const left = pointsLeft(attributes);
@@ -165,7 +166,7 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
       .then((s) => {
         if (!alive) return;
         setSprites(s);
-        setAppearance(defaultAppearance('masculino', s.catalog('masculino')));
+        setAppearance(defaultAppearance(BODIES[0], s.catalog(BODIES[0])));
       })
       .catch(() => alive && setError(true));
     return () => {
@@ -249,21 +250,23 @@ export function CharacterCreator({ onConfirm, onCancel, loadSprites = () => Char
               </button>
             </div>
           </div>
-          <div className="creator-row">
-            <span className="creator-label">Corpo</span>
-            <div className="cycler">
-              {(['masculino', 'feminino'] as const).map((b) => (
-                <button
-                  key={b}
-                  className={'menu-button small' + (appearance.body === b ? ' active' : '')}
-                  aria-pressed={appearance.body === b}
-                  onClick={() => setBody(b)}
-                >
-                  {b === 'masculino' ? 'Masculino' : 'Feminino'}
-                </button>
-              ))}
+          {BODIES.length > 1 && (
+            <div className="creator-row">
+              <span className="creator-label">Corpo</span>
+              <div className="cycler">
+                {BODIES.map((b) => (
+                  <button
+                    key={b}
+                    className={'menu-button small' + (appearance.body === b ? ' active' : '')}
+                    aria-pressed={appearance.body === b}
+                    onClick={() => setBody(b)}
+                  >
+                    {b === 'masculino' ? 'Masculino' : 'Feminino'}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
           <Cycler
             name="Cabelo"
             value={label(appearance.hair, 'Careca')}

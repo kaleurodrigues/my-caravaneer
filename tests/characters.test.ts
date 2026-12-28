@@ -1,4 +1,4 @@
-import { cycleOption, randomAppearance } from '../src/game/characters/appearance';
+import { allowedAppearance, cycleOption, defaultAppearance, randomAppearance } from '../src/game/characters/appearance';
 import { hexToRgb, hslToRgb, isSkin, mapLightness, recolor, rgbToHsl } from '../src/game/characters/recolor';
 import {
   ATTR_MAX,
@@ -46,15 +46,23 @@ describe('aparência', () => {
     expect(cycleOption(['a', 'b'], null, -1)).toBe('b');
   });
 
-  it('sorteia só peças do corpo sorteado e sem barba no corpo feminino', () => {
+  it('sorteia só o corpo que está no jogo, com as peças dele', () => {
     const catalogs = { masculino: { hair: ['curto'], beard: ['cheia'] }, feminino: { hair: ['rabo'], beard: [] } };
     let seed = 1;
     const rng = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
     for (let i = 0; i < 50; i++) {
       const a = randomAppearance(catalogs, rng);
       expect(a.hair === null || catalogs[a.body].hair.includes(a.hair)).toBe(true);
-      if (a.body === 'feminino') expect(a.beard).toBeNull();
+      expect(a.body).toBe('masculino');
     }
+  });
+
+  it('personagem feminina de um save passa para o corpo do jogo, com as mesmas cores', () => {
+    const woman = { ...defaultAppearance('feminino', { hair: ['rabo'], beard: [] }), skin: '#123456', shirtColor: '#654321' };
+    expect(allowedAppearance(woman)).toEqual({ ...woman, body: 'masculino', hair: 'curto' });
+    expect(allowedAppearance({ ...woman, hair: null }).hair).toBeNull();
+    const man = defaultAppearance('masculino', { hair: ['curto'], beard: [] });
+    expect(allowedAppearance(man)).toBe(man);
   });
 });
 

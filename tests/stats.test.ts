@@ -38,6 +38,7 @@ describe('status e perícias', () => {
   it('save antigo com especialidade e desvantagem abre sem elas e sem efeito', () => {
     const player = { name: 'Samira', appearance: defaultAppearance('feminino', { hair: [], beard: [] }), attributes: attrs(4, 4, 8, 4), specialty: 'rifles', drawback: 'fragil' };
     const s = new WorldSession(createNewGameState(player as never), () => {});
+    expect(s.members[0].appearance.body).toBe('masculino'); // a feminina está fora por enquanto
     expect(s.members[0]).not.toHaveProperty('specialty');
     expect(s.members[0]).not.toHaveProperty('drawback');
     expect([skillOf(s.members[0], 'rifles'), statusOf(s.members[0], 'saude').max]).toEqual([20, 90]);

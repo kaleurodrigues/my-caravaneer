@@ -1,4 +1,4 @@
-import { LAYER_ORDER, type Appearance, type BodyCatalog, type BodyType, type LayerSlot } from './appearance';
+import { BODIES, LAYER_ORDER, type Appearance, type BodyCatalog, type BodyType, type LayerSlot } from './appearance';
 import { START_EQUIPMENT, wornLayers, type Equipment } from '../items/items';
 import { isSkin, recolor, type PixelFilter } from './recolor';
 
@@ -89,8 +89,8 @@ export class CharacterSprites {
     if (!res.ok) throw new Error('manifest de personagens não encontrado');
     const sprites = new CharacterSprites((await res.json()) as CharacterManifest, base);
     const files = new Set<string>();
-    for (const body of Object.values(sprites.manifest.bodies))
-      for (const [slot, options] of Object.entries(body.layers))
+    for (const body of BODIES)
+      for (const [slot, options] of Object.entries(sprites.manifest.bodies[body].layers))
         // São muitas armas e cada um usa uma: a folha só vem quando a arma aparece.
         if (slot !== 'maos')
         for (const anims of Object.values(options ?? {})) for (const f of Object.values(anims)) files.add(f);
