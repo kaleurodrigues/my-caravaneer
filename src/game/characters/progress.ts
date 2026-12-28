@@ -1,5 +1,5 @@
 import { ATTR_MAX, type AttributeId } from './attributes';
-import { skillMax, skillOf, type MemberStats, type SkillId } from './stats';
+import { SKILL_MAX, skillOf, type MemberStats, type SkillId } from './stats';
 
 /**
  * Experiência, nível e pontos para distribuir. Os números do balanceamento ficam todos aqui.
@@ -29,9 +29,9 @@ export function levelOf(member: MemberStats): number {
   return level;
 }
 
-/** Experiência que a pessoa aproveita: +5% por ponto de Astúcia, e Cabeça-dura ganha 25% menos. */
+/** Experiência que a pessoa aproveita: +5% por ponto de Astúcia. */
 export function xpGain(member: MemberStats, base: number): number {
-  return Math.round(base * (1 + 0.05 * member.attributes.astucia) * (member.drawback === 'cabeca-dura' ? 0.75 : 1));
+  return Math.round(base * (1 + 0.05 * member.attributes.astucia));
 }
 
 const sum = (o: Partial<Record<string, number>>) => Object.values(o).reduce<number>((a, b) => a + (b ?? 0), 0);
@@ -64,7 +64,7 @@ export function canRaiseAttribute(member: MemberStats, draft: Allocation, id: At
 
 export function canRaiseSkill(member: MemberStats, draft: Allocation, id: SkillId): boolean {
   const after = withAllocation(member, draft);
-  return pointsAvailable(member, draft).skill > 0 && skillOf(after, id) < skillMax(after, id);
+  return pointsAvailable(member, draft).skill > 0 && skillOf(after, id) < SKILL_MAX;
 }
 
 /** Põe (+1) ou tira (-1) um ponto do rascunho, se puder; senão devolve o mesmo objeto. */

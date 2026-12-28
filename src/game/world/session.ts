@@ -5,7 +5,6 @@ import { pointsAvailable, withAllocation, xpGain, type Allocation } from '../cha
 import { changeStatus, isDead, isThin, liveThrough } from '../characters/health';
 import { moralePerDay, type DayConditions } from '../characters/morale';
 import { gatheredPerDay, visionFactor } from '../characters/caravanSkills';
-import { extraPerDay } from '../characters/traits';
 import { START_EQUIPMENT, START_ITEMS, ITEMS, equipItem, fitsBody, inProgress, itemById, unequipSlot, wearable, type CargoItems, type EquipSlot } from '../items/items';
 import { SUPPLY_UNIT, cargoLimit, cargoWeight, paceWith, supplyUnits, type StockKey } from '../items/cargo';
 import { FOODS, FOOD_IDS, HUNTED, START_FOODS, averageTaste, eat, foodKcal, waterPerKcal, type FoodId, type FoodStock } from '../items/foods';
@@ -175,6 +174,10 @@ export class WorldSession {
       attributes: startingAttributes(),
     };
     state.player.equipment ??= { ...START_EQUIPMENT };
+    // Saves antigos: a especialidade e a desvantagem saíram do jogo.
+    const old = state.player as { specialty?: unknown; drawback?: unknown };
+    delete old.specialty;
+    delete old.drawback;
     // Itens que saíram do jogo somem do save, e o resto fica. Quem os vestia volta à roupa inicial, se ela estiver na carga.
     for (const id of Object.keys(state.items)) if (!itemById(id)) delete state.items[id];
     const worn = state.player.equipment;
@@ -595,7 +598,7 @@ export class WorldSession {
   }
 
   private consumptionFor(hours: number, km: number): Supplies {
-    const use = consumption(hours, this.crew, this.transports, extraPerDay(this.members), km);
+    const use = consumption(hours, this.crew, this.transports, km);
     // A água da comida diminui o que as pessoas bebem, não o que os animais bebem.
     const animals = (transportUse(this.transports, 'water') * hours) / 24;
     const inFood = Math.min(use.food, foodKcal(this.foods)) * waterPerKcal(this.foods);
@@ -913,7 +916,7 @@ export class WorldSession {
 
   private passTime(m: PlayerData, days: number, day: DayConditions): void {
     const wasThin = isThin(m);
-    changeStatus(m, 'moral', moralePerDay(m, day) * days);
+    changeStatus(m, 'moral', moralePerDay(day) * days);
     const cause = liveThrough(m, days, day);
     if (!wasThin && isThin(m)) this.say(`${m.name} emagreceu demais e começou a perder saúde.`);
     // Por enquanto o único membro é o jogador.

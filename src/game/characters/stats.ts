@@ -1,6 +1,5 @@
 import { equipmentWeight, type Equipment } from '../items/items';
 import type { AttributeId, Attributes } from './attributes';
-import { SPECIALTY_BONUS, type DrawbackId } from './traits';
 
 /**
  * Status, carga pessoal e perícias de um membro, calculados a partir dos atributos iniciais.
@@ -44,13 +43,11 @@ export const SKILLS = [
 export type SkillId = (typeof SKILLS)[number]['id'];
 
 export const START_MORALE = 70;
-const MYOPIC_VISION_MAX = 30;
+/** Até onde vai qualquer perícia. */
+export const SKILL_MAX = 100;
 
 export interface MemberStats {
   attributes: Attributes;
-  /** Perícia que começa com bônus. */
-  specialty?: SkillId;
-  drawback?: DrawbackId;
   /** O que veste em cada campo. */
   equipment?: Equipment;
   /** Valor atual de cada status que já mudou. */
@@ -64,31 +61,28 @@ export interface MemberStats {
 }
 
 export function statusMax(member: MemberStats, id: StatusId): number {
-  const { attributes, drawback } = member;
-  if (id === 'saude') return 50 + 10 * attributes.vigor - (drawback === 'fragil' ? 20 : 0);
-  if (id === 'ap') return Math.max(1, 6 + Math.floor(attributes.reflexos / 2) - (drawback === 'lento' ? 1 : 0) - overloadAp(member));
+  const { attributes } = member;
+  if (id === 'saude') return 50 + 10 * attributes.vigor;
+  if (id === 'ap') return Math.max(1, 6 + Math.floor(attributes.reflexos / 2) - overloadAp(member));
   return 100;
 }
 
 /** Valor atual e máximo de um status. */
 export function statusOf(member: MemberStats, id: StatusId): { now: number; max: number } {
   const max = statusMax(member, id);
-  const now = member.status?.[id] ?? (id === 'moral' ? (member.drawback === 'pessimista' ? 50 : START_MORALE) : max);
+  const now = member.status?.[id] ?? (id === 'moral' ? START_MORALE : max);
   return { now: Math.min(now, max), max };
 }
 
-export const skillMax = (member: MemberStats, id: SkillId): number => (id === 'visao' && member.drawback === 'miope' ? MYOPIC_VISION_MAX : 100);
-
 export function skillOf(member: MemberStats, id: SkillId): number {
   const { main, second } = SKILLS.find((s) => s.id === id)!;
-  const start = 2 * member.attributes[main] + member.attributes[second] + (member.specialty === id ? SPECIALTY_BONUS : 0);
-  return Math.min(start + (member.skills?.[id] ?? 0), skillMax(member, id));
+  const start = 2 * member.attributes[main] + member.attributes[second];
+  return Math.min(start + (member.skills?.[id] ?? 0), SKILL_MAX);
 }
 
 /** Quanto a pessoa consegue levar no corpo, em kg. */
-export function carryLimit({ attributes, drawback }: MemberStats): number {
-  const full = 10 + 3 * attributes.vigor;
-  return drawback === 'costas-ruins' ? Math.max(5, full - 8) : full;
+export function carryLimit({ attributes }: MemberStats): number {
+  return 10 + 3 * attributes.vigor;
 }
 
 /** AP perdidos por carregar peso demais: 1 a cada 10% (começados) acima da carga pessoal. */

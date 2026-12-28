@@ -33,7 +33,7 @@ describe('carga da caravana', () => {
     expect(before.weight - s.cargo.weight).toBeCloseTo(0.6);
     expect(before.limit - s.cargo.limit).toBeCloseTo(0.6);
     // Quem já está com peso demais não ajuda, mas também não atrapalha.
-    expect(membersLoad([{ ...s.members[0], equipment: { ...s.members[0].equipment, maos: 'mosin-nagant' }, attributes: { ...s.members[0].attributes, vigor: 1 }, drawback: 'costas-ruins' }])).toBe(0);
+    expect(membersLoad([{ ...s.members[0], equipment: { ...s.members[0].equipment, maos: 'm-134' }, attributes: { ...s.members[0].attributes, vigor: 1 } }])).toBe(0);
   });
 
   it('os alimentos pesam o que são, e o fardo aberto ainda pesa inteiro', () => {

@@ -1,5 +1,3 @@
-import type { MemberStats } from './stats';
-
 /** Quanto a moral muda por dia. */
 export const MORALE_PER_DAY = {
   /** Parado, com comida e água. */
@@ -19,10 +17,10 @@ export interface DayConditions {
   resting: boolean;
 }
 
-/** Mudança da moral por dia nessas condições; o pessimista perde 50% a mais. */
-export function moralePerDay(member: Pick<MemberStats, 'drawback'>, { fed, watered, taste, resting }: DayConditions): number {
+/** Mudança da moral por dia nessas condições. */
+export function moralePerDay({ fed, watered, taste, resting }: DayConditions): number {
   const M = MORALE_PER_DAY;
   let change = M.taste * taste * fed + M.noFood * (1 - fed) + M.noWater * (1 - watered);
   if (resting && fed >= 1 && watered >= 1) change += M.rest;
-  return change < 0 && member.drawback === 'pessimista' ? change * 1.5 : change;
+  return change;
 }

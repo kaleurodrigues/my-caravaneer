@@ -7,13 +7,13 @@ const ok = { fed: 1, watered: 1, taste: 0, resting: false };
 
 describe('moral e comida', () => {
   it('descanso e sabor sobem, fome e sede descem', () => {
-    expect(moralePerDay({}, ok)).toBe(0);
-    expect(moralePerDay({}, { ...ok, resting: true })).toBe(3);
-    expect(moralePerDay({}, { ...ok, taste: 9 })).toBeCloseTo(3);
-    expect(moralePerDay({}, { ...ok, taste: -3 })).toBeCloseTo(-1);
-    expect(moralePerDay({}, { ...ok, fed: 0, taste: 9, resting: true })).toBe(-8);
-    expect(moralePerDay({}, { ...ok, watered: 0 })).toBe(-15);
-    expect(moralePerDay({ drawback: 'pessimista' }, { ...ok, fed: 0, watered: 0 })).toBeCloseTo(-34.5);
+    expect(moralePerDay(ok)).toBe(0);
+    expect(moralePerDay({ ...ok, resting: true })).toBe(3);
+    expect(moralePerDay({ ...ok, taste: 9 })).toBeCloseTo(3);
+    expect(moralePerDay({ ...ok, taste: -3 })).toBeCloseTo(-1);
+    expect(moralePerDay({ ...ok, fed: 0, taste: 9, resting: true })).toBe(-8);
+    expect(moralePerDay({ ...ok, watered: 0 })).toBe(-15);
+    expect(moralePerDay({ ...ok, fed: 0, watered: 0 })).toBe(-23);
   });
 
   const after24h = (foods: object, water: number) => {

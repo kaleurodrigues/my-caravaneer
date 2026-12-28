@@ -41,11 +41,11 @@ export function withDefaults(s: Partial<Supplies> | undefined): Supplies {
   return { ...START_SUPPLIES, ...(s ?? {}) };
 }
 
-/** Quanto a caravana gasta em `hours` horas, andando `km` (0 = parada). `extra` é o gasto a mais por dia (desvantagens). */
-export function consumption(hours: number, crew: number, transports: TransportCount, extra: Partial<Supplies> = {}, km = 0): Supplies {
+/** Quanto a caravana gasta em `hours` horas, andando `km` (0 = parada). */
+export function consumption(hours: number, crew: number, transports: TransportCount, km = 0): Supplies {
   const days = hours / 24;
   const out = { ...NONE };
-  for (const k of Object.keys(out) as SupplyKey[]) out[k] = (crew * PERSON_PER_DAY[k] + (extra[k] ?? 0)) * days;
+  for (const k of Object.keys(out) as SupplyKey[]) out[k] = crew * PERSON_PER_DAY[k] * days;
   out.hay += transportUse(transports, 'hay') * days;
   out.water += transportUse(transports, 'water') * days;
   out.fuel += (transportUse(transports, 'fuel') * km) / 100;

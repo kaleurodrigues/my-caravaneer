@@ -13,7 +13,6 @@ import {
   type Allocation,
 } from '../game/characters/progress';
 import { SKILLS, STATUS, carryLimit, overloadAp, skillOf, statusOf, type SkillId } from '../game/characters/stats';
-import { DRAWBACKS } from '../game/characters/traits';
 import { EQUIP_SLOTS, cargoList, equipmentWeight, fitsBody, itemById, wearable, type EquipSlot, type Item } from '../game/items/items';
 import type { WorldSession } from '../game/world/session';
 import type { PlayerData } from '../save/saveManager';
@@ -100,9 +99,6 @@ function Stats({ member, onDistribute }: { member: PlayerData; onDistribute: (dr
   const [draft, setDraft] = useState<Allocation | null>(null);
   const shown = draft ? withAllocation(member, draft) : member;
   const left = pointsAvailable(member, draft ?? undefined);
-  const drawback = DRAWBACKS.find((d) => d.id === member.drawback);
-  // A especialidade vem no topo da lista, em destaque.
-  const skills = [...SKILLS].sort((a, b) => Number(b.id === member.specialty) - Number(a.id === member.specialty));
   const level = levelOf(member);
   const base = xpForLevel(level);
   const into = (member.xp ?? 0) - base;
@@ -183,18 +179,12 @@ function Stats({ member, onDistribute }: { member: PlayerData; onDistribute: (dr
             </div>
           ))}
         </div>
-        {drawback && !draft && (
-          <div className="camp-row equip-drawback" title={drawback.hint}>
-            <span>Desvantagem</span>
-            <span className="num">{drawback.label}</span>
-          </div>
-        )}
       </div>
       <div className="stat-block stat-skills">
         <h4>Perícias</h4>
         <div className="equip-scroll equip-skills" tabIndex={0} role="group" aria-label="Perícias">
-          {skills.map((s) => (
-            <div key={s.id} className={`camp-row${s.id === member.specialty ? ' specialty' : ''}`} title={`${s.id === member.specialty ? 'Especialidade · ' : ''}${attributeLabel(s.main)} (principal) e ${attributeLabel(s.second)}`}>
+          {SKILLS.map((s) => (
+            <div key={s.id} className="camp-row" title={`${attributeLabel(s.main)} (principal) e ${attributeLabel(s.second)}`}>
               <span>{s.label}</span>
               <SkillAttributes id={s.id} />
               {draft ? (
