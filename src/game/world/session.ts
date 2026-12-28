@@ -134,6 +134,15 @@ type MessageListener = (text: string) => void;
 /** Uma cesta de negócio: produto -> quantas unidades. */
 export type Basket = Record<string, number>;
 
+/**
+ * Desfaz as mudanças de um conjunto de quantidades. O que é calculado (as calorias dos suprimentos) fica como está:
+ * trocado por um número, ele parava de acompanhar os alimentos.
+ */
+function putBack(box: Record<string, number>, before: Record<string, number>): void {
+  for (const key of Object.keys(box)) if (!(key in before)) delete box[key];
+  for (const [key, value] of Object.entries(before)) if (!Object.getOwnPropertyDescriptor(box, key)?.get) box[key] = value;
+}
+
 export class WorldSession {
   readonly map: WorldMap;
   readonly fog: Fog;
@@ -161,7 +170,7 @@ export class WorldSession {
     state.foods ??= state.supplies ? { 'carne-cabra': state.supplies.food } : { ...START_FOODS };
     state.supplies = withDefaults(state.supplies);
     // A comida dos suprimentos é sempre a soma das calorias dos alimentos.
-    Object.defineProperty(state.supplies, 'food', { get: () => foodKcal(this.foods), enumerable: true });
+    Object.defineProperty(state.supplies, 'food', { get: () => foodKcal(this.foods), enumerable: true, configurable: false });
     state.transports ??= state.camels ? { camelo: state.camels } : {};
     delete state.camels;
     state.goods ??= {};
@@ -467,10 +476,7 @@ export class WorldSession {
     if (!ok || dry) {
       this.state.money = before.money;
       this.state.bought = before.bought;
-      boxes.forEach((box, i) => {
-        for (const key of Object.keys(box)) delete box[key];
-        Object.assign(box, before.boxes[i]);
-      });
+      boxes.forEach((box, i) => putBack(box, before.boxes[i]));
       return ok;
     }
     this.state.markets![market.place.id] = market.state;

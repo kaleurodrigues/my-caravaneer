@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { act } from 'react';
-import { foodFacts, type FoodId } from '../src/game/items/foods';
+import { foodFacts, type FoodId, FOODS } from '../src/game/items/foods';
 import { GOOD_IDS } from '../src/game/items/goods';
 import { PRODUCTS, productById } from '../src/game/items/products';
 import { CHAIN, FACTION_TRADE, FORBIDDEN, Market, recover, tradeOf } from '../src/game/world/market';
@@ -358,6 +358,24 @@ describe('itens em produção (WIP)', () => {
     expect(s.trade('mosin-nagant', 1)).toBe(true);
     s.members[0].appearance.body = 'feminino';
     expect(s.trade('mosin-nagant', 1)).toBe(false);
+  });
+
+  it('as calorias acompanham os alimentos depois de simular, recusar e fechar um negócio', () => {
+    const s = inCity();
+    const food = () => Object.entries(s.foods).reduce((n, [id, kg]) => n + kg * FOODS[id as FoodId].kcal, 0);
+    const start = s.supplies.food;
+    const water = s.supplies.water;
+    expect(s.barter({}, { feijao: 10, water: 5 }, true)).toBe(true); // só simula, como a tela faz a cada mudança
+    expect([s.supplies.food, s.supplies.water]).toEqual([start, water]);
+    expect(s.barter({}, { feijao: 10, 'caminhao': 99 })).toBe(false); // não cabe: desfaz
+    expect(s.supplies.food).toBe(start);
+    expect(s.barter({}, { feijao: 10 })).toBe(true);
+    expect(s.supplies.food).toBeCloseTo(start + 3100);
+    expect(s.supplies.food).toBeCloseTo(food());
+    s.wait(24, 'Teste');
+    for (let i = 0; i < 4000 && s.activity.kind !== 'idle'; i++) s.tick(0.1);
+    expect(s.supplies.food).toBeLessThan(start + 3100 - 1000); // comer também baixa o total
+    expect(s.supplies.food).toBeCloseTo(food());
   });
 
   it('a loja mostra o cadeado e o aviso, e o clique não põe na cesta', () => {
