@@ -66,11 +66,38 @@ def borrow(body, gun, anim, d, items):
 
 # (arma, animação, direção) -> animação de onde vem a arma já certa: as mãos são as mesmas, e ela é alinhada pelos braços.
 FROM_ANIM = {("besta-2", "parado-arma-longa", d): "andando-arma-longa" for d in ("south-east", "east", "north-east", "north")}
+# No parado da Mosin faltava a metade de baixo da arma, entre a mão e o ferrolho (kaleu viu): no andar ela está inteira.
+FROM_ANIM["mosin-nagant-3", "parado-arma-longa", "south-east"] = "andando-arma-longa"
+# O SMLE tinha a mesma falha, mais leve (retocar o andar antes do parado).
+FROM_ANIM["smle", "parado-arma-longa", "south-east"] = "andando-arma-longa"
 # No andar, estas saíram longe da mão esquerda ou mudando de posição: vale a do parado (retocar o parado antes).
 FROM_ANIM.update({(g, "andando-arma-longa", d): "parado-arma-longa" for g, d in (("lanca-chamas", "south-east"), ("lanca-chamas", "north-east"),
                   ("m1-bazooka", "south-east"), ("mg-42", "north-east"), ("fn-p90", "south-east"))})
 # Ajuste fino, a olho, do deslocamento de FROM_ANIM.
 NUDGE = {("besta-2", "parado-arma-longa", "north-east"): (2, 0)}
+
+
+def join(frames, items, anim, d):
+    """Emenda a coronha ao resto da arma por baixo da mão: a fresta entre os dois maiores pedaços, menos onde a pele cobre."""
+    bare = sorted(glob.glob(os.path.join(os.path.dirname(items), "bare", "animations", anim + "-????????", d, "*.png")))
+    clothes = [sorted(glob.glob(os.path.join(c, "animations", anim + "-????????", d, "*.png"))) for n in ("bottoms-", "top-") for c in glob.glob(os.path.join(items, n + "*"))]
+    out = []
+    for i, img in enumerate(frames):
+        img, stock = img.copy(), sorted(pieces(img)[:2], key=lambda p: min(x for x, _ in p))[0]
+        rest = max((p for p in pieces(img)[:2] if p is not stock and sorted(p) != sorted(stock)), key=len)
+        skin = centered(Image.open(bare[i]).convert("RGBA"))
+        over = [centered(Image.open(c[i]).convert("RGBA")) for c in clothes]
+        tip, start = max(stock), min(rest, key=lambda q: (q[0] - max(stock)[0]) ** 2 + (q[1] - max(stock)[1]) ** 2)
+        steps = max(abs(start[0] - tip[0]), abs(start[1] - tip[1]), 1)
+        for k in range(steps + 1):
+            x, y = tip[0] + round((start[0] - tip[0]) * k / steps), tip[1] + round((start[1] - tip[1]) * k / steps)
+            for dy, color in ((-2, (86, 34, 24)), (-1, (86, 34, 24)), (0, (58, 24, 18)), (1, (18, 14, 14))):
+                q = (x, y + dy)
+                hand = skin.getpixel(q)[3] > 127 and not any(c.getpixel(q)[3] > 127 for c in over)
+                if not img.getpixel(q)[3] and not hand:
+                    img.putpixel(q, color + (255,))
+        out.append(img)
+    return out
 
 
 def from_anim(body, gun, anim, d, items):
@@ -499,6 +526,8 @@ if __name__ == "__main__":
             frames = borrow(body, gun, anim, d, os.path.dirname(os.path.dirname(os.path.dirname(src))))
         if (gun, anim, d) in FROM_ANIM:
             frames = from_anim(body, gun, anim, d, os.path.dirname(os.path.dirname(os.path.dirname(src))))
+            if gun == "mosin-nagant-3":
+                frames = join(frames, os.path.dirname(os.path.dirname(os.path.dirname(src))), anim, d)
         if (gun, anim, d) in SPILL:
             if len(TIPS.get((gun, anim, d), ([],))[0]) > 1:  # pontas copiadas: o que vazou só sai
                 frames = [split_loose(f, SPILL[gun, anim, d])[0] for f in frames]
